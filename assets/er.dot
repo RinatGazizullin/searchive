@@ -59,18 +59,6 @@ digraph Searchive {
         </TABLE>
     >];
 
-    admin_login_audit [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
-            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AdminLoginAudit</B></TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="username_attempted" BORDER="0">username_attempted</TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="ip_address" BORDER="0">ip_address</TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="succeeded" BORDER="0">succeeded</TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
-        </TABLE>
-    >];
-
     quota [label=<
         <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
             <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Quota</B></TD></TR>
@@ -323,98 +311,71 @@ digraph Searchive {
         </TABLE>
     >];
 
-    // =========================================================================
-    // Foreign Key Relationships (FK -> PK; solid = identifying, dashed = non-identifying)
-    // =========================================================================
-
-    // app_user
     app_user:settings_id:w -> settings:id:e [arrowtail=teeodot, arrowhead=teeodot, style=dashed];
 
-    // user_session
     user_session:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // admin_login_audit
-    admin_login_audit:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-
-    // quota
     quota:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // project
     project:owner_id:w -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // project_member
     project_member:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
     project_member:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
 
-    // file_node
     file_node:project_id:w -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     file_node:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     file_node:parent:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // roles_in_node
     roles_in_node:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
     roles_in_node:user_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=solid];
 
-    // user_tag
     user_tag:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
     user_tag:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // invitation
     invitation:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     invitation:node_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     invitation:inviter_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     invitation:invitee_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // access_request
     access_request:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     access_request:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     access_request:requester_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     access_request:reviewed_by:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // ownership_transfer
     ownership_transfer:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     ownership_transfer:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     ownership_transfer:from_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     ownership_transfer:to_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // blob
     blob:owner_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // snapshot
     snapshot:file_id:w -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     snapshot:blob_id:w -> blob:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     snapshot:modified_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // file_lock
     file_lock:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     file_lock:locked_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // file_comment
     file_comment:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     file_comment:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     file_comment:author_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // file_content
     file_content:snapshot_id:e -> snapshot:id:e [arrowtail=teeodot, arrowhead=teetee, style=dashed];
 
-    // ticket
     ticket:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     ticket:parent_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     ticket:target_file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     ticket:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
-    // processing_job
     processing_job:snapshot_id:e -> snapshot:id:e [arrowtail=crowtee, arrowhead=teeodot, style=dashed];
     processing_job:blob_id:e -> blob:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // abuse_report
     abuse_report:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     abuse_report:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     abuse_report:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     abuse_report:reporter_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     abuse_report:moderator_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
-    // activity_log
     activity_log:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     activity_log:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     activity_log:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
