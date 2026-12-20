@@ -5,16 +5,16 @@ digraph Searchive {
         nodesep=0.45,
         ranksep=1.1,
         pad=0.4,
-        bgcolor="#FFFFFF"
+        bgcolor="#121212"
     ];
     node [
         shape=plain,
         fontname="DejaVu Sans",
         fontsize=9.5,
-        fontcolor="#000000"
+        fontcolor="#EAEAEA"
     ];
     edge [
-        color="#000000",
+        color="#D8D8D8",
         penwidth=1.0,
         dir=both
     ];
@@ -24,8 +24,8 @@ digraph Searchive {
     // =========================================================================
 
     settings [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Settings</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Settings</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="theme" BORDER="0">theme</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
@@ -33,8 +33,8 @@ digraph Searchive {
     >];
 
     app_user [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AppUser</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AppUser</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="username" BORDER="0">username</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="password_hash" BORDER="0">password_hash</TD></TR>
@@ -49,8 +49,8 @@ digraph Searchive {
     >];
 
     user_session [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserSession</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserSession</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="token_hash" BORDER="0">token_hash</TD></TR>
@@ -64,8 +64,8 @@ digraph Searchive {
     >];
 
     admin_login_audit [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AdminLoginAudit</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AdminLoginAudit</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="username_attempted" BORDER="0">username_attempted</TD></TR>
@@ -76,8 +76,8 @@ digraph Searchive {
     >];
 
     quota [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Quota</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Quota</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="capacity" BORDER="0">capacity</TD></TR>
@@ -86,8 +86,8 @@ digraph Searchive {
     >];
 
     project [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Project</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Project</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="name" BORDER="0">name</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="description" BORDER="0">description</TD></TR>
@@ -98,8 +98,8 @@ digraph Searchive {
     >];
 
     project_member [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProjectMember</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProjectMember</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0"><B><U>project_id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" SIDES="B"><B><U>user_id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type" BORDER="0">role_type</TD></TR>
@@ -108,8 +108,8 @@ digraph Searchive {
     >];
 
     file_node [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileNode</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileNode</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="name" BORDER="0">name</TD></TR>
@@ -125,8 +125,8 @@ digraph Searchive {
     >];
 
     roles_in_node [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>RolesInNode</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>RolesInNode</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0"><B><U>node_id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" SIDES="B"><B><U>user_id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type" BORDER="0">role_type</TD></TR>
@@ -135,8 +135,8 @@ digraph Searchive {
     >];
 
     user_tag [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserTag</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserTag</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0"><B><U>node_id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="tag" SIDES="B"><B><U>tag</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_by" BORDER="0">created_by</TD></TR>
@@ -145,8 +145,8 @@ digraph Searchive {
     >];
 
     invitation [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Invitation</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Invitation</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
@@ -160,8 +160,8 @@ digraph Searchive {
     >];
 
     access_request [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AccessRequest</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AccessRequest</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
@@ -176,8 +176,8 @@ digraph Searchive {
     >];
 
     ownership_transfer [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>OwnershipTransfer</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>OwnershipTransfer</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
@@ -191,8 +191,8 @@ digraph Searchive {
     >];
 
     blob [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Blob</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Blob</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="owner_id" BORDER="0">owner_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="object_key" BORDER="0">object_key</TD></TR>
@@ -204,8 +204,8 @@ digraph Searchive {
     >];
 
     snapshot [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Snapshot</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Snapshot</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="blob_id" BORDER="0">blob_id</TD></TR>
@@ -218,8 +218,8 @@ digraph Searchive {
     >];
 
     file_lock [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileLock</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileLock</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="locked_by" BORDER="0">locked_by</TD></TR>
@@ -230,8 +230,8 @@ digraph Searchive {
     >];
 
     file_comment [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileComment</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileComment</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
@@ -242,8 +242,8 @@ digraph Searchive {
     >];
 
     file_content [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileContent</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileContent</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snippet_text" BORDER="0">snippet_text</TD></TR>
@@ -258,8 +258,8 @@ digraph Searchive {
     >];
 
     ticket [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Ticket</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Ticket</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="parent_id" BORDER="0">parent_id</TD></TR>
@@ -276,8 +276,8 @@ digraph Searchive {
     >];
 
     processing_job [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProcessingJob</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProcessingJob</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="job_type" BORDER="0">job_type</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
@@ -295,8 +295,8 @@ digraph Searchive {
     >];
 
     abuse_report [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AbuseReport</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AbuseReport</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
@@ -314,8 +314,8 @@ digraph Searchive {
     >];
 
     activity_log [label=<
-        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#000000" BGCOLOR="#FFFFFF">
-            <TR><TD COLSPAN="1" BGCOLOR="#FFFFFF" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ActivityLog</B></TD></TR>
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ActivityLog</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
@@ -328,99 +328,99 @@ digraph Searchive {
     >];
 
     // =========================================================================
-    // Foreign Key Relationships (FK -> PK)
+    // Foreign Key Relationships (FK -> PK; solid = identifying, dashed = non-identifying)
     // =========================================================================
 
     // app_user
-    app_user:settings_id -> settings:id [arrowtail=teetee, arrowhead=teeodot, style=dashed];
+    app_user:settings_id:w -> settings:id:e [arrowtail=teeodot, arrowhead=teeodot, style=dashed];
 
     // user_session
-    user_session:user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    user_session:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // admin_login_audit
-    admin_login_audit:user_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    admin_login_audit:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // quota
-    quota:user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    quota:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // project
-    project:owner_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    project:owner_id:w -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // project_member
-    project_member:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    project_member:user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    project_member:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    project_member:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
 
     // file_node
-    file_node:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    file_node:created_by -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    file_node:parent -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    file_node:project_id:w -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_node:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    file_node:parent:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // roles_in_node
-    roles_in_node:node_id -> file_node:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    roles_in_node:user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    roles_in_node:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    roles_in_node:user_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=solid];
 
     // user_tag
-    user_tag:node_id -> file_node:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    user_tag:created_by -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    user_tag:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    user_tag:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // invitation
-    invitation:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    invitation:node_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    invitation:inviter_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    invitation:invitee_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    invitation:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    invitation:node_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:inviter_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:invitee_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // access_request
-    access_request:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    access_request:node_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    access_request:requester_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    access_request:reviewed_by -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    access_request:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    access_request:requester_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:reviewed_by:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // ownership_transfer
-    ownership_transfer:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    ownership_transfer:node_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    ownership_transfer:from_user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    ownership_transfer:to_user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    ownership_transfer:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ownership_transfer:from_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:to_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // blob
-    blob:owner_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    blob:owner_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // snapshot
-    snapshot:file_id -> file_node:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    snapshot:blob_id -> blob:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    snapshot:modified_by -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    snapshot:file_id:w -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:blob_id:w -> blob:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:modified_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // file_lock
-    file_lock:file_id -> file_node:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    file_lock:locked_by -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    file_lock:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_lock:locked_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // file_comment
-    file_comment:snapshot_id -> snapshot:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    file_comment:file_id -> file_node:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    file_comment:author_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    file_comment:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:author_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // file_content
-    file_content:snapshot_id -> snapshot:id [arrowtail=teetee, arrowhead=teetee, style=solid];
+    file_content:snapshot_id:e -> snapshot:id:e [arrowtail=teeodot, arrowhead=teetee, style=dashed];
 
     // ticket
-    ticket:project_id -> project:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
-    ticket:parent_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    ticket:target_file_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    ticket:user_id -> app_user:id [arrowtail=crowtee, arrowhead=teetee, style=solid];
+    ticket:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ticket:parent_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:target_file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
     // processing_job
-    processing_job:snapshot_id -> snapshot:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    processing_job:blob_id -> blob:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    processing_job:snapshot_id:e -> snapshot:id:e [arrowtail=crowtee, arrowhead=teeodot, style=dashed];
+    processing_job:blob_id:e -> blob:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // abuse_report
-    abuse_report:project_id -> project:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    abuse_report:file_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    abuse_report:snapshot_id -> snapshot:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    abuse_report:reporter_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    abuse_report:moderator_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:reporter_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:moderator_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     // activity_log
-    activity_log:project_id -> project:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    activity_log:file_id -> file_node:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
-    activity_log:user_id -> app_user:id [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
 }
