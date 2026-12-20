@@ -393,10 +393,6 @@ digraph Searchive {
                 <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
             </TR>
             <TR>
-                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_id_l" BORDER="0"><B>FK</B></TD>
-                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id_r" BORDER="0">node_id BIGINT ON DELETE CASCADE DEFAULT NULL</TD>
-            </TR>
-            <TR>
                 <TD ALIGN="CENTER" CELLPADDING="3" PORT="from_user_id_l" BORDER="0"><B>FK</B></TD>
                 <TD ALIGN="LEFT" CELLPADDING="3" PORT="from_user_id_r" BORDER="0">from_user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
             </TR>
@@ -915,7 +911,6 @@ digraph Searchive {
     access_request:reviewed_by_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     ownership_transfer:project_id_r:e -> project:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
-    ownership_transfer:node_id_r:e -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     ownership_transfer:from_user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     ownership_transfer:to_user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 
