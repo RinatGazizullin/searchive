@@ -48,7 +48,7 @@ owner = "ProtosKey"
 repository = "searchive"
 authors = [
     { signature = "Rinat Gazizullin", username = "RinatGazizullin" },
-    { signature = "Loskutov Prokhor", username = "Oriptal" },
+    { signature = "Loskutov P.A.", username = "Oriptal" },
 ]
 
 [bump_profiles.release]
