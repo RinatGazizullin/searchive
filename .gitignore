@@ -1,6 +1,6 @@
 report.pdf
 report.typ
-assets/data.png
-assets/data.svg
-assets/er.png
-assets/er.svg
+**/*.pdf
+**/*.png
+**/*.svg
+utils/
