@@ -164,7 +164,6 @@ digraph Searchive {
             <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>OwnershipTransfer</B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
-            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="from_user_id" BORDER="0">from_user_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="to_user_id" BORDER="0">to_user_id</TD></TR>
             <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
@@ -343,7 +342,6 @@ digraph Searchive {
     access_request:reviewed_by:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
 
     ownership_transfer:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
-    ownership_transfer:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
     ownership_transfer:from_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
     ownership_transfer:to_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
 

@@ -129,7 +129,6 @@ CREATE TABLE access_request (
 CREATE TABLE ownership_transfer (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     project_id BIGINT NOT NULL REFERENCES project (id) ON DELETE CASCADE,
-    node_id BIGINT REFERENCES file_node (id) ON DELETE CASCADE DEFAULT NULL,
     from_user_id BIGINT NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     to_user_id BIGINT NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     status transfer_status NOT NULL DEFAULT 'pending',
