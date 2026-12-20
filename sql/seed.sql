@@ -54,12 +54,14 @@ FROM generate_series(1, 2000) AS g;
 INSERT INTO quota (user_id, capacity, expires_at)
 SELECT
     g,
+    107374182400::BIGINT,
     NULL
 FROM generate_series(1, 2000) AS g;
 
 INSERT INTO quota (user_id, capacity, expires_at)
 SELECT
     1 + ((g * 7) % 2000),
+    53687091200::BIGINT,
     CASE WHEN g % 3 = 0 THEN now() - INTERVAL '10 days' ELSE now() + INTERVAL '90 days' END
 FROM generate_series(1, 500) AS g;
 
