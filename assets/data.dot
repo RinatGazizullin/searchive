@@ -19,10 +19,6 @@ digraph Searchive {
         dir=both
     ];
 
-    // =========================================================================
-    // Tables
-    // =========================================================================
-
     settings [label=<
         <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
             <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>settings</B></TD></TR>
