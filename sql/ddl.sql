@@ -3,6 +3,7 @@ CREATE TYPE system_role_type AS ENUM ('user', 'admin', 'moderator');
 CREATE TYPE role_type AS ENUM ('viewer', 'comment', 'redactor', 'admin');
 CREATE TYPE invitation_status AS ENUM ('pending', 'accepted', 'declined', 'expired');
 CREATE TYPE project_type AS ENUM ('private', 'public');
+CREATE TYPE node_type AS ENUM ('folder', 'file');
 CREATE TYPE lock_status AS ENUM ('active', 'released', 'expired');
 CREATE TYPE reason_type AS ENUM ('spam', 'harassment', 'inappropriate', 'illegal', 'violence', 'other');
 CREATE TYPE abuse_report_status AS ENUM ('pending', 'reviewing', 'closed');
@@ -60,6 +61,8 @@ CREATE TABLE file_node (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     project_id BIGINT NOT NULL REFERENCES project (id) ON DELETE CASCADE,
     name TEXT NOT NULL,
+    node_type node_type NOT NULL DEFAULT 'file',
+    created_by BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     trashed_at TIMESTAMPTZ,
     parent BIGINT REFERENCES file_node (id) ON DELETE CASCADE DEFAULT NULL
@@ -80,7 +83,7 @@ CREATE TABLE activity_log (
     user_id BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
     action TEXT NOT NULL,
     details JSONB,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
 );
 
 CREATE TABLE file_lock (
@@ -153,20 +156,17 @@ CREATE TABLE ticket (
 CREATE TABLE file_content (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     snapshot_id BIGINT NOT NULL REFERENCES snapshot (id) ON DELETE CASCADE,
-    extracted_text  TEXT,
-    tags            TEXT[],
-    search_vector   TSVECTOR GENERATED ALWAYS AS (
-                        to_tsvector('simple',
-                            coalesce(extracted_text, '') || ' ')
-                    ) STORED,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    extracted_text TEXT,
+    tags TEXT[],
+    search_vector TSVECTOR GENERATED ALWAYS AS (to_tsvector('simple', coalesce(extracted_text, ''))) STORED,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE processing_job (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    snapshot_id     BIGINT NOT NULL REFERENCES snapshot (id) ON DELETE CASCADE,
-    status          job_status NOT NULL DEFAULT 'pending',
-    error_message   TEXT,
-    acquired_at     TIMESTAMPTZ,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    snapshot_id BIGINT NOT NULL REFERENCES snapshot (id) ON DELETE CASCADE,
+    status job_status NOT NULL DEFAULT 'pending',
+    error_message TEXT,
+    acquired_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
