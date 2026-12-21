@@ -77,6 +77,7 @@ export default function Sidebar() {
         component={NavLink}
         to={item.to}
         data-glide-active={active ? 'true' : undefined}
+        data-glide-radius="20px"
         sx={{
           position: 'relative',
           zIndex: 1,

@@ -205,7 +205,6 @@ export function TagsSection({ nodeId, isFile, canWrite, userTags, autoTags }: Ta
             fullWidth
             size="small"
             label="Название тега"
-            placeholder="Например: отчёт"
             value={tagInput}
             onChange={(e) => {
               setTagInput(e.target.value)

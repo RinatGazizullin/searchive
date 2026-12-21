@@ -10,14 +10,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   IconButton,
   Link,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
@@ -44,12 +42,12 @@ const FILTER_META: Record<ProjectFilter, { title: string; emptyTitle: string; em
   all: {
     title: 'Все проекты',
     emptyTitle: 'Проектов пока нет',
-    emptyDescription: 'Создайте первый проект, чтобы загружать файлы и делиться ими с командой.',
+    emptyDescription: 'Нажмите «+» рядом с разделом «Проекты» слева, чтобы создать первое пространство.',
   },
   mine: {
     title: 'Мои проекты',
     emptyTitle: 'Собственных проектов нет',
-    emptyDescription: 'Создайте пространство для своих документов, фото и архивов.',
+    emptyDescription: 'Создайте пространство для своих документов, фото и архивов через «+» в боковом меню.',
   },
   shared: {
     title: 'Доступные мне',
@@ -184,7 +182,7 @@ export default function ProjectsPage() {
   const meta = FILTER_META[filter]
 
   return (
-    <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+    <Box sx={{ width: '100%' }}>
       <Box
         sx={{
           display: 'flex',
@@ -210,68 +208,57 @@ export default function ProjectsPage() {
             {projects.length === 0 ? 'Нет отображаемых пространств' : `Пространств: ${projects.length}`}
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => {
-            setNameError(null)
-            setCreateOpen(true)
+
+        <Box
+          ref={filterGlideRef}
+          sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.5,
+            p: 0.5,
+            borderRadius: '22px',
+            bgcolor: 'var(--md-surface-container-low)',
+            border: '1px solid var(--md-outline-variant)',
+            flexWrap: 'wrap',
           }}
         >
-          Новый проект
-        </Button>
-      </Box>
-
-      <Box
-        ref={filterGlideRef}
-        sx={{
-          position: 'relative',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 0.5,
-          p: 0.5,
-          mb: 3,
-          borderRadius: '22px',
-          bgcolor: 'var(--md-surface-container-low)',
-          border: '1px solid var(--md-outline-variant)',
-          flexWrap: 'wrap',
-        }}
-      >
-        {(
-          [
-            { id: 'all', label: 'Все' },
-            { id: 'mine', label: 'Мои' },
-            { id: 'shared', label: 'Доступные мне' },
-            { id: 'public', label: 'Публичные' },
-          ] as const
-        ).map((item) => {
-          const active = filter === item.id
-          return (
-            <ButtonBase
-              key={item.id}
-              data-glide-active={active ? 'true' : undefined}
-              onClick={() => setFilter(item.id)}
-              sx={{
-                position: 'relative',
-                zIndex: 1,
-                height: 32,
-                px: 1.75,
-                borderRadius: '16px',
-                fontSize: '0.8125rem',
-                fontWeight: 500,
-                bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
-                color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
-                transition: 'color 180ms ease, background-color 180ms ease, border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
-                '&:hover': {
-                  bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
-                },
-                '&:active': { borderRadius: '10px' },
-              }}
-            >
-              {item.label}
-            </ButtonBase>
-          )
-        })}
+          {(
+            [
+              { id: 'all', label: 'Все' },
+              { id: 'mine', label: 'Мои' },
+              { id: 'shared', label: 'Доступные мне' },
+              { id: 'public', label: 'Публичные' },
+            ] as const
+          ).map((item) => {
+            const active = filter === item.id
+            return (
+              <ButtonBase
+                key={item.id}
+                data-glide-active={active ? 'true' : undefined}
+                onClick={() => setFilter(item.id)}
+                sx={{
+                  position: 'relative',
+                  zIndex: 1,
+                  height: 32,
+                  px: 1.75,
+                  borderRadius: '16px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 500,
+                  bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                  color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+                  transition: 'color 180ms ease, background-color 180ms ease, border-radius 220ms cubic-bezier(0.2, 0, 0, 1)',
+                  '&:hover': {
+                    bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
+                  },
+                  '&:active': { borderRadius: '10px' },
+                }}
+              >
+                {item.label}
+              </ButtonBase>
+            )
+          })}
+        </Box>
       </Box>
 
       {pendingInvitations.length > 0 && (
@@ -414,25 +401,27 @@ export default function ProjectsPage() {
           }
           title={meta.emptyTitle}
           description={meta.emptyDescription}
-          action={
-            filter === 'all' || filter === 'mine' ? (
-              <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-                Создать проект
-              </Button>
-            ) : undefined
-          }
         />
       )}
 
-      <Grid container spacing={2}>
-        {projects.map((project) => {
-          const canManage = project.owner_id === me?.id || project.role_type === 'admin'
-          return (
-            <Grid key={project.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+      {projects.length > 0 && (
+        <Box
+          key={filter}
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: 2,
+            animation: 'm3PaneIn 220ms cubic-bezier(0.2, 0, 0, 1)',
+          }}
+        >
+          {projects.map((project) => {
+            const canManage = project.owner_id === me?.id || project.role_type === 'admin'
+            return (
               <Box
+                key={project.id}
                 sx={{
                   position: 'relative',
-                  height: '100%',
+                  minHeight: 138,
                   borderRadius: '18px',
                   bgcolor: 'var(--md-surface-container-low)',
                   border: '1px solid var(--md-outline-variant)',
@@ -463,9 +452,9 @@ export default function ProjectsPage() {
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, pr: canManage ? 4 : 0 }}>
                     <Box
                       sx={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: '12px',
+                        width: 42,
+                        height: 42,
+                        borderRadius: '13px',
                         bgcolor:
                           project.project_type === 'public'
                             ? 'var(--md-secondary-container)'
@@ -486,12 +475,12 @@ export default function ProjectsPage() {
                       )}
                     </Box>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography sx={{ fontSize: '0.94rem', fontWeight: 600 }} noWrap>
+                      <Typography sx={{ fontSize: '0.96rem', fontWeight: 600 }} noWrap>
                         {project.name}
                       </Typography>
                       <Typography
                         sx={{
-                          fontSize: '0.8rem',
+                          fontSize: '0.8125rem',
                           color: 'var(--md-on-surface-variant)',
                           mt: 0.4,
                           minHeight: 20,
@@ -503,7 +492,7 @@ export default function ProjectsPage() {
                     </Box>
                   </Box>
 
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2, flexWrap: 'wrap' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2.25, flexWrap: 'wrap' }}>
                     <Chip
                       size="small"
                       icon={
@@ -517,7 +506,7 @@ export default function ProjectsPage() {
                       sx={{
                         height: 24,
                         borderRadius: '12px',
-                        fontSize: '0.72rem',
+                        fontSize: '0.73rem',
                         bgcolor: 'var(--md-surface)',
                         color: 'var(--md-on-surface-variant)',
                         border: '1px solid var(--md-outline-variant)',
@@ -530,7 +519,7 @@ export default function ProjectsPage() {
                         sx={{
                           height: 24,
                           borderRadius: '12px',
-                          fontSize: '0.72rem',
+                          fontSize: '0.73rem',
                           bgcolor: 'var(--md-tertiary-container)',
                           color: 'var(--md-on-tertiary-container)',
                         }}
@@ -538,7 +527,7 @@ export default function ProjectsPage() {
                     )}
                     {project.owner_username && project.owner_id !== me?.id && (
                       <Typography
-                        sx={{ fontSize: '0.72rem', color: 'var(--md-on-surface-muted)', ml: 'auto' }}
+                        sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)', ml: 'auto' }}
                         noWrap
                       >
                         @{project.owner_username}
@@ -572,10 +561,10 @@ export default function ProjectsPage() {
                   </Tooltip>
                 )}
               </Box>
-            </Grid>
-          )
-        })}
-      </Grid>
+            )
+          })}
+        </Box>
+      )}
 
       <Dialog
         open={createOpen}
@@ -591,7 +580,6 @@ export default function ProjectsPage() {
           {createMutation.isError && <Alert severity="error">{errorMessage(createMutation.error)}</Alert>}
           <TextField
             label="Название проекта"
-            placeholder="Например: ВКР 2027"
             value={form.name}
             onChange={(e) => {
               setForm((f) => ({ ...f, name: e.target.value }))
@@ -610,7 +598,6 @@ export default function ProjectsPage() {
           />
           <TextField
             label="Описание"
-            placeholder="Краткое описание пространства"
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             multiline

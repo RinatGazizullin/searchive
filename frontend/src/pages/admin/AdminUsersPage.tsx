@@ -78,7 +78,7 @@ export default function AdminUsersPage() {
   const me = useAuthStore((s) => s.user?.id)
 
   return (
-    <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+    <Box sx={{ width: '100%' }}>
       <Box
         sx={{
           display: 'flex',

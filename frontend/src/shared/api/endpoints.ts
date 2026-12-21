@@ -39,6 +39,7 @@ import type {
   UpdateProjectRequest,
   UpdateSettingsRequest,
   User,
+  UserDirectoryItem,
   UserSession,
   UserTag,
 } from './types'
@@ -61,6 +62,11 @@ export const meApi = {
   getQuota: () => api.get<QuotaSummary>('/api/me/quota'),
   markNotificationsRead: (readAt?: string) =>
     api.post<{ notifications_read_at: string }>('/api/me/notifications/read', readAt ? { read_at: readAt } : {}),
+}
+
+export const usersApi = {
+  search: (q: string, limit = 15) =>
+    api.get<UserDirectoryItem[]>('/api/users/search', { q: q.trim() || undefined, limit }),
 }
 
 export const projectsApi = {
