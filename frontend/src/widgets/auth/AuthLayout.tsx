@@ -10,6 +10,7 @@ export default function AuthLayout() {
   const theme = useTheme()
   const palette = useUiStore((st) => st.palette)
   const s = getSurfaceTokens(theme.palette.mode, palette)
+  const isDark = theme.palette.mode === 'dark'
   const location = useLocation()
   const mode: 'login' | 'register' = location.pathname === '/register' ? 'register' : 'login'
 
@@ -22,12 +23,9 @@ export default function AuthLayout() {
     const el = innerRef.current
     if (!el) return
     const measure = () => {
-      const nextHeight = Math.ceil(el.getBoundingClientRect().height)
+      const nextHeight = Math.ceil(el.offsetHeight)
       if (nextHeight <= 0) return
-      setContentHeight((prev) => {
-        if (prev === nextHeight) return prev
-        return nextHeight
-      })
+      setContentHeight((prev) => (prev === nextHeight ? prev : nextHeight))
       if (!hasMeasuredRef.current) {
         hasMeasuredRef.current = true
       } else {
@@ -51,11 +49,106 @@ export default function AuthLayout() {
   return (
     <Box
       sx={{
+        position: 'relative',
         minHeight: '100vh',
         display: 'flex',
         bgcolor: s.surfaceDim,
+        overflow: 'hidden',
       }}
     >
+      <Box
+        data-auth-curtain="true"
+        aria-hidden="true"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          width: '100%',
+          zIndex: 1,
+          bgcolor: s.authPanelBg,
+          borderRight: `1px solid ${s.outlineVariant}`,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          willChange: 'transform',
+          animation: 'm3AuthCurtain 920ms cubic-bezier(0.22, 1.06, 0.36, 1) both',
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            right: -110,
+            top: -115,
+            width: 310,
+            height: 310,
+            transform: mode === 'register' ? 'rotate(-20deg) scale(1.04)' : 'rotate(0deg) scale(1)',
+            transition: 'transform 760ms cubic-bezier(0.22, 1.12, 0.36, 1)',
+          }}
+        >
+          <Box
+            sx={{
+              width: '100%',
+              height: '100%',
+              bgcolor: s.tertiaryContainer,
+              opacity: isDark ? 0.36 : 0.78,
+              clipPath: 'url(#m3-cookie-clip)',
+              animation: 'm3SlowSpinRev 115s linear infinite',
+            }}
+          />
+        </Box>
+
+        <Box
+          data-auth-giant-star="true"
+          sx={{
+            position: 'absolute',
+            right: -145,
+            bottom: -155,
+            width: 520,
+            height: 520,
+            display: 'grid',
+            placeItems: 'center',
+            transform: mode === 'register' ? 'rotate(24deg) scale(1.04)' : 'rotate(0deg) scale(1)',
+            transition: 'transform 760ms cubic-bezier(0.22, 1.12, 0.36, 1)',
+          }}
+        >
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              bgcolor: isDark ? s.primaryContainer : s.secondaryContainer,
+              opacity: isDark ? 0.44 : 0.92,
+              clipPath: 'url(#m3-cookie-clip)',
+              animation: 'm3SlowSpin 92s linear infinite',
+            }}
+          />
+          <Box
+            sx={{
+              width: 320,
+              height: 320,
+              bgcolor: isDark ? s.secondaryContainer : s.surface,
+              opacity: isDark ? 0.55 : 0.65,
+              clipPath: 'url(#m3-cookie-clip)',
+              animation: 'm3SlowSpinRev 136s linear infinite',
+            }}
+          />
+        </Box>
+
+        <Box
+          sx={{
+            position: 'absolute',
+            right: 268,
+            bottom: 84,
+            width: 82,
+            height: 82,
+            bgcolor: isDark ? s.primaryContainer : s.surface,
+            opacity: isDark ? 0.52 : 0.72,
+            clipPath: 'url(#m3-clover-clip)',
+            animation: 'm3FloatSpin 18s ease-in-out infinite',
+          }}
+        />
+      </Box>
+
       <Box
         sx={{
           display: { xs: 'none', md: 'flex' },
@@ -63,9 +156,7 @@ export default function AuthLayout() {
           width: '48%',
           p: { md: 5, lg: 7 },
           position: 'relative',
-          overflow: 'hidden',
-          bgcolor: s.authPanelBg,
-          borderRight: `1px solid ${s.outlineVariant}`,
+          zIndex: 2,
         }}
       >
         <Box
@@ -75,15 +166,14 @@ export default function AuthLayout() {
             alignItems: 'center',
             gap: 1.4,
             width: 'fit-content',
-            position: 'relative',
-            zIndex: 1,
             cursor: 'pointer',
             userSelect: 'none',
+            animation: 'm3AuthHeroIn 520ms cubic-bezier(0.2, 0, 0, 1) 140ms both',
             '& .m3-brand-cookie': {
-              color: theme.palette.mode === 'dark' ? s.onPrimaryContainer : theme.palette.primary.main,
+              color: isDark ? s.onPrimaryContainer : theme.palette.primary.main,
             },
             '& .m3-brand-cookie::before': {
-              bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
+              bgcolor: isDark ? s.primaryContainer : s.surface,
             },
             '&:hover .m3-brand-cookie::before': { transform: 'rotate(22.5deg) scale(1.08)' },
             '&:active .m3-brand-cookie::before': { transform: 'rotate(45deg) scale(0.94)' },
@@ -96,21 +186,22 @@ export default function AuthLayout() {
               fontSize: '1.35rem',
               fontWeight: 700,
               letterSpacing: '-0.025em',
-              color: theme.palette.mode === 'dark' ? 'text.primary' : s.onPrimaryContainer,
+              color: isDark ? 'text.primary' : s.onPrimaryContainer,
             }}
           >
             Searchive
           </Typography>
         </Box>
 
-        <Box sx={{ maxWidth: 460, position: 'relative', zIndex: 1, my: 'auto' }}>
+        <Box sx={{ maxWidth: 460, my: 'auto' }}>
           <Box
             sx={{
               mb: 3,
               display: 'inline-flex',
+              animation: 'm3AuthHeroIn 560ms cubic-bezier(0.2, 0, 0, 1) 220ms both',
               '& > div': {
-                bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
-                color: theme.palette.mode === 'dark' ? s.onPrimaryContainer : theme.palette.primary.main,
+                bgcolor: isDark ? s.primaryContainer : s.surface,
+                color: isDark ? s.onPrimaryContainer : theme.palette.primary.main,
               },
             }}
           >
@@ -127,7 +218,8 @@ export default function AuthLayout() {
               fontWeight: 700,
               lineHeight: 1.15,
               mb: 2,
-              color: theme.palette.mode === 'dark' ? 'text.primary' : s.onPrimaryContainer,
+              color: isDark ? 'text.primary' : s.onPrimaryContainer,
+              animation: 'm3AuthHeroIn 580ms cubic-bezier(0.2, 0, 0, 1) 280ms both',
             }}
           >
             Облачное хранилище с поиском по содержимому
@@ -136,61 +228,14 @@ export default function AuthLayout() {
             sx={{
               fontSize: '0.98rem',
               lineHeight: 1.65,
-              color: theme.palette.mode === 'dark' ? 'text.secondary' : s.onPrimaryContainer,
-              opacity: theme.palette.mode === 'dark' ? 0.92 : 0.82,
+              color: isDark ? 'text.secondary' : s.onPrimaryContainer,
+              opacity: isDark ? 0.92 : 0.82,
+              animation: 'm3AuthHeroIn 600ms cubic-bezier(0.2, 0, 0, 1) 350ms both',
             }}
           >
             Загружайте документы и фотографии — система распознает текст, извлечёт EXIF и авто-теги, а вы найдёте любой
             файл за секунду.
           </Typography>
-        </Box>
-
-        <Box
-          aria-hidden="true"
-          sx={{
-            position: 'absolute',
-            right: -36,
-            bottom: -56,
-            width: 320,
-            height: 220,
-            pointerEvents: 'none',
-          }}
-        >
-          <Box
-            sx={{
-              position: 'absolute',
-              left: 10,
-              top: 0,
-              width: 82,
-              height: 82,
-              bgcolor: s.tertiaryContainer,
-              clipPath: 'url(#m3-cookie-clip)',
-              animation: 'm3FloatSpin 16s ease-in-out infinite',
-            }}
-          />
-          <Box
-            sx={{
-              position: 'absolute',
-              right: 0,
-              bottom: 0,
-              width: 240,
-              height: 165,
-              borderRadius: '130px 130px 28px 28px',
-              bgcolor: s.secondaryContainer,
-            }}
-          />
-          <Box
-            sx={{
-              position: 'absolute',
-              right: 28,
-              bottom: 0,
-              width: 185,
-              height: 112,
-              borderRadius: '110px 110px 22px 22px',
-              bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
-              opacity: theme.palette.mode === 'dark' ? 0.72 : 0.65,
-            }}
-          />
         </Box>
       </Box>
 
@@ -201,6 +246,8 @@ export default function AuthLayout() {
           alignItems: 'center',
           justifyContent: 'center',
           p: 3,
+          position: 'relative',
+          zIndex: 2,
         }}
       >
         <Box
@@ -212,6 +259,7 @@ export default function AuthLayout() {
             border: '1px solid',
             borderColor: 'divider',
             p: { xs: 3, sm: 4 },
+            animation: 'm3AuthCardIn 620ms cubic-bezier(0.22, 1.08, 0.36, 1) 320ms both',
           }}
         >
           <Box
