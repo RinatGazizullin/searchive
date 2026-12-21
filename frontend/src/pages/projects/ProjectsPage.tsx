@@ -16,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
@@ -42,12 +43,12 @@ const FILTER_META: Record<ProjectFilter, { title: string; emptyTitle: string; em
   all: {
     title: 'Все проекты',
     emptyTitle: 'Проектов пока нет',
-    emptyDescription: 'Нажмите «+» рядом с разделом «Проекты» слева, чтобы создать первое пространство.',
+    emptyDescription: 'Нажмите «Создать проект» справа, чтобы создать первое пространство.',
   },
   mine: {
     title: 'Мои проекты',
     emptyTitle: 'Собственных проектов нет',
-    emptyDescription: 'Создайте пространство для своих документов, фото и архивов через «+» в боковом меню.',
+    emptyDescription: 'Создайте пространство для своих документов, фото и архивов с помощью кнопки «Создать проект» справа.',
   },
   shared: {
     title: 'Доступные мне',
@@ -190,7 +191,7 @@ export default function ProjectsPage() {
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          mb: 2.5,
+          mb: 2,
         }}
       >
         <Box>
@@ -209,6 +210,38 @@ export default function ProjectsPage() {
           </Typography>
         </Box>
 
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={<AddIcon sx={{ fontSize: 22 }} />}
+          onClick={() => {
+            setNameError(null)
+            setCreateOpen(true)
+          }}
+          sx={{
+            height: 48,
+            px: 3,
+            borderRadius: '18px',
+            fontSize: '0.95rem',
+            fontWeight: 600,
+            boxShadow: 'none',
+            transition:
+              'background-color 160ms ease, transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1), border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
+            '&:hover': {
+              boxShadow: 'none',
+              transform: 'translateY(-1px)',
+            },
+            '&:active': {
+              transform: 'scale(0.97)',
+              borderRadius: '12px',
+            },
+          }}
+        >
+          Создать проект
+        </Button>
+      </Box>
+
+      <Box sx={{ mb: 2.5 }}>
         <Box
           ref={filterGlideRef}
           sx={{

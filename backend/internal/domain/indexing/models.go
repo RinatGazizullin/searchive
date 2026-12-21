@@ -149,6 +149,7 @@ type UpsertFileContentParams struct {
 type SearchQuery struct {
 	UserID    int64
 	Query     string
+	Exact     bool
 	FileKind  *FileKind
 	TakenFrom *time.Time
 	TakenTo   *time.Time

@@ -2,8 +2,10 @@ package identity
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"math/big"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 
 const (
 	DefaultBaseQuotaBytes int64 = 2 * 1024 * 1024 * 1024
+	GambleWinBonusBytes   int64 = 2 * 1024 * 1024 * 1024
 	DefaultSessionTTL           = 720 * time.Hour
 )
 
@@ -187,9 +190,15 @@ func (s *Service) Login(ctx context.Context, cmd LoginCommand) (AuthResult, erro
 		return AuthResult{}, err
 	}
 	if !s.hasher.Verify(user.PasswordHash, cmd.Password) {
+		if user.SystemRole == shared.SystemRoleAdmin {
+			s.recordAdminLogin(ctx, &user.ID, user.Username, cmd.IPAddress, cmd.UserAgent, false, "invalid_credentials")
+		}
 		return AuthResult{}, shared.ErrUnauthorized
 	}
 	if user.IsDisabled {
+		if user.SystemRole == shared.SystemRoleAdmin {
+			s.recordAdminLogin(ctx, &user.ID, user.Username, cmd.IPAddress, cmd.UserAgent, false, "user_disabled")
+		}
 		return AuthResult{}, shared.ErrUserDisabled
 	}
 
@@ -209,6 +218,9 @@ func (s *Service) Login(ctx context.Context, cmd LoginCommand) (AuthResult, erro
 	})
 	if err != nil {
 		return AuthResult{}, err
+	}
+	if user.SystemRole == shared.SystemRoleAdmin {
+		s.recordAdminLogin(ctx, &user.ID, user.Username, cmd.IPAddress, cmd.UserAgent, true, "ok")
 	}
 
 	return AuthResult{
@@ -434,6 +446,223 @@ func (s *Service) GetMyQuota(ctx context.Context, actor shared.Actor) (applicati
 		return application.QuotaSummary{}, shared.ErrUnauthorized
 	}
 	return s.GetUserQuotaSummary(ctx, actor.UserID)
+}
+
+func (s *Service) ListMyQuotas(ctx context.Context, actor shared.Actor) ([]identity.Quota, error) {
+	if !actor.Authenticated {
+		return nil, shared.ErrUnauthorized
+	}
+	quotas, err := s.repo.ListUserQuotas(ctx, actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	active := make([]identity.Quota, 0, len(quotas))
+	for _, q := range quotas {
+		if q.ExpiresAt == nil || q.ExpiresAt.After(now) {
+			active = append(active, q)
+		}
+	}
+	return active, nil
+}
+
+type GambleSlotResult struct {
+	Reels            [3]int
+	Outcome          string // "win", "bomb", "miss"
+	Won              bool
+	Multiplier       float64
+	PreviousCapacity int64
+	NewCapacity      int64
+	Summary          application.QuotaSummary
+}
+
+type GambleRouletteResult struct {
+	Ball   int
+	Hit    bool
+	Banned bool
+}
+
+var gambleSymbolMultipliers = [7]float64{
+	1.2,  // 0: cherry
+	1.3,  // 1: lemon
+	1.5,  // 2: clover
+	1.75, // 3: bell
+	2.0,  // 4: diamond
+	3.0,  // 5: seven
+	0.5,  // 6: bomb
+}
+
+const minGambleBaseQuotaBytes int64 = 1024 * 1024 // 1 MiB minimum to satisfy capacity > 0
+
+func cryptoRandInt(max int) int {
+	if max <= 1 {
+		return 0
+	}
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(max)))
+	if err != nil {
+		return 0
+	}
+	return int(n.Int64())
+}
+
+func pickWeightedWinSymbol() int {
+	r := cryptoRandInt(100)
+	switch {
+	case r < 28:
+		return 0 // cherry 1.2x
+	case r < 52:
+		return 1 // lemon 1.3x
+	case r < 72:
+		return 2 // clover 1.5x
+	case r < 86:
+		return 3 // bell 1.75x
+	case r < 96:
+		return 4 // diamond 2x
+	default:
+		return 5 // seven 3x
+	}
+}
+
+func (s *Service) GambleSlot(ctx context.Context, actor shared.Actor) (GambleSlotResult, error) {
+	if !actor.Authenticated {
+		return GambleSlotResult{}, shared.ErrUnauthorized
+	}
+
+	const symbolCount = 7
+	const bombSymbol = 6
+
+	roll := cryptoRandInt(100)
+	var (
+		outcome    string
+		reels      [3]int
+		multiplier float64
+	)
+
+	switch {
+	case roll < 35:
+		sym := pickWeightedWinSymbol()
+		outcome = "win"
+		reels = [3]int{sym, sym, sym}
+		multiplier = gambleSymbolMultipliers[sym]
+	case roll < 45:
+		outcome = "bomb"
+		reels = [3]int{bombSymbol, bombSymbol, bombSymbol}
+		multiplier = gambleSymbolMultipliers[bombSymbol]
+	default:
+		outcome = "miss"
+		multiplier = 1.0
+		if cryptoRandInt(100) < 45 {
+			sym := cryptoRandInt(symbolCount)
+			other := (sym + 1 + cryptoRandInt(symbolCount-1)) % symbolCount
+			reels = [3]int{sym, sym, other}
+		} else {
+			a := cryptoRandInt(symbolCount)
+			b := (a + 1 + cryptoRandInt(symbolCount-1)) % symbolCount
+			c := cryptoRandInt(symbolCount)
+			reels = [3]int{a, b, c}
+		}
+	}
+
+	result := GambleSlotResult{
+		Reels:      reels,
+		Outcome:    outcome,
+		Won:        outcome == "win",
+		Multiplier: multiplier,
+	}
+
+	if outcome == "win" || outcome == "bomb" {
+		err := s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+			if err := s.repo.LockUserForQuota(txCtx, actor.UserID); err != nil {
+				return err
+			}
+			quotas, err := s.repo.ListUserQuotas(txCtx, actor.UserID)
+			if err != nil {
+				return err
+			}
+			currentBase := s.cfg.DefaultQuotaBytes
+			for _, q := range quotas {
+				if q.ExpiresAt == nil {
+					currentBase = q.Capacity
+					break
+				}
+			}
+			nextBase := int64(float64(currentBase) * multiplier)
+			if nextBase < minGambleBaseQuotaBytes {
+				nextBase = minGambleBaseQuotaBytes
+			}
+			if _, err := s.repo.UpsertBaseQuota(txCtx, actor.UserID, nextBase); err != nil {
+				return err
+			}
+			summary, err := s.GetUserQuotaSummary(txCtx, actor.UserID)
+			if err != nil {
+				return err
+			}
+			result.PreviousCapacity = currentBase
+			result.NewCapacity = nextBase
+			result.Summary = summary
+			return nil
+		})
+		if err != nil {
+			return GambleSlotResult{}, err
+		}
+		return result, nil
+	}
+
+	summary, err := s.GetUserQuotaSummary(ctx, actor.UserID)
+	if err != nil {
+		return GambleSlotResult{}, err
+	}
+	result.Summary = summary
+	return result, nil
+}
+
+func (s *Service) GambleRoulette(ctx context.Context, actor shared.Actor, numbers []int) (GambleRouletteResult, error) {
+	if !actor.Authenticated {
+		return GambleRouletteResult{}, shared.ErrUnauthorized
+	}
+	if len(numbers) != 5 {
+		return GambleRouletteResult{}, &shared.ValidationError{Field: "numbers", Message: "must select exactly 5 numbers"}
+	}
+	chosen := make(map[int]struct{}, 5)
+	for _, n := range numbers {
+		if n < 1 || n > 36 {
+			return GambleRouletteResult{}, &shared.ValidationError{Field: "numbers", Message: "numbers must be between 1 and 36"}
+		}
+		if _, dup := chosen[n]; dup {
+			return GambleRouletteResult{}, &shared.ValidationError{Field: "numbers", Message: "numbers must be unique"}
+		}
+		chosen[n] = struct{}{}
+	}
+
+	// Exact 1/3 chance to lose (hit one of the 5 chosen numbers), 2/3 chance to survive (safe pocket in 0..36)
+	hit := cryptoRandInt(3) == 0
+	var ball int
+	if hit {
+		ball = numbers[cryptoRandInt(len(numbers))]
+	} else {
+		safe := make([]int, 0, 32)
+		for n := 0; n <= 36; n++ {
+			if _, isChosen := chosen[n]; !isChosen {
+				safe = append(safe, n)
+			}
+		}
+		ball = safe[cryptoRandInt(len(safe))]
+	}
+
+	if hit {
+		err := s.tx.WithinTransaction(ctx, func(txCtx context.Context) error {
+			if _, err := s.repo.SetUserDisabled(txCtx, actor.UserID, true); err != nil {
+				return err
+			}
+			return s.repo.RevokeAllUserSessions(txCtx, actor.UserID)
+		})
+		if err != nil {
+			return GambleRouletteResult{}, err
+		}
+		return GambleRouletteResult{Ball: ball, Hit: true, Banned: true}, nil
+	}
+
+	return GambleRouletteResult{Ball: ball, Hit: false, Banned: false}, nil
 }
 
 func (s *Service) GetUserQuotaSummary(ctx context.Context, userID int64) (application.QuotaSummary, error) {

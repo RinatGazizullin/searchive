@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Box, Button, ButtonBase, Chip, TextField, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Chip, IconButton, Switch, TextField, Tooltip, Typography } from '@mui/material'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import SearchIcon from '@mui/icons-material/Search'
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { searchApi } from '@/shared/api/endpoints'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { FileIcon } from '@/shared/ui/FileIcon'
@@ -20,12 +21,28 @@ const KINDS: Array<FileKind | ''> = ['', 'document', 'image', 'other']
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const backTarget = (location.state as { from?: string } | null)?.from
+
+  const handleBack = () => {
+    if (backTarget) {
+      navigate(backTarget)
+    } else if (window.history.length > 1) {
+      navigate(-1)
+    } else {
+      navigate('/')
+    }
+  }
   const selectedNodeId = useUiStore((st) => st.selectedNodeId)
   const selectNode = useUiStore((st) => st.selectNode)
   const searchFiltersOpen = useUiStore((st) => st.searchFiltersOpen)
   const setSearchFiltersOpen = useUiStore((st) => st.setSearchFiltersOpen)
+  const searchExact = useUiStore((st) => st.searchExact)
+  const setSearchExact = useUiStore((st) => st.setSearchExact)
 
   const activeQ = params.get('q') ?? ''
+  const exactParam = params.get('exact')
+  const exact = exactParam === '1' || exactParam === 'true' ? true : exactParam === '0' || exactParam === 'false' ? false : searchExact
   const [fileKind, setFileKind] = useState(params.get('file_kind') ?? '')
   const [tags, setTags] = useState(params.get('tags') ?? '')
   const [takenFrom, setTakenFrom] = useState(params.get('taken_from') ?? '')
@@ -42,21 +59,23 @@ export default function SearchPage() {
   useEffect(() => {
     const next: Record<string, string> = {}
     if (activeQ.trim()) next.q = activeQ.trim()
+    if (exact) next.exact = '1'
     if (fileKind) next.file_kind = fileKind
     if (tags.trim()) next.tags = tags.trim()
     if (takenFrom) next.taken_from = takenFrom
     if (takenTo) next.taken_to = takenTo
-    setParams(next, { replace: true })
-  }, [activeQ, fileKind, tags, takenFrom, takenTo, setParams])
+    setParams(next, { replace: true, state: location.state })
+  }, [activeQ, exact, fileKind, tags, takenFrom, takenTo, setParams, location.state])
 
   const hasExtraFilters = Boolean(tags.trim() || takenFrom || takenTo)
   const hasFilters = Boolean(activeQ || fileKind || hasExtraFilters)
 
   const searchQuery = useQuery({
-    queryKey: ['search', activeQ, fileKind, tags.trim(), takenFrom, takenTo],
+    queryKey: ['search', activeQ, exact, fileKind, tags.trim(), takenFrom, takenTo],
     queryFn: () =>
       searchApi.search({
         q: activeQ || undefined,
+        exact,
         file_kind: fileKind || undefined,
         tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
         taken_from: takenFrom || undefined,
@@ -65,6 +84,14 @@ export default function SearchPage() {
       }),
     enabled: hasFilters,
   })
+
+  const toggleExact = (next: boolean) => {
+    setSearchExact(next)
+    const updated = new URLSearchParams(params)
+    if (next) updated.set('exact', '1')
+    else updated.delete('exact')
+    setParams(updated, { replace: true, state: location.state })
+  }
 
   const resetFilters = () => {
     setFileKind('')
@@ -85,22 +112,38 @@ export default function SearchPage() {
           flexWrap: 'wrap',
         }}
       >
-        <Box>
-          <Typography
-            sx={{
-              fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-              fontSize: '1.35rem',
-              fontWeight: 500,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {activeQ ? `Результаты: «${activeQ}»` : 'Поиск по содержимому'}
-          </Typography>
-          {searchQuery.data && hasFilters && (
-            <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-muted)', mt: 0.25 }}>
-              Найдено: {searchQuery.data.length}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+          <Tooltip title="Назад">
+            <IconButton
+              onClick={handleBack}
+              aria-label="Назад"
+              sx={{
+                bgcolor: 'var(--md-surface-container-low)',
+                border: '1px solid var(--md-outline-variant)',
+                '&:hover': { bgcolor: 'var(--md-surface-container)' },
+              }}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontSize: '1.35rem',
+                fontWeight: 500,
+                letterSpacing: '-0.02em',
+              }}
+              noWrap
+            >
+              {activeQ ? `Результаты: «${activeQ}»` : 'Поиск по содержимому'}
             </Typography>
-          )}
+            {searchQuery.data && hasFilters && (
+              <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-muted)', mt: 0.25 }}>
+                Найдено: {searchQuery.data.length}
+              </Typography>
+            )}
+          </Box>
         </Box>
         <Button
           variant={searchFiltersOpen ? 'contained' : 'outlined'}
@@ -113,37 +156,84 @@ export default function SearchPage() {
       </Box>
 
       <Box
-        ref={kindGlideRef}
-        sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mb: 2 }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          flexWrap: 'wrap',
+          mb: 2,
+        }}
       >
-        {KINDS.map((k) => {
-          const active = fileKind === k
-          return (
-            <ButtonBase
-              key={k || 'all'}
-              data-glide-active={active ? 'true' : undefined}
-              onClick={() => setFileKind(k)}
-              sx={{
-                position: 'relative',
-                zIndex: 1,
-                height: 32,
-                px: 1.75,
-                borderRadius: '10px',
-                border: '1px solid',
-                borderColor: active ? 'transparent' : 'var(--md-outline-variant)',
-                bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
-                color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
-                fontSize: '0.8125rem',
-                fontWeight: 500,
-                transition: 'color 150ms ease, background-color 150ms ease, border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
-                '&:hover': { bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)' },
-                '&:active': { borderRadius: '6px' },
-              }}
-            >
-              {k ? KIND_LABELS[k] : 'Все типы'}
-            </ButtonBase>
-          )
-        })}
+        <Box
+          ref={kindGlideRef}
+          sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}
+        >
+          {KINDS.map((k) => {
+            const active = fileKind === k
+            return (
+              <ButtonBase
+                key={k || 'all'}
+                data-glide-active={active ? 'true' : undefined}
+                onClick={() => setFileKind(k)}
+                sx={{
+                  position: 'relative',
+                  zIndex: 1,
+                  height: 32,
+                  px: 1.75,
+                  borderRadius: '10px',
+                  border: '1px solid',
+                  borderColor: active ? 'transparent' : 'var(--md-outline-variant)',
+                  bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                  color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+                  fontSize: '0.8125rem',
+                  fontWeight: 500,
+                  transition: 'color 150ms ease, background-color 150ms ease, border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
+                  '&:hover': { bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)' },
+                  '&:active': { borderRadius: '6px' },
+                }}
+              >
+                {k ? KIND_LABELS[k] : 'Все типы'}
+              </ButtonBase>
+            )
+          })}
+        </Box>
+
+        <Tooltip
+          title={
+            exact
+              ? 'Ищет только строгое совпадение слова или фразы (например, «был» найдёт «Тут был заяц», а «бы» — нет)'
+              : 'Ищет любое вхождение запроса, даже по одной букве (например, «бы» или «з» найдёт «Тут был заяц»)'
+          }
+        >
+          <Box
+            component="label"
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.75,
+              pl: 1.5,
+              pr: 0.75,
+              py: 0.25,
+              borderRadius: '16px',
+              bgcolor: exact ? 'var(--md-secondary-container)' : 'var(--md-surface-container-low)',
+              color: exact ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+              border: '1px solid',
+              borderColor: exact ? 'transparent' : 'var(--md-outline-variant)',
+              cursor: 'pointer',
+              userSelect: 'none',
+              transition: 'background-color 160ms ease, color 160ms ease, border-color 160ms ease',
+            }}
+          >
+            <Typography sx={{ fontSize: '0.8125rem', fontWeight: 500 }}>Точное совпадение</Typography>
+            <Switch
+              size="small"
+              checked={exact}
+              onChange={(e) => toggleExact(e.target.checked)}
+              inputProps={{ 'aria-label': 'Точное совпадение' }}
+            />
+          </Box>
+        </Tooltip>
       </Box>
 
       {searchFiltersOpen && (
@@ -219,6 +309,7 @@ export default function SearchPage() {
             key={`${result.file_id}-${result.snapshot_id}`}
             result={result}
             query={activeQ}
+            exact={exact}
             selected={selectedNodeId === result.file_id}
             onSelect={() => selectNode(result.file_id, result.project_id)}
             onOpen={() => navigate(`/files/${result.file_id}`)}
@@ -232,12 +323,14 @@ export default function SearchPage() {
 function ResultCard({
   result,
   query,
+  exact,
   selected,
   onSelect,
   onOpen,
 }: {
   result: SearchResult
   query: string
+  exact: boolean
   selected: boolean
   onSelect: () => void
   onOpen: () => void
@@ -297,7 +390,7 @@ function ResultCard({
       )}
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography sx={{ fontSize: '0.92rem', fontWeight: 600 }} noWrap>
-          {result.file_name}
+          {highlight(result.file_name, query, exact)}
         </Typography>
         <Typography sx={{ fontSize: '0.76rem', color: 'var(--md-on-surface-variant)' }}>
           Проект #{result.project_id} · v{result.version}
@@ -308,7 +401,7 @@ function ResultCard({
             sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)', mt: 0.75, lineHeight: 1.45 }}
             noWrap
           >
-            {highlight(result.snippet_text, query)}
+            {highlight(result.snippet_text, query, exact)}
           </Typography>
         )}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1 }}>

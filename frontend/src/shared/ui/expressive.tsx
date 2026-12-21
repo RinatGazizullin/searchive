@@ -1,7 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, Tooltip, Typography } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import SearchIcon from '@mui/icons-material/Search'
+import type { JobStatus } from '@/shared/api/types'
 
 const M3_PTS = 48
 const STATIC_PTS = 96
@@ -261,6 +264,137 @@ export function M3DoneCookie({ size = 28 }: { size?: number }) {
       </Box>
       <CheckIcon sx={{ position: 'relative', zIndex: 1, fontSize: Math.round(size * 0.55) }} />
     </Box>
+  )
+}
+
+const WORKER_STATUS_META: Record<
+  JobStatus,
+  {
+    label: string
+    compactLabel: string
+    tooltip: string
+    bg: string
+    fg: string
+  }
+> = {
+  pending: {
+    label: 'В очереди',
+    compactLabel: 'В очереди',
+    tooltip: 'Файл ожидает обработки воркером',
+    bg: 'var(--md-secondary-container)',
+    fg: 'var(--md-on-secondary-container)',
+  },
+  acquired: {
+    label: 'Обработка',
+    compactLabel: 'Обработка',
+    tooltip: 'Воркер обрабатывает файл: извлечение текста, EXIF и авто-тегов',
+    bg: 'var(--md-tertiary-container)',
+    fg: 'var(--md-on-tertiary-container)',
+  },
+  done: {
+    label: 'Проиндексирован',
+    compactLabel: 'Готов',
+    tooltip: 'Файл обработан и проиндексирован воркером',
+    bg: 'var(--md-ok-container)',
+    fg: 'var(--md-on-ok-container)',
+  },
+  failed: {
+    label: 'Ошибка обработки',
+    compactLabel: 'Ошибка',
+    tooltip: 'Воркер не смог обработать файл',
+    bg: 'var(--md-error-container)',
+    fg: 'var(--md-on-error-container)',
+  },
+}
+
+export function M3WorkerStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: JobStatus | null | undefined
+  compact?: boolean
+}) {
+  if (!status) return null
+  const meta = WORKER_STATUS_META[status]
+  if (!meta) return null
+
+  const isRunning = status === 'acquired'
+  const isPending = status === 'pending'
+  const isDone = status === 'done'
+  const isFailed = status === 'failed'
+
+  return (
+    <Tooltip title={meta.tooltip} placement="top">
+      <Box
+        key={status}
+        component="span"
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: compact ? '5px' : '6px',
+          px: compact ? '9px' : '11px',
+          py: compact ? '2.5px' : '3.5px',
+          borderRadius: '9999px',
+          bgcolor: meta.bg,
+          color: meta.fg,
+          fontSize: compact ? '0.72rem' : '0.75rem',
+          fontWeight: 500,
+          lineHeight: 1.3,
+          whiteSpace: 'nowrap',
+          userSelect: 'none',
+          flexShrink: 0,
+          animation: isDone
+            ? 'm3BadgePop 320ms cubic-bezier(0.34, 1.4, 0.64, 1)'
+            : isFailed
+              ? 'm3ErrShake 320ms ease'
+              : 'm3ToastUp 200ms cubic-bezier(0.2, 0, 0, 1)',
+          ...(isRunning
+            ? {
+                '&::after': {
+                  content: '""',
+                  position: 'absolute',
+                  inset: 0,
+                  width: '48%',
+                  background:
+                    'linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%)',
+                  animation: 'm3BadgeShimmer 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+                  pointerEvents: 'none',
+                },
+              }
+            : {}),
+        }}
+      >
+        {isRunning && <M3MorphLoader size={compact ? 12 : 13} />}
+        {isPending && (
+          <Box
+            component="span"
+            sx={{
+              width: 7,
+              height: 7,
+              borderRadius: '50%',
+              bgcolor: 'currentColor',
+              flexShrink: 0,
+              animation: 'm3PulseDot 1.3s ease-in-out infinite',
+            }}
+          />
+        )}
+        {isDone && (
+          <CheckRoundedIcon
+            sx={{
+              fontSize: compact ? 13 : 14,
+              flexShrink: 0,
+              animation: 'm3CheckPop 320ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+            }}
+          />
+        )}
+        {isFailed && <CloseRoundedIcon sx={{ fontSize: compact ? 13 : 14, flexShrink: 0 }} />}
+        <Box component="span" sx={{ position: 'relative', zIndex: 1 }}>
+          {compact ? meta.compactLabel : meta.label}
+        </Box>
+      </Box>
+    </Tooltip>
   )
 }
 

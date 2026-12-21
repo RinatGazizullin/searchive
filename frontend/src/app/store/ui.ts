@@ -4,6 +4,20 @@ import { normalizePaletteId, type PaletteId } from '@/app/theme'
 
 export type ListDensity = 'comfortable' | 'compact'
 
+let themeTransitionTimer: number | undefined
+
+export function triggerThemeTransition() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const root = document.documentElement
+  root.classList.add('theme-transitioning')
+  if (themeTransitionTimer !== undefined) window.clearTimeout(themeTransitionTimer)
+  themeTransitionTimer = window.setTimeout(() => {
+    root.classList.remove('theme-transitioning')
+    themeTransitionTimer = undefined
+  }, 420)
+}
+
 function loadInitialPalette(): PaletteId {
   return normalizePaletteId(localStorage.getItem('searchive_palette'))
 }
@@ -18,6 +32,8 @@ interface UiState {
   density: ListDensity
   inspectorOpen: boolean
   searchFiltersOpen: boolean
+  searchExact: boolean
+  gambleBanSplash: { ball: number } | null
   selectedNodeId: number | null
   selectedProjectId: number | null
   setTheme: (theme: ThemeType) => void
@@ -26,6 +42,8 @@ interface UiState {
   toggleInspector: () => void
   setInspectorOpen: (open: boolean) => void
   setSearchFiltersOpen: (open: boolean) => void
+  setSearchExact: (exact: boolean) => void
+  setGambleBanSplash: (splash: { ball: number } | null) => void
   selectNode: (nodeId: number | null, projectId?: number | null) => void
 }
 
@@ -35,13 +53,17 @@ export const useUiStore = create<UiState>((set) => ({
   density: loadInitialDensity(),
   inspectorOpen: localStorage.getItem('searchive_inspector') !== '0',
   searchFiltersOpen: false,
+  searchExact: false,
+  gambleBanSplash: null,
   selectedNodeId: null,
   selectedProjectId: null,
   setTheme: (theme) => {
+    triggerThemeTransition()
     localStorage.setItem('searchive_theme', theme)
     set({ theme })
   },
   setPalette: (palette) => {
+    triggerThemeTransition()
     const normalized = normalizePaletteId(palette)
     localStorage.setItem('searchive_palette', normalized)
     set({ palette: normalized })
@@ -61,6 +83,8 @@ export const useUiStore = create<UiState>((set) => ({
     set({ inspectorOpen: open })
   },
   setSearchFiltersOpen: (open) => set({ searchFiltersOpen: open }),
+  setSearchExact: (exact) => set({ searchExact: exact }),
+  setGambleBanSplash: (gambleBanSplash) => set({ gambleBanSplash }),
   selectNode: (nodeId, projectId) =>
     set((state) => ({
       selectedNodeId: nodeId,

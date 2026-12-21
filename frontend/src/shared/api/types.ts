@@ -122,6 +122,23 @@ export interface QuotaSummary {
   used_bytes: number
   reserved_bytes: number
   available_bytes: number
+  quotas?: Quota[]
+}
+
+export interface GambleSlotResponse {
+  reels: [number, number, number]
+  outcome: 'win' | 'bomb' | 'miss'
+  won: boolean
+  multiplier: number
+  previous_capacity: number
+  new_capacity: number
+  summary: QuotaSummary
+}
+
+export interface GambleRouletteResponse {
+  ball: number
+  hit: boolean
+  banned: boolean
 }
 
 export interface AdminUserQuotasResponse {

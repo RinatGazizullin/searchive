@@ -37,17 +37,20 @@ func NewFilesHandler(svc FilesService) *FilesHandler {
 }
 
 type FileNodeResponse struct {
-	ID        int64      `json:"id"`
-	ProjectID int64      `json:"project_id"`
-	Name      string     `json:"name"`
-	NodeType  string     `json:"node_type"`
-	FileKind  *string    `json:"file_kind"`
-	MimeType  *string    `json:"mime_type"`
-	CreatedBy *int64     `json:"created_by"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
-	TrashedAt *time.Time `json:"trashed_at"`
-	ParentID  *int64     `json:"parent_id"`
+	ID               int64             `json:"id"`
+	ProjectID        int64             `json:"project_id"`
+	Name             string            `json:"name"`
+	NodeType         string            `json:"node_type"`
+	FileKind         *string           `json:"file_kind"`
+	MimeType         *string           `json:"mime_type"`
+	CreatedBy        *int64            `json:"created_by"`
+	CreatedAt        time.Time         `json:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
+	TrashedAt        *time.Time        `json:"trashed_at"`
+	ParentID         *int64            `json:"parent_id"`
+	Size             *int64            `json:"size,omitempty"`
+	ActiveLock       *FileLockResponse `json:"active_lock,omitempty"`
+	ProcessingStatus *string           `json:"processing_status,omitempty"`
 }
 
 type UserTagResponse struct {
@@ -334,18 +337,31 @@ func toFileNodeResponse(n domain.FileNode) FileNodeResponse {
 		s := string(*n.FileKind)
 		fileKind = &s
 	}
+	var activeLock *FileLockResponse
+	if n.ActiveLock != nil {
+		lr := toFileLockResponse(*n.ActiveLock)
+		activeLock = &lr
+	}
+	var procStatus *string
+	if n.ProcessingStatus != nil {
+		s := string(*n.ProcessingStatus)
+		procStatus = &s
+	}
 	return FileNodeResponse{
-		ID:        n.ID,
-		ProjectID: n.ProjectID,
-		Name:      n.Name,
-		NodeType:  string(n.NodeType),
-		FileKind:  fileKind,
-		MimeType:  n.MimeType,
-		CreatedBy: n.CreatedBy,
-		CreatedAt: n.CreatedAt,
-		UpdatedAt: n.UpdatedAt,
-		TrashedAt: n.TrashedAt,
-		ParentID:  n.ParentID,
+		ID:               n.ID,
+		ProjectID:        n.ProjectID,
+		Name:             n.Name,
+		NodeType:         string(n.NodeType),
+		FileKind:         fileKind,
+		MimeType:         n.MimeType,
+		CreatedBy:        n.CreatedBy,
+		CreatedAt:        n.CreatedAt,
+		UpdatedAt:        n.UpdatedAt,
+		TrashedAt:        n.TrashedAt,
+		ParentID:         n.ParentID,
+		Size:             n.Size,
+		ActiveLock:       activeLock,
+		ProcessingStatus: procStatus,
 	}
 }
 

@@ -55,7 +55,7 @@ import { ApiError, errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { FileIcon } from '@/shared/ui/FileIcon'
-import { M3MorphLoader, useTabGlide } from '@/shared/ui/expressive'
+import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
@@ -165,6 +165,10 @@ export default function ProjectPage() {
     queryKey: ['nodes', projectId, parentId],
     queryFn: () => nodesApi.listChildren(projectId, parentId),
     enabled: !isTrash,
+    refetchInterval: (query) => {
+      const list = query.state.data ?? []
+      return list.some((n) => n.processing_status === 'pending' || n.processing_status === 'acquired') ? 2000 : false
+    },
   })
   const trashQuery = useQuery({
     queryKey: ['trash', projectId],
@@ -499,8 +503,7 @@ export default function ProjectPage() {
     const size = node.size ?? cached?.latest_snapshot?.size ?? null
     const activeLock = node.active_lock ?? cached?.active_lock ?? null
     const processingStatus = node.processing_status ?? cached?.processing_status ?? null
-    const isProcessing = processingStatus === 'pending' || processingStatus === 'acquired'
-    return { size, activeLock, isProcessing }
+    return { size, activeLock, processingStatus }
   }
 
   if (projectQuery.isLoading) {
@@ -838,6 +841,7 @@ export default function ProjectPage() {
           <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
             <colgroup>
               <col />
+              <col style={{ width: 172 }} />
               <col style={{ width: 138 }} />
               <col style={{ width: 96 }} />
               <col style={{ width: 158 }} />
@@ -845,6 +849,7 @@ export default function ProjectPage() {
             <TableHead>
               <TableRow>
                 <TableCell sx={{ px: '22px', py: '10px' }}>Название</TableCell>
+                <TableCell sx={{ px: '14px', py: '10px' }}>Статус</TableCell>
                 <TableCell sx={{ px: '14px', py: '10px' }}>Изменён</TableCell>
                 <TableCell sx={{ px: '14px', py: '10px' }}>Размер</TableCell>
                 <TableCell sx={{ px: '14px', py: '10px' }} align="right" />
@@ -856,7 +861,7 @@ export default function ProjectPage() {
                 const nodeDropKey = `folder:${node.id}`
                 const isDropOver = node.node_type === 'folder' && dropTargetKey === nodeDropKey
                 const isDragging = draggedNode?.id === node.id
-                const { size, activeLock, isProcessing } = resolveNodeMeta(node)
+                const { size, activeLock, processingStatus } = resolveNodeMeta(node)
                 return (
                   <TableRow
                     key={node.id}
@@ -933,21 +938,36 @@ export default function ProjectPage() {
                         <Typography variant="body2" fontWeight={500} noWrap sx={{ minWidth: 0 }}>
                           {node.name}
                         </Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell sx={{ px: '14px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
                         {activeLock && (
                           <Tooltip
                             title={`Заблокирован @${activeLock.locked_by_username ?? activeLock.locked_by}`}
                           >
-                            <LockOutlinedIcon
-                              sx={{ fontSize: 15, color: 'var(--md-on-warn-container)', flexShrink: 0 }}
-                            />
-                          </Tooltip>
-                        )}
-                        {isProcessing && (
-                          <Tooltip title="Обработка файла…">
-                            <Box sx={{ display: 'inline-flex', color: 'var(--md-primary)', flexShrink: 0 }}>
-                              <M3MorphLoader size={14} />
+                            <Box
+                              component="span"
+                              sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                px: '8px',
+                                py: '2.5px',
+                                borderRadius: '9999px',
+                                bgcolor: 'var(--md-warn-container)',
+                                color: 'var(--md-on-warn-container)',
+                                fontSize: '0.72rem',
+                                fontWeight: 500,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <LockOutlinedIcon sx={{ fontSize: 13 }} />
                             </Box>
                           </Tooltip>
+                        )}
+                        {node.node_type === 'file' && (
+                          <M3WorkerStatusBadge status={processingStatus} compact />
                         )}
                       </Box>
                     </TableCell>
@@ -1067,7 +1087,7 @@ export default function ProjectPage() {
               const nodeDropKey = `folder:${node.id}`
               const isDropOver = node.node_type === 'folder' && dropTargetKey === nodeDropKey
               const isDragging = draggedNode?.id === node.id
-              const { size, activeLock, isProcessing } = resolveNodeMeta(node)
+              const { size, activeLock, processingStatus } = resolveNodeMeta(node)
               return (
                 <Box
                   key={node.id}
@@ -1140,34 +1160,47 @@ export default function ProjectPage() {
                     }}
                   >
                     <GridNodePreview node={node} />
-                    {(activeLock || isProcessing) && (
+                    {(activeLock || (node.node_type === 'file' && processingStatus)) && (
                       <Box
                         sx={{
                           position: 'absolute',
                           top: 8,
                           left: 8,
-                          px: 1,
-                          py: 0.35,
-                          borderRadius: '10px',
-                          bgcolor: isProcessing ? 'var(--md-primary-container)' : 'var(--md-warn-container)',
-                          color: isProcessing ? 'var(--md-on-primary-container)' : 'var(--md-on-warn-container)',
-                          fontSize: '0.7rem',
-                          fontWeight: 600,
-                          display: 'inline-flex',
+                          right: 8,
+                          display: 'flex',
                           alignItems: 'center',
-                          gap: 0.5,
+                          gap: 0.6,
+                          flexWrap: 'wrap',
+                          pointerEvents: 'none',
+                          '& > *': { pointerEvents: 'auto' },
                         }}
                       >
-                        {isProcessing ? (
-                          <>
-                            <M3MorphLoader size={12} />
-                            <span>Обработка</span>
-                          </>
-                        ) : (
-                          <>
-                            <LockOutlinedIcon sx={{ fontSize: 13 }} />
-                            <span>Блок</span>
-                          </>
+                        {activeLock && (
+                          <Tooltip
+                            title={`Заблокирован @${activeLock.locked_by_username ?? activeLock.locked_by}`}
+                          >
+                            <Box
+                              component="span"
+                              sx={{
+                                px: '8px',
+                                py: '2.5px',
+                                borderRadius: '9999px',
+                                bgcolor: 'var(--md-warn-container)',
+                                color: 'var(--md-on-warn-container)',
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                              }}
+                            >
+                              <LockOutlinedIcon sx={{ fontSize: 12 }} />
+                              <span>Блок</span>
+                            </Box>
+                          </Tooltip>
+                        )}
+                        {node.node_type === 'file' && (
+                          <M3WorkerStatusBadge status={processingStatus} compact />
                         )}
                       </Box>
                     )}
