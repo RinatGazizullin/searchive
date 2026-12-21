@@ -1,0 +1,29 @@
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+{$MINIO_DOMAIN} {
+	@cors_preflight method OPTIONS
+	handle @cors_preflight {
+		header Access-Control-Allow-Origin "{$CORS_ALLOW_ORIGIN}"
+		header Access-Control-Allow-Methods "GET, PUT, HEAD, OPTIONS"
+		header Access-Control-Allow-Headers "Authorization, Content-Type, Content-Length, Content-MD5, X-Amz-Date, X-Amz-Content-Sha256, X-Amz-Security-Token, X-Amz-User-Agent"
+		header Access-Control-Expose-Headers "ETag, Content-Length, Content-Type"
+		header Access-Control-Max-Age "3600"
+		respond "" 204
+	}
+
+	header {
+		Access-Control-Allow-Origin "{$CORS_ALLOW_ORIGIN}"
+		Access-Control-Allow-Methods "GET, PUT, HEAD, OPTIONS"
+		Access-Control-Expose-Headers "ETag, Content-Length, Content-Type"
+		Vary "Origin"
+	}
+
+	reverse_proxy minio:9000 {
+		header_down -Access-Control-Allow-Origin
+		header_down -Access-Control-Allow-Methods
+		header_down -Access-Control-Allow-Headers
+		header_down -Access-Control-Expose-Headers
+	}
+}
