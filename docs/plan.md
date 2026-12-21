@@ -127,7 +127,7 @@
 - Запакован в multi-stage `Dockerfile` вместе с моделями и запускается рядом с `MinIO` + `Caddy` (HTTPS + CORS) + `autossh`-туннелем до gRPC-порта на `helios`.
 
 ### 3.3. Фронтенд (`frontend/`)
-- **Стек:** React 19, TypeScript 5, Vite 7, `@tanstack/react-query`, `zustand` (только клиентский UI-стейт и очередь загрузок `uploadStore`), `react-router` v7, `Tailwind CSS v4` + `shadcn/ui` + `lucide-react`, `react-hook-form` + `zod`.
+- **Стек:** React 19, TypeScript 5, Vite 7, `@tanstack/react-query`, `zustand` (только клиентский UI-стейт и очередь загрузок `uploadStore`), `react-router` v7, `Tailwind CSS v4` + `shadcn/ui` + `lucide-react` + `sonner`, `react-hook-form` + `zod`.
 - **Модули (упрощённый FSD):** `app/`, `pages/`, `modules/{identity,workspace,storage,indexing,collaboration,moderation,activity}/`, `shared/`.
 - **Сборка:** `frontend/dist` встраивается в `backend/web/dist` через `//go:embed`.
 - **Важно:** дизайн и интерактивные макеты UI согласуются **отдельно (Пользователь + Координатор)** до старта Phase 2 (генерации UI-экранов фронтенда).
@@ -490,7 +490,7 @@ Workspace    MinIO ACL    gRPC, Search & Activity   (Go + C++)   CI/CD
 После того как `docs/design/` и `api/openapi.yaml` утверждены, фронтенд (`frontend/`) распараллеливается на 3 трека:
 
 1. **Agent F1 (`frontend-shell-identity`):**
-   - Каркас Vite 7 + React 19 + TS 5 + Tailwind v4 + `shadcn/ui` + `lucide-react` + `TanStack Query` + `React Router v7` + `openapi-typescript` генерация типов.
+   - Каркас Vite 7 + React 19 + TS 5 + Tailwind v4 + `shadcn/ui` + `lucide-react` + `sonner` + `TanStack Query` + `React Router v7` + `openapi-typescript` генерация типов.
    - `shared/` (API-клиент, единое форматирование `USE-3`, иерархия ролей), `app/` (`AppShell`, темы `system`/`light`/`dark`), `modules/identity` (логин, регистрация, смена пароля, настройки, квота), `modules/workspace` (списки проектов, участники, роли с `SEC-10`, передача владения `UC-12`, публичный гостевой просмотр `UC-9`).
 2. **Agent F2 (`frontend-drive-search`):**
    - `modules/storage` (дерево папок, хлебные крошки, корзина, пользовательские теги, бейджи блокировок `USE-5`, `UploadManager` на Zustand + XHR-прогресс в MinIO + предзагрузочная обработка `423`/`413`, линейная история и восстановление версий `UC-7`).
