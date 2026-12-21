@@ -4,3 +4,10 @@ report.typ
 **/*.png
 **/*.svg
 utils/
+.env
+.env.*
+!.env.example
+backend/bin/
+frontend/node_modules/
+frontend/dist/
+worker/build/
