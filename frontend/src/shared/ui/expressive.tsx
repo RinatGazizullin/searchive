@@ -3,7 +3,8 @@ import { Box, Typography } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import SearchIcon from '@mui/icons-material/Search'
 
-const M3_PTS = 64
+const M3_PTS = 48
+const STATIC_PTS = 96
 
 const M3_SHAPE_FNS: Array<(a: number) => number> = [
   (a) => 39 + 5.6 * Math.cos(8 * a),
@@ -19,21 +20,42 @@ const M3_RADII = M3_SHAPE_FNS.map((fn) =>
   Array.from({ length: M3_PTS }, (_, i) => fn((i / M3_PTS) * Math.PI * 2)),
 )
 
-function buildPolarPath(radii: ArrayLike<number>, cx = 50, cy = 50, rot = 0, scale = 1): string {
-  let d = ''
-  for (let i = 0; i < M3_PTS; i++) {
-    const a = (i / M3_PTS) * Math.PI * 2 + rot
+const STATIC_COOKIE_RADII = Array.from({ length: STATIC_PTS }, (_, i) =>
+  M3_SHAPE_FNS[0]((i / STATIC_PTS) * Math.PI * 2),
+)
+const STATIC_CLOVER_RADII = Array.from({ length: STATIC_PTS }, (_, i) =>
+  M3_SHAPE_FNS[1]((i / STATIC_PTS) * Math.PI * 2),
+)
+
+function buildSmoothPolarPath(radii: ArrayLike<number>, cx = 50, cy = 50, rot = 0, scale = 1): string {
+  const n = radii.length
+  const xs = new Float64Array(n)
+  const ys = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rot
     const r = radii[i] * scale
-    const x = (cx + r * Math.cos(a)).toFixed(3)
-    const y = (cy + r * Math.sin(a)).toFixed(3)
-    d += (i === 0 ? 'M' : 'L') + x + ',' + y
+    xs[i] = cx + r * Math.cos(a)
+    ys[i] = cy + r * Math.sin(a)
+  }
+  let d = `M${xs[0].toFixed(3)},${ys[0].toFixed(3)}`
+  for (let i = 0; i < n; i++) {
+    const p0 = (i - 1 + n) % n
+    const p1 = i
+    const p2 = (i + 1) % n
+    const p3 = (i + 2) % n
+    const c1x = xs[p1] + (xs[p2] - xs[p0]) / 6
+    const c1y = ys[p1] + (ys[p2] - ys[p0]) / 6
+    const c2x = xs[p2] - (xs[p3] - xs[p1]) / 6
+    const c2y = ys[p2] - (ys[p3] - ys[p1]) / 6
+    d += `C${c1x.toFixed(3)},${c1y.toFixed(3)} ${c2x.toFixed(3)},${c2y.toFixed(3)} ${xs[p2].toFixed(3)},${ys[p2].toFixed(3)}`
   }
   return d + 'Z'
 }
 
-export const M3_COOKIE_PATH = buildPolarPath(M3_RADII[0])
-const M3_COOKIE_CLIP_PATH = buildPolarPath(M3_RADII[0], 0.5, 0.5, 0, 0.0111)
-const M3_CLOVER_CLIP_PATH = buildPolarPath(M3_RADII[1], 0.5, 0.5, Math.PI / 4, 0.0111)
+export const M3_COOKIE_PATH = buildSmoothPolarPath(STATIC_COOKIE_RADII, 50, 50, 0, 1.08)
+export const M3_CLOVER_PATH = buildSmoothPolarPath(STATIC_CLOVER_RADII, 50, 50, Math.PI / 4, 1.08)
+const M3_COOKIE_CLIP_PATH = buildSmoothPolarPath(STATIC_COOKIE_RADII, 0.5, 0.5, 0, 0.0111)
+const M3_CLOVER_CLIP_PATH = buildSmoothPolarPath(STATIC_CLOVER_RADII, 0.5, 0.5, Math.PI / 4, 0.0111)
 
 function easeOutBack(t: number): number {
   const c1 = 1.70158
@@ -63,7 +85,7 @@ function stepMorph(now: number) {
     const b = M3_RADII[next]
     for (let i = 0; i < M3_PTS; i++) radiiBuf[i] = a[i] + (b[i] - a[i]) * t
     const rot = now * 0.00135 + entry.phase * 0.9
-    entry.el.setAttribute('d', buildPolarPath(radiiBuf, 50, 50, rot, 1))
+    entry.el.setAttribute('d', buildSmoothPolarPath(radiiBuf, 50, 50, rot, 1))
   })
   if (morphEntries.size > 0) {
     morphRaf = requestAnimationFrame(stepMorph)
@@ -100,6 +122,27 @@ export function M3ClipDefs() {
           <path d={M3_CLOVER_CLIP_PATH} />
         </clipPath>
       </defs>
+    </svg>
+  )
+}
+
+export function M3VectorShape({
+  kind = 'cookie',
+  className,
+}: {
+  kind?: 'cookie' | 'clover'
+  className?: string
+}) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 100 100"
+      width="100%"
+      height="100%"
+      aria-hidden="true"
+      style={{ display: 'block', overflow: 'visible' }}
+    >
+      <path d={kind === 'clover' ? M3_CLOVER_PATH : M3_COOKIE_PATH} fill="currentColor" />
     </svg>
   )
 }
@@ -184,17 +227,16 @@ export function M3CookieBrand({ size = 38, icon }: { size?: number; icon?: React
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
-        '&::before': {
-          content: '""',
+        '& .m3-brand-cookie-shape': {
           position: 'absolute',
           inset: 0,
-          bgcolor: 'var(--md-primary-container)',
-          clipPath: 'url(#m3-cookie-clip)',
+          color: 'var(--md-primary-container)',
           transition: 'transform 460ms cubic-bezier(0.34, 1.4, 0.64, 1)',
         },
-        '& > svg': { position: 'relative', zIndex: 1 },
+        '& > svg:not(.m3-brand-cookie-shape)': { position: 'relative', zIndex: 1 },
       }}
     >
+      <M3VectorShape kind="cookie" className="m3-brand-cookie-shape" />
       {icon ?? <SearchIcon sx={{ fontSize: Math.round(size * 0.5) }} />}
     </Box>
   )
@@ -204,18 +246,20 @@ export function M3DoneCookie({ size = 28 }: { size?: number }) {
   return (
     <Box
       sx={{
+        position: 'relative',
         width: size,
         height: size,
-        bgcolor: 'var(--md-ok-container)',
         color: 'var(--md-on-ok-container)',
-        clipPath: 'url(#m3-cookie-clip)',
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
         animation: 'm3CheckPop 320ms cubic-bezier(0.34, 1.4, 0.64, 1)',
       }}
     >
-      <CheckIcon sx={{ fontSize: Math.round(size * 0.55) }} />
+      <Box sx={{ position: 'absolute', inset: 0, color: 'var(--md-ok-container)' }}>
+        <M3VectorShape kind="cookie" />
+      </Box>
+      <CheckIcon sx={{ position: 'relative', zIndex: 1, fontSize: Math.round(size * 0.55) }} />
     </Box>
   )
 }
@@ -230,40 +274,50 @@ export function M3WavyProgress({ value, done = false }: { value: number; done?: 
     )
   }
   return (
-    <Box sx={{ position: 'relative', height: 10, width: '100%', display: 'flex', alignItems: 'center' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', height: 12, width: '100%' }}>
       <Box
         sx={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          height: 4,
-          borderRadius: 9999,
-          bgcolor: 'var(--md-surface-container-high)',
+          position: 'relative',
+          height: 12,
+          width: `${clamped}%`,
+          overflow: 'hidden',
+          flexShrink: 0,
+          transition: 'width 320ms ease',
         }}
-      />
-      <Box sx={{ position: 'relative', height: 10, width: `${clamped}%`, overflow: 'hidden', zIndex: 1, transition: 'width 320ms ease' }}>
+      >
         <svg
           className="m3-wavy-svg"
-          viewBox="0 0 240 10"
+          viewBox="0 0 240 12"
           preserveAspectRatio="none"
           aria-hidden="true"
           style={{
             display: 'block',
             width: 240,
-            height: 10,
+            height: 12,
             color: 'var(--md-primary)',
             animation: 'm3WaveSlide 1.1s linear infinite',
           }}
         >
           <path
-            d="M0 5 Q6 1 12 5 T24 5 T36 5 T48 5 T60 5 T72 5 T84 5 T96 5 T108 5 T120 5 T132 5 T144 5 T156 5 T168 5 T180 5 T192 5 T204 5 T216 5 T228 5 T240 5"
+            d="M0 6 Q6 2 12 6 T24 6 T36 6 T48 6 T60 6 T72 6 T84 6 T96 6 T108 6 T120 6 T132 6 T144 6 T156 6 T168 6 T180 6 T192 6 T204 6 T216 6 T228 6 T240 6"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.6"
+            strokeWidth="2.8"
             strokeLinecap="round"
           />
         </svg>
       </Box>
+      {clamped < 98 && (
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 6,
+            height: 4,
+            borderRadius: 9999,
+            bgcolor: 'var(--md-surface-container-high)',
+          }}
+        />
+      )}
     </Box>
   )
 }
@@ -297,11 +351,12 @@ export function M3EmptyEmblem({
           sx={{
             position: 'absolute',
             inset: 0,
-            bgcolor: 'var(--md-secondary-container)',
-            clipPath: 'url(#m3-cookie-clip)',
+            color: 'var(--md-secondary-container)',
             animation: 'm3SlowSpin 28s linear infinite',
           }}
-        />
+        >
+          <M3VectorShape kind="cookie" />
+        </Box>
         <Box
           sx={{
             position: 'absolute',
@@ -309,11 +364,12 @@ export function M3EmptyEmblem({
             top: -4,
             width: 20,
             height: 20,
-            bgcolor: 'var(--md-tertiary-container)',
-            clipPath: 'url(#m3-clover-clip)',
+            color: 'var(--md-tertiary-container)',
             animation: 'm3FloatSpin 7s ease-in-out infinite',
           }}
-        />
+        >
+          <M3VectorShape kind="clover" />
+        </Box>
         <Box sx={{ position: 'relative', zIndex: 1, color: 'var(--md-on-secondary-container)', display: 'grid', placeItems: 'center' }}>
           {icon}
         </Box>
