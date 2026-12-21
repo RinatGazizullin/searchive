@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -103,7 +103,15 @@ export default function ProjectsPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: projectsApi.list })
+  const projectsQuery = useQuery({
+    queryKey: ['projects', filter],
+    queryFn: () => {
+      if (filter === 'mine') return projectsApi.list('owned')
+      if (filter === 'shared') return projectsApi.list('member')
+      if (filter === 'public') return projectsApi.list('public')
+      return projectsApi.list('all')
+    },
+  })
   const invitationsQuery = useQuery({ queryKey: ['invitations'], queryFn: collabApi.listInvitations })
   const transfersQuery = useQuery({
     queryKey: ['transfers-incoming'],
@@ -157,14 +165,7 @@ export default function ProjectsPage() {
 
   const pendingInvitations = (invitationsQuery.data ?? []).filter((i) => i.status === 'pending')
   const pendingTransfers = (transfersQuery.data ?? []).filter((t) => t.status === 'pending')
-  const allProjects = projectsQuery.data ?? []
-
-  const projects = useMemo(() => {
-    if (filter === 'mine') return allProjects.filter((p) => p.owner_id === me?.id)
-    if (filter === 'shared') return allProjects.filter((p) => p.owner_id !== me?.id)
-    if (filter === 'public') return allProjects.filter((p) => p.project_type === 'public')
-    return allProjects
-  }, [allProjects, filter, me?.id])
+  const projects = projectsQuery.data ?? []
 
   const submitCreate = () => {
     const trimmed = form.name.trim()

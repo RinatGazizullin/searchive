@@ -56,8 +56,8 @@ export default function Sidebar() {
   })
 
   const { data: projects } = useQuery({
-    queryKey: ['projects'],
-    queryFn: projectsApi.list,
+    queryKey: ['projects', 'sidebar'],
+    queryFn: () => projectsApi.list('mine_and_member'),
   })
 
   const { data: quota } = useQuery({
