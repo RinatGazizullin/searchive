@@ -286,7 +286,9 @@ export default function FilePage() {
             minWidth: 0,
             display: 'flex',
             alignItems: 'center',
-            px: 1,
+            justifyContent: 'space-between',
+            px: 1.5,
+            gap: 0.5,
           }}
         >
           {panelTabs.map((item) => {
@@ -297,14 +299,13 @@ export default function FilePage() {
                 data-glide-active={active ? 'true' : undefined}
                 onClick={() => setPanelTab(item.id)}
                 sx={{
-                  flex: 1,
-                  minWidth: 0,
+                  flex: '0 0 auto',
                   py: 1.45,
-                  px: 0.6,
+                  px: 0.5,
                   borderBottom: '3px solid',
                   borderBottomColor: active ? 'var(--md-primary)' : 'transparent',
                   color: active ? 'var(--md-primary)' : 'var(--md-on-surface-variant)',
-                  fontSize: '0.775rem',
+                  fontSize: '0.78rem',
                   fontWeight: active ? 600 : 500,
                   whiteSpace: 'nowrap',
                   transition: 'color 160ms ease',

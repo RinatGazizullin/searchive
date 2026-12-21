@@ -667,9 +667,13 @@ export default function ProjectSettingsPage() {
             </Box>
             <Button
               variant="contained"
-              color="error"
               startIcon={<DeleteOutlineIcon />}
               onClick={() => setDeleteOpen(true)}
+              sx={{
+                bgcolor: 'var(--md-error)',
+                color: theme => (theme.palette.mode === 'dark' ? '#410E0B' : '#FFFFFF'),
+                '&:hover': { bgcolor: 'var(--md-error)', filter: 'brightness(0.92)' },
+              }}
             >
               Удалить проект
             </Button>

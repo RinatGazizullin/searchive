@@ -296,7 +296,9 @@ export default function NodeInspector() {
                   <Box
                     onClick={() => isFile && navigate(`/files/${node.id}`)}
                     sx={{
+                      width: '100%',
                       aspectRatio: '16 / 10',
+                      flexShrink: 0,
                       borderRadius: '14px',
                       bgcolor: 'var(--md-surface-dim)',
                       overflow: 'hidden',
@@ -389,7 +391,7 @@ export default function NodeInspector() {
                             ))}
                           </Box>
                           <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)' }}>
-                            {members.length === 1 ? '1 участник' : `${members.length} участника(ов)`}
+                            {formatMembersCount(members.length)}
                           </Typography>
                         </Box>
                       </Box>
@@ -740,6 +742,15 @@ export default function NodeInspector() {
       {content}
     </Box>
   )
+}
+
+function formatMembersCount(n: number): string {
+  const mod100 = n % 100
+  const mod10 = n % 10
+  if (mod100 >= 11 && mod100 <= 14) return `${n} участников`
+  if (mod10 === 1) return `${n} участник`
+  if (mod10 >= 2 && mod10 <= 4) return `${n} участника`
+  return `${n} участников`
 }
 
 function PropCell({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
