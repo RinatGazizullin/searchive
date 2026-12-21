@@ -264,46 +264,118 @@ export function M3DoneCookie({ size = 28 }: { size?: number }) {
   )
 }
 
+interface WavyEntry {
+  el: SVGPathElement
+  width: number
+}
+
+const wavyEntries = new Set<WavyEntry>()
+let wavyRaf = 0
+
+function buildWavyPath(width: number, phase: number): string {
+  const pad = 3
+  const x0 = pad
+  const x1 = Math.max(pad + 1, width - pad)
+  const span = x1 - x0
+  const steps = Math.max(8, Math.ceil(span / 2))
+  const cy = 6
+  const amp = 2.1
+  const k = (Math.PI * 2) / 26
+  let d = ''
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + (span * i) / steps
+    const y = cy + amp * Math.sin(x * k - phase)
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2)
+  }
+  return d
+}
+
+function stepWavy(now: number) {
+  const phase = now * 0.0055
+  wavyEntries.forEach((entry) => {
+    if (entry.width > 6) {
+      entry.el.setAttribute('d', buildWavyPath(entry.width, phase))
+    }
+  })
+  if (wavyEntries.size > 0) {
+    wavyRaf = requestAnimationFrame(stepWavy)
+  } else {
+    wavyRaf = 0
+  }
+}
+
+function registerWavy(entry: WavyEntry) {
+  wavyEntries.add(entry)
+  if (!wavyRaf) wavyRaf = requestAnimationFrame(stepWavy)
+}
+
+function unregisterWavy(entry: WavyEntry) {
+  wavyEntries.delete(entry)
+  if (wavyEntries.size === 0 && wavyRaf) {
+    cancelAnimationFrame(wavyRaf)
+    wavyRaf = 0
+  }
+}
+
 export function M3WavyProgress({ value, done = false }: { value: number; done?: boolean }) {
-  const clamped = Math.max(4, Math.min(100, value))
+  const clamped = Math.max(6, Math.min(100, value))
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const pathRef = useRef<SVGPathElement | null>(null)
+
+  useEffect(() => {
+    if (done) return
+    const box = boxRef.current
+    const pathEl = pathRef.current
+    if (!box || !pathEl) return
+    const entry: WavyEntry = { el: pathEl, width: Math.max(12, box.clientWidth) }
+    pathEl.setAttribute('d', buildWavyPath(entry.width, performance.now() * 0.0055))
+    registerWavy(entry)
+    const ro = new ResizeObserver(() => {
+      entry.width = Math.max(12, box.clientWidth)
+      pathEl.setAttribute('d', buildWavyPath(entry.width, performance.now() * 0.0055))
+    })
+    ro.observe(box)
+    return () => {
+      ro.disconnect()
+      unregisterWavy(entry)
+    }
+  }, [done])
+
   if (done) {
     return (
-      <Box sx={{ height: 6, borderRadius: 9999, bgcolor: 'var(--md-surface-container-high)', overflow: 'hidden' }}>
+      <Box sx={{ height: 5, borderRadius: 9999, bgcolor: 'var(--md-surface-container-high)', overflow: 'hidden' }}>
         <Box sx={{ height: '100%', width: '100%', bgcolor: 'var(--md-primary)', borderRadius: 9999 }} />
       </Box>
     )
   }
+
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', height: 12, width: '100%' }}>
       <Box
+        ref={boxRef}
         sx={{
           position: 'relative',
           height: 12,
           width: `${clamped}%`,
-          overflow: 'hidden',
           flexShrink: 0,
           transition: 'width 320ms ease',
         }}
       >
         <svg
           className="m3-wavy-svg"
-          viewBox="0 0 240 12"
-          preserveAspectRatio="none"
+          width="100%"
+          height="12"
           aria-hidden="true"
-          style={{
-            display: 'block',
-            width: 240,
-            height: 12,
-            color: 'var(--md-primary)',
-            animation: 'm3WaveSlide 1.1s linear infinite',
-          }}
+          style={{ display: 'block', overflow: 'visible', color: 'var(--md-primary)' }}
         >
           <path
-            d="M0 6 Q6 2 12 6 T24 6 T36 6 T48 6 T60 6 T72 6 T84 6 T96 6 T108 6 T120 6 T132 6 T144 6 T156 6 T168 6 T180 6 T192 6 T204 6 T216 6 T228 6 T240 6"
+            ref={pathRef}
+            d=""
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.8"
+            strokeWidth="4.4"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </Box>
@@ -312,9 +384,9 @@ export function M3WavyProgress({ value, done = false }: { value: number; done?: 
           sx={{
             flex: 1,
             minWidth: 6,
-            height: 4,
+            height: 4.4,
             borderRadius: 9999,
-            bgcolor: 'var(--md-surface-container-high)',
+            bgcolor: 'color-mix(in srgb, var(--md-primary) 26%, var(--md-surface-container-high))',
           }}
         />
       )}
