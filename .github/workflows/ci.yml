@@ -1,0 +1,230 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - release/**
+      - hotfix/**
+  pull_request:
+    branches:
+      - develop
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: cocogitto/cocogitto-action@v4
+        with:
+          check: true
+
+  database:
+    name: Database Migrations & sqlc
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: searchive
+          POSTGRES_PASSWORD: searchive
+          POSTGRES_DB: searchive
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U searchive -d searchive"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Run goose migrations
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://searchive:searchive@127.0.0.1:5432/searchive?sslmode=disable
+          DATABASE_SCHEMA: searchive
+        run: |
+          go run ./cmd/server migrate up
+          go run ./cmd/server migrate status
+
+      - name: Install sqlc
+        run: go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+
+      - name: Verify sqlc schema and generated code
+        run: |
+          sqlc compile
+          sqlc vet
+          sqlc diff
+
+  backend:
+    name: Backend Lint, Tests & FreeBSD Build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: searchive
+          POSTGRES_PASSWORD: searchive
+          POSTGRES_DB: searchive
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U searchive -d searchive"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Verify generated protobuf Go module
+        working-directory: gen/go
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Run go vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          working-directory: backend
+          version: latest
+
+      - name: Prepare database schema
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://searchive:searchive@127.0.0.1:5432/searchive?sslmode=disable
+          DATABASE_SCHEMA: searchive
+        run: go run ./cmd/server migrate up
+
+      - name: Run tests with race detector
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://searchive:searchive@127.0.0.1:5432/searchive?sslmode=disable
+          DATABASE_SCHEMA: searchive
+        run: go test -race -count=1 ./...
+
+      - name: Verify FreeBSD amd64 cross-compile
+        working-directory: backend
+        env:
+          CGO_ENABLED: "0"
+          GOOS: freebsd
+          GOARCH: amd64
+        run: go build -trimpath -ldflags="-s -w" -o /tmp/searchive-server ./cmd/server
+
+  frontend:
+    name: Frontend Typecheck, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check frontend presence
+        id: check
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Lint
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build
+        if: steps.check.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm run build
+
+  worker:
+    name: Worker Tests & Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check worker modules
+        id: check
+        run: |
+          if [ -f worker/go.mod ]; then
+            echo "has_go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_go=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f worker/Dockerfile ]; then
+            echo "has_docker=true" >> "$GITHUB_OUTPUT"
+            if grep -qE '(^|[[:space:]])worker/' worker/Dockerfile; then
+              echo "docker_context=." >> "$GITHUB_OUTPUT"
+            else
+              echo "docker_context=worker" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "has_docker=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Go for worker
+        if: steps.check.outputs.has_go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: worker/go.mod
+          cache-dependency-path: worker/go.sum
+
+      - name: Run worker Go vet and tests
+        if: steps.check.outputs.has_go == 'true'
+        working-directory: worker
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+
+      - name: Set up Docker Buildx
+        if: steps.check.outputs.has_docker == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Check worker Docker build
+        if: steps.check.outputs.has_docker == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.check.outputs.docker_context }}
+          file: worker/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
