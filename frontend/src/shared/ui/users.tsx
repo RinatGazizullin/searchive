@@ -1,7 +1,7 @@
 import { Avatar, AvatarGroup, Box, Divider, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { avatarColor, fullName, initials } from '@/shared/lib/format'
+import { fullName, initials } from '@/shared/lib/format'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore } from '@/app/store/ui'
 import type { ThemeType, User } from '@/shared/api/types'
@@ -10,6 +10,20 @@ import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
 import BrightnessAutoOutlinedIcon from '@mui/icons-material/BrightnessAutoOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
+
+const AVATAR_TONES = [
+  { bg: 'var(--md-primary-container)', fg: 'var(--md-on-primary-container)' },
+  { bg: 'var(--md-secondary-container)', fg: 'var(--md-on-secondary-container)' },
+  { bg: 'var(--md-tertiary-container)', fg: 'var(--md-on-tertiary-container)' },
+] as const
+
+function pickAvatarTone(seed: string) {
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length]
+}
 
 export function UserAvatar({
   user,
@@ -24,6 +38,7 @@ export function UserAvatar({
 }) {
   const name = fullName(user)
   const radius = Math.round(size / 2)
+  const tone = pickAvatarTone(user?.username ?? name)
   return (
     <Tooltip title={name}>
       <Avatar
@@ -33,8 +48,8 @@ export function UserAvatar({
           borderRadius: `${radius}px`,
           fontSize: size * 0.39,
           fontWeight: 600,
-          bgcolor: useThemeColor ? 'primary.main' : avatarColor(user?.username ?? name),
-          color: useThemeColor ? 'primary.contrastText' : '#FFFFFF',
+          bgcolor: useThemeColor ? 'var(--md-primary)' : tone.bg,
+          color: useThemeColor ? 'var(--md-on-primary)' : tone.fg,
           transition:
             'border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1)',
           ...(interactive
