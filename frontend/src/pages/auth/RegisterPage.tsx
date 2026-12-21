@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/material'
+import { Alert, Box, Button, Stack, TextField } from '@mui/material'
 import { useNavigate } from 'react-router'
 import AuthLayout from '@/widgets/auth/AuthLayout'
 import { useAuthStore } from '@/app/store/auth'
 import { errorMessage } from '@/shared/api/client'
+import { M3MorphLoader } from '@/shared/ui/expressive'
 
 const schema = z
   .object({
@@ -50,9 +51,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout mode="register" title="Создать аккаунт" subtitle="Заполните данные для работы в Searchive">
+    <AuthLayout mode="register" title="Создать аккаунт" subtitle="Заполните данные для работы в Серчи">
       <Stack component="form" onSubmit={handleSubmit(onSubmit)} spacing={2} noValidate>
-        {serverError && <Alert severity="error">{serverError}</Alert>}
+        {serverError && <Alert severity="error" sx={{ borderRadius: '12px' }}>{serverError}</Alert>}
         <TextField
           {...register('username')}
           label="Имя пользователя"
@@ -84,8 +85,8 @@ export default function RegisterPage() {
           error={Boolean(errors.confirm)}
           helperText={errors.confirm?.message}
         />
-        <Button type="submit" fullWidth variant="contained" size="large" disabled={isSubmitting} sx={{ mt: 1 }}>
-          {isSubmitting ? <CircularProgress size={20} color="inherit" /> : 'Создать аккаунт'}
+        <Button type="submit" fullWidth variant="contained" size="large" disabled={isSubmitting} sx={{ mt: 0.5 }}>
+          {isSubmitting ? <M3MorphLoader size={18} /> : 'Создать аккаунт'}
         </Button>
       </Stack>
     </AuthLayout>

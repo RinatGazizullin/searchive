@@ -9,9 +9,13 @@ import { getSurfaceTokens } from '@/app/theme'
 
 export default function AppShell() {
   const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
+  const palette = useUiStore((st) => st.palette)
+  const s = getSurfaceTokens(theme.palette.mode, palette)
   const inspectorOpen = useUiStore((st) => st.inspectorOpen)
   const isProjectFilesRoute = Boolean(useMatch('/projects/:projectId'))
+  const isFileRoute = Boolean(useMatch('/files/:fileId'))
+  const isSettingsRoute = Boolean(useMatch('/profile'))
+  const fullBleed = isProjectFilesRoute || isFileRoute || isSettingsRoute
 
   return (
     <Box
@@ -47,13 +51,13 @@ export default function AppShell() {
             borderColor: 'divider',
             display: 'flex',
             flexDirection: 'column',
-            overflow: isProjectFilesRoute ? 'hidden' : 'auto',
-            p: isProjectFilesRoute ? 0 : { xs: 2, md: 3 },
+            overflow: fullBleed ? 'hidden' : 'auto',
+            p: fullBleed ? 0 : { xs: 2, md: 3 },
           }}
         >
           <Outlet />
         </Box>
-        {inspectorOpen && <NodeInspector />}
+        {inspectorOpen && !isFileRoute && <NodeInspector />}
       </Box>
     </Box>
   )
