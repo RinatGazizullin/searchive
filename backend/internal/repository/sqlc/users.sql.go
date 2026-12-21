@@ -446,6 +446,9 @@ WHERE ($1::system_role_type IS NULL OR system_role = $1::system_role_type)
   AND (
       $3::TEXT IS NULL
       OR lower(username) LIKE '%' || lower($3::TEXT) || '%'
+      OR lower(COALESCE(first_name, '')) LIKE '%' || lower($3::TEXT) || '%'
+      OR lower(COALESCE(second_name, '')) LIKE '%' || lower($3::TEXT) || '%'
+      OR lower(trim(COALESCE(first_name, '') || ' ' || COALESCE(second_name, ''))) LIKE '%' || lower($3::TEXT) || '%'
   )
 ORDER BY created_at DESC, id DESC
 LIMIT $5

@@ -4,55 +4,119 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardActionArea,
+  ButtonBase,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
+  IconButton,
   Link,
-  Snackbar,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import { Link as RouterLink } from 'react-router'
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
+import MailOutlineIcon from '@mui/icons-material/MailOutline'
+import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import { projectsApi, collabApi } from '@/shared/api/endpoints'
 import { errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { ProjectAccessSelector } from '@/shared/ui/ProjectAccessSelector'
+import { useTabGlide } from '@/shared/ui/expressive'
+import { toast } from '@/shared/ui/toast'
 import { ROLE_LABELS } from '@/shared/lib/labels'
 import { formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
-import { getSurfaceTokens } from '@/app/theme'
+import { useAuthStore } from '@/app/store/auth'
 import type { CreateProjectRequest, ProjectType } from '@/shared/api/types'
 
+type ProjectFilter = 'all' | 'mine' | 'shared' | 'public'
+
+const FILTER_META: Record<ProjectFilter, { title: string; emptyTitle: string; emptyDescription: string }> = {
+  all: {
+    title: 'Все проекты',
+    emptyTitle: 'Проектов пока нет',
+    emptyDescription: 'Нажмите «Создать проект» справа, чтобы создать первое пространство.',
+  },
+  mine: {
+    title: 'Мои проекты',
+    emptyTitle: 'Собственных проектов нет',
+    emptyDescription: 'Создайте пространство для своих документов, фото и архивов с помощью кнопки «Создать проект» справа.',
+  },
+  shared: {
+    title: 'Доступные мне',
+    emptyTitle: 'Нет общих проектов',
+    emptyDescription: 'Здесь появятся проекты, в которые вас пригласили другие пользователи.',
+  },
+  public: {
+    title: 'Публичные проекты',
+    emptyTitle: 'Публичных проектов нет',
+    emptyDescription: 'Проекты с открытым доступом на чтение появятся здесь.',
+  },
+}
+
 export default function ProjectsPage() {
-  const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const selectNode = useUiStore((st) => st.selectNode)
+  const me = useAuthStore((st) => st.user)
+
+  const rawFilter = searchParams.get('filter')
+  const filter: ProjectFilter =
+    rawFilter === 'shared' || rawFilter === 'public' || rawFilter === 'mine' ? rawFilter : 'all'
+
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<{ name: string; description: string; project_type: ProjectType }>({
     name: '',
     description: '',
     project_type: 'private',
   })
-  const [snack, setSnack] = useState<string | null>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const filterGlideRef = useTabGlide(filter, 'pill')
 
   useEffect(() => {
     selectNode(null, null)
   }, [selectNode])
 
-  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: projectsApi.list })
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setCreateOpen(true)
+      setNameError(null)
+      const next = new URLSearchParams(searchParams)
+      next.delete('create')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  const setFilter = (nextFilter: ProjectFilter) => {
+    const next = new URLSearchParams(searchParams)
+    if (nextFilter === 'all') next.delete('filter')
+    else next.set('filter', nextFilter)
+    setSearchParams(next, { replace: true })
+  }
+
+  const projectsQuery = useQuery({
+    queryKey: ['projects', filter],
+    queryFn: () => {
+      if (filter === 'mine') return projectsApi.list('owned')
+      if (filter === 'shared') return projectsApi.list('member')
+      if (filter === 'public') return projectsApi.list('public')
+      return projectsApi.list('all')
+    },
+  })
   const invitationsQuery = useQuery({ queryKey: ['invitations'], queryFn: collabApi.listInvitations })
-  const transfersQuery = useQuery({ queryKey: ['transfers-incoming'], queryFn: () => projectsApi.listIncomingTransfers('pending') })
+  const transfersQuery = useQuery({
+    queryKey: ['transfers-incoming'],
+    queryFn: () => projectsApi.listIncomingTransfers('pending'),
+  })
 
   const createMutation = useMutation({
     mutationFn: (body: CreateProjectRequest) => projectsApi.create(body),
@@ -60,7 +124,8 @@ export default function ProjectsPage() {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       setCreateOpen(false)
       setForm({ name: '', description: '', project_type: 'private' })
-      setSnack(`Проект ${project.name} создан`)
+      setNameError(null)
+      toast('Проект создан', { description: project.name })
     },
   })
 
@@ -69,12 +134,16 @@ export default function ProjectsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       void queryClient.invalidateQueries({ queryKey: ['invitations'] })
+      toast('Приглашение принято')
     },
   })
 
   const declineInvitation = useMutation({
     mutationFn: (id: number) => collabApi.declineInvitation(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['invitations'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] })
+      toast('Приглашение отклонено')
+    },
   })
 
   const acceptTransfer = useMutation({
@@ -82,158 +151,482 @@ export default function ProjectsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       void queryClient.invalidateQueries({ queryKey: ['transfers-incoming'] })
+      toast('Владение проектом передано вам')
     },
   })
 
   const declineTransfer = useMutation({
     mutationFn: (id: number) => projectsApi.declineTransfer(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['transfers-incoming'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['transfers-incoming'] })
+      toast('Запрос передачи отклонён')
+    },
   })
 
   const pendingInvitations = (invitationsQuery.data ?? []).filter((i) => i.status === 'pending')
   const pendingTransfers = (transfersQuery.data ?? []).filter((t) => t.status === 'pending')
   const projects = projectsQuery.data ?? []
 
+  const submitCreate = () => {
+    const trimmed = form.name.trim()
+    if (!trimmed) {
+      setNameError('Введите название проекта')
+      return
+    }
+    setNameError(null)
+    createMutation.mutate({
+      name: trimmed,
+      description: form.description.trim() || null,
+      project_type: form.project_type,
+    })
+  }
+
+  const meta = FILTER_META[filter]
+
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 3 }}>
-        <Typography variant="h5">Мои проекты</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-          Новый проект
+    <Box sx={{ width: '100%' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          flexWrap: 'wrap',
+          mb: 2,
+        }}
+      >
+        <Box>
+          <Typography
+            sx={{
+              fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+              fontSize: '1.375rem',
+              fontWeight: 500,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            {meta.title}
+          </Typography>
+          <Typography sx={{ fontSize: '0.8125rem', color: 'var(--md-on-surface-muted)', mt: 0.25 }}>
+            {projects.length === 0 ? 'Нет отображаемых пространств' : `Пространств: ${projects.length}`}
+          </Typography>
+        </Box>
+
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={<AddIcon sx={{ fontSize: 22 }} />}
+          onClick={() => {
+            setNameError(null)
+            setCreateOpen(true)
+          }}
+          sx={{
+            height: 48,
+            px: 3,
+            borderRadius: '18px',
+            fontSize: '0.95rem',
+            fontWeight: 600,
+            boxShadow: 'none',
+            transition:
+              'background-color 160ms ease, transform 200ms cubic-bezier(0.34, 1.4, 0.64, 1), border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
+            '&:hover': {
+              boxShadow: 'none',
+              transform: 'translateY(-1px)',
+            },
+            '&:active': {
+              transform: 'scale(0.97)',
+              borderRadius: '12px',
+            },
+          }}
+        >
+          Создать проект
         </Button>
       </Box>
 
+      <Box sx={{ mb: 2.5 }}>
+        <Box
+          ref={filterGlideRef}
+          sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.5,
+            p: 0.5,
+            borderRadius: '22px',
+            bgcolor: 'var(--md-surface-container-low)',
+            border: '1px solid var(--md-outline-variant)',
+            flexWrap: 'wrap',
+          }}
+        >
+          {(
+            [
+              { id: 'all', label: 'Все' },
+              { id: 'mine', label: 'Мои' },
+              { id: 'shared', label: 'Доступные мне' },
+              { id: 'public', label: 'Публичные' },
+            ] as const
+          ).map((item) => {
+            const active = filter === item.id
+            return (
+              <ButtonBase
+                key={item.id}
+                data-glide-active={active ? 'true' : undefined}
+                onClick={() => setFilter(item.id)}
+                sx={{
+                  position: 'relative',
+                  zIndex: 1,
+                  height: 32,
+                  px: 1.75,
+                  borderRadius: '16px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 500,
+                  bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                  color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+                  transition: 'color 180ms ease, background-color 180ms ease, border-radius 220ms cubic-bezier(0.2, 0, 0, 1)',
+                  '&:hover': {
+                    bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
+                  },
+                  '&:active': { borderRadius: '10px' },
+                }}
+              >
+                {item.label}
+              </ButtonBase>
+            )
+          })}
+        </Box>
+      </Box>
+
       {pendingInvitations.length > 0 && (
-        <Card sx={{ mb: 3, p: 2, bgcolor: s.surfaceDim, border: 'none' }}>
-          <Typography variant="subtitle2" gutterBottom>
-            Входящие приглашения
-          </Typography>
+        <Box
+          sx={{
+            mb: 2.5,
+            p: 2,
+            borderRadius: '18px',
+            bgcolor: 'var(--md-surface-container-low)',
+            border: '1px solid var(--md-outline-variant)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25 }}>
+            <MailOutlineIcon sx={{ fontSize: 18, color: 'var(--md-primary)' }} />
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Входящие приглашения</Typography>
+          </Box>
           {pendingInvitations.map((inv) => (
-            <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, flexWrap: 'wrap' }}>
-              <FolderOutlinedIcon fontSize="small" color="action" />
-              <Typography sx={{ flex: 1, minWidth: 200 }}>
-                <Link component={RouterLink} to={`/projects/${inv.project_id}`} fontWeight={600}>
+            <Box
+              key={inv.id}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                py: 1,
+                flexWrap: 'wrap',
+                borderTop: '1px solid var(--md-outline-variant)',
+                '&:first-of-type': { borderTop: 'none', pt: 0.25 },
+              }}
+            >
+              <Typography sx={{ flex: 1, minWidth: 200, fontSize: '0.845rem' }}>
+                <Link component={RouterLink} to={`/projects/${inv.project_id}`} fontWeight={600} underline="hover">
                   {inv.project_name ?? `Проект #${inv.project_id}`}
                 </Link>
-                {' — '}
-                <Chip size="small" label={ROLE_LABELS[inv.role]} variant="outlined" />
+                {' · '}
+                <Chip
+                  size="small"
+                  label={ROLE_LABELS[inv.role]}
+                  sx={{
+                    height: 22,
+                    fontSize: '0.72rem',
+                    bgcolor: 'var(--md-secondary-container)',
+                    color: 'var(--md-on-secondary-container)',
+                  }}
+                />
                 {inv.node_name && (
-                  <Typography component="span" color="text.secondary">
+                  <Typography component="span" sx={{ color: 'var(--md-on-surface-variant)', fontSize: '0.82rem' }}>
                     {' '}
                     · папка {inv.node_name}
                   </Typography>
                 )}
               </Typography>
-              <Button size="small" variant="contained" onClick={() => acceptInvitation.mutate(inv.id)} disabled={acceptInvitation.isPending}>
+              <Button
+                size="small"
+                variant="contained"
+                onClick={() => acceptInvitation.mutate(inv.id)}
+                disabled={acceptInvitation.isPending}
+              >
                 Принять
               </Button>
-              <Button size="small" color="inherit" onClick={() => declineInvitation.mutate(inv.id)} disabled={declineInvitation.isPending}>
+              <Button
+                size="small"
+                color="inherit"
+                onClick={() => declineInvitation.mutate(inv.id)}
+                disabled={declineInvitation.isPending}
+              >
                 Отклонить
               </Button>
             </Box>
           ))}
-        </Card>
+        </Box>
       )}
 
       {pendingTransfers.length > 0 && (
-        <Card sx={{ mb: 3, p: 2, bgcolor: s.surfaceDim, border: 'none' }}>
-          <Typography variant="subtitle2" gutterBottom>
-            Запросы передачи владения
-          </Typography>
+        <Box
+          sx={{
+            mb: 2.5,
+            p: 2,
+            borderRadius: '18px',
+            bgcolor: 'var(--md-surface-container-low)',
+            border: '1px solid var(--md-outline-variant)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25 }}>
+            <SwapHorizOutlinedIcon sx={{ fontSize: 18, color: 'var(--md-primary)' }} />
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Запросы передачи владения</Typography>
+          </Box>
           {pendingTransfers.map((t) => (
-            <Box key={t.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, flexWrap: 'wrap' }}>
-              <Typography sx={{ flex: 1, minWidth: 240 }}>
-                Проект {t.project_name ?? `#${t.project_id}`} от @{t.from_username ?? t.from_user_id}, до {formatRelative(t.expires_at)}
+            <Box
+              key={t.id}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                py: 1,
+                flexWrap: 'wrap',
+                borderTop: '1px solid var(--md-outline-variant)',
+                '&:first-of-type': { borderTop: 'none', pt: 0.25 },
+              }}
+            >
+              <Typography sx={{ flex: 1, minWidth: 240, fontSize: '0.845rem' }}>
+                Проект <strong>{t.project_name ?? `#${t.project_id}`}</strong> от @{t.from_username ?? t.from_user_id}, до{' '}
+                {formatRelative(t.expires_at)}
               </Typography>
-              <Button size="small" variant="contained" onClick={() => acceptTransfer.mutate(t.id)} disabled={acceptTransfer.isPending}>
+              <Button
+                size="small"
+                variant="contained"
+                onClick={() => acceptTransfer.mutate(t.id)}
+                disabled={acceptTransfer.isPending}
+              >
                 Принять
               </Button>
-              <Button size="small" color="inherit" onClick={() => declineTransfer.mutate(t.id)} disabled={declineTransfer.isPending}>
+              <Button
+                size="small"
+                color="inherit"
+                onClick={() => declineTransfer.mutate(t.id)}
+                disabled={declineTransfer.isPending}
+              >
                 Отклонить
               </Button>
             </Box>
           ))}
-        </Card>
+        </Box>
       )}
 
       {projectsQuery.isLoading && <LoadingState />}
-      {projectsQuery.isError && <ErrorState message={errorMessage(projectsQuery.error)} onRetry={() => void projectsQuery.refetch()} />}
+      {projectsQuery.isError && (
+        <ErrorState message={errorMessage(projectsQuery.error)} onRetry={() => void projectsQuery.refetch()} />
+      )}
 
-      {!projectsQuery.isLoading && projects.length === 0 && (
+      {!projectsQuery.isLoading && !projectsQuery.isError && projects.length === 0 && (
         <EmptyState
-          icon={<FolderOutlinedIcon sx={{ fontSize: 56 }} />}
-          title="Проектов пока нет"
-          description="Создайте первый проект, чтобы загружать файлы и делиться ими с командой."
+          icon={
+            filter === 'public' ? (
+              <PublicOutlinedIcon sx={{ fontSize: 28 }} />
+            ) : filter === 'shared' ? (
+              <PeopleOutlineIcon sx={{ fontSize: 28 }} />
+            ) : (
+              <FolderOutlinedIcon sx={{ fontSize: 28 }} />
+            )
+          }
+          title={meta.emptyTitle}
+          description={meta.emptyDescription}
         />
       )}
 
-      <Grid container spacing={2}>
-        {projects.map((project) => (
-          <Grid key={project.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-            <Box
-              sx={{
-                height: '100%',
-                borderRadius: '16px',
-                bgcolor: s.surfaceDim,
-                overflow: 'hidden',
-                transition: 'background-color 0.14s ease',
-                '&:hover': { bgcolor: s.surfaceContainer },
-              }}
-            >
-              <CardActionArea component={RouterLink} to={`/projects/${project.id}`} sx={{ height: '100%', p: 2.25 }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-                  <Box
-                    sx={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: '12px',
-                      bgcolor: project.project_type === 'public' ? s.secondaryContainer : s.primaryContainer,
-                      color: project.project_type === 'public' ? s.onSecondaryContainer : s.onPrimaryContainer,
-                      display: 'grid',
-                      placeItems: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {project.project_type === 'public' ? <PublicOutlinedIcon fontSize="small" /> : <FolderOutlinedIcon fontSize="small" />}
+      {projects.length > 0 && (
+        <Box
+          key={filter}
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: 2,
+            animation: 'm3PaneIn 220ms cubic-bezier(0.2, 0, 0, 1)',
+          }}
+        >
+          {projects.map((project) => {
+            const canManage = project.owner_id === me?.id || project.role_type === 'admin'
+            return (
+              <Box
+                key={project.id}
+                sx={{
+                  position: 'relative',
+                  minHeight: 138,
+                  borderRadius: '18px',
+                  bgcolor: 'var(--md-surface-container-low)',
+                  border: '1px solid var(--md-outline-variant)',
+                  overflow: 'hidden',
+                  transition:
+                    'background-color 160ms ease, border-color 160ms ease, border-radius 200ms cubic-bezier(0.2, 0, 0, 1)',
+                  '&:hover': {
+                    bgcolor: 'var(--md-surface-container)',
+                    borderColor: 'var(--md-outline)',
+                  },
+                  '&:hover .proj-settings-btn': { opacity: 1 },
+                }}
+              >
+                <ButtonBase
+                  component={RouterLink}
+                  to={`/projects/${project.id}`}
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    p: 2.25,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'stretch',
+                    justifyContent: 'space-between',
+                    textAlign: 'left',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, pr: canManage ? 4 : 0 }}>
+                    <Box
+                      sx={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: '13px',
+                        bgcolor:
+                          project.project_type === 'public'
+                            ? 'var(--md-secondary-container)'
+                            : 'var(--md-primary-container)',
+                        color:
+                          project.project_type === 'public'
+                            ? 'var(--md-on-secondary-container)'
+                            : 'var(--md-on-primary-container)',
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {project.project_type === 'public' ? (
+                        <PublicOutlinedIcon sx={{ fontSize: 20 }} />
+                      ) : (
+                        <FolderOutlinedIcon sx={{ fontSize: 20 }} />
+                      )}
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography sx={{ fontSize: '0.96rem', fontWeight: 600 }} noWrap>
+                        {project.name}
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontSize: '0.8125rem',
+                          color: 'var(--md-on-surface-variant)',
+                          mt: 0.4,
+                          minHeight: 20,
+                        }}
+                        noWrap
+                      >
+                        {project.description || 'Без описания'}
+                      </Typography>
+                    </Box>
                   </Box>
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography fontWeight={600} noWrap>
-                      {project.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, minHeight: 22 }} noWrap>
-                      {project.description || 'Без описания'}
-                    </Typography>
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
-                  <Chip
-                    size="small"
-                    icon={project.project_type === 'public' ? <PublicOutlinedIcon /> : <LockOutlinedIcon />}
-                    label={project.project_type === 'public' ? 'Публичный' : 'Приватный'}
-                    sx={{ borderRadius: 9999, bgcolor: s.surface, border: '1px solid', borderColor: 'divider' }}
-                  />
-                  {project.role_type && (
+
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2.25, flexWrap: 'wrap' }}>
                     <Chip
                       size="small"
-                      label={ROLE_LABELS[project.role_type]}
-                      sx={{ borderRadius: 9999, bgcolor: s.tertiaryContainer, color: s.onTertiaryContainer }}
+                      icon={
+                        project.project_type === 'public' ? (
+                          <PublicOutlinedIcon sx={{ fontSize: '14px !important' }} />
+                        ) : (
+                          <LockOutlinedIcon sx={{ fontSize: '14px !important' }} />
+                        )
+                      }
+                      label={project.project_type === 'public' ? 'Публичный' : 'Приватный'}
+                      sx={{
+                        height: 24,
+                        borderRadius: '12px',
+                        fontSize: '0.73rem',
+                        bgcolor: 'var(--md-surface)',
+                        color: 'var(--md-on-surface-variant)',
+                        border: '1px solid var(--md-outline-variant)',
+                      }}
                     />
-                  )}
-                </Box>
-              </CardActionArea>
-            </Box>
-          </Grid>
-        ))}
-      </Grid>
+                    {project.role_type && (
+                      <Chip
+                        size="small"
+                        label={ROLE_LABELS[project.role_type]}
+                        sx={{
+                          height: 24,
+                          borderRadius: '12px',
+                          fontSize: '0.73rem',
+                          bgcolor: 'var(--md-tertiary-container)',
+                          color: 'var(--md-on-tertiary-container)',
+                        }}
+                      />
+                    )}
+                    {project.owner_username && project.owner_id !== me?.id && (
+                      <Typography
+                        sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)', ml: 'auto' }}
+                        noWrap
+                      >
+                        @{project.owner_username}
+                      </Typography>
+                    )}
+                  </Box>
+                </ButtonBase>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="sm" fullWidth>
+                {canManage && (
+                  <Tooltip title="Настройки проекта">
+                    <IconButton
+                      size="small"
+                      className="proj-settings-btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        navigate(`/projects/${project.id}/settings`)
+                      }}
+                      aria-label="Настройки проекта"
+                      sx={{
+                        position: 'absolute',
+                        top: 12,
+                        right: 12,
+                        width: 32,
+                        height: 32,
+                        opacity: 0.7,
+                        transition: 'opacity 140ms ease',
+                      }}
+                    >
+                      <SettingsOutlinedIcon sx={{ fontSize: 17 }} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </Box>
+            )
+          })}
+        </Box>
+      )}
+
+      <Dialog
+        open={createOpen}
+        onClose={() => {
+          setCreateOpen(false)
+          setNameError(null)
+        }}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Новый проект</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
           {createMutation.isError && <Alert severity="error">{errorMessage(createMutation.error)}</Alert>}
           <TextField
-            label="Название"
+            label="Название проекта"
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, name: e.target.value }))
+              if (nameError) setNameError(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitCreate()
+              }
+            }}
+            error={Boolean(nameError)}
+            helperText={nameError ?? undefined}
             required
             autoFocus
           />
@@ -250,26 +643,20 @@ export default function ProjectsPage() {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setCreateOpen(false)} color="inherit">
+          <Button
+            onClick={() => {
+              setCreateOpen(false)
+              setNameError(null)
+            }}
+            color="inherit"
+          >
             Отмена
           </Button>
-          <Button
-            variant="contained"
-            disabled={!form.name.trim() || createMutation.isPending}
-            onClick={() =>
-              createMutation.mutate({
-                name: form.name.trim(),
-                description: form.description.trim() || null,
-                project_type: form.project_type,
-              })
-            }
-          >
+          <Button variant="contained" disabled={createMutation.isPending} onClick={submitCreate}>
             Создать
           </Button>
         </DialogActions>
       </Dialog>
-
-      <Snackbar open={Boolean(snack)} autoHideDuration={3000} onClose={() => setSnack(null)} message={snack} />
     </Box>
   )
 }

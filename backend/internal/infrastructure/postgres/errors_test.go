@@ -35,6 +35,23 @@ func TestMapError(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("unique_constraint_details", func(t *testing.T) {
+		got := postgres.MapError(&pgconn.PgError{
+			Code:           "23505",
+			ConstraintName: "uq_ownership_transfer_pending",
+		})
+		var conflictErr *shared.ConflictError
+		if !errors.As(got, &conflictErr) {
+			t.Fatalf("expected ConflictError, got %T (%v)", got, got)
+		}
+		if conflictErr.Constraint != "uq_ownership_transfer_pending" {
+			t.Fatalf("unexpected constraint: %q", conflictErr.Constraint)
+		}
+		if conflictErr.Message == "" || conflictErr.Message == "uq_ownership_transfer_pending" {
+			t.Fatalf("expected human-readable message, got %q", conflictErr.Message)
+		}
+	})
 }
 
 func TestValidateSchemaName(t *testing.T) {

@@ -98,17 +98,20 @@ func ValidateTag(tag string) (string, error) {
 }
 
 type FileNode struct {
-	ID        int64
-	ProjectID int64
-	Name      string
-	NodeType  NodeType
-	FileKind  *FileKind
-	MimeType  *string
-	CreatedBy *int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	TrashedAt *time.Time
-	ParentID  *int64
+	ID               int64
+	ProjectID        int64
+	Name             string
+	NodeType         NodeType
+	FileKind         *FileKind
+	MimeType         *string
+	CreatedBy        *int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	TrashedAt        *time.Time
+	ParentID         *int64
+	Size             *int64
+	ActiveLock       *FileLock
+	ProcessingStatus *JobStatus
 }
 
 func (n FileNode) IsTrashed() bool {

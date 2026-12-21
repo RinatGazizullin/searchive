@@ -1,10 +1,12 @@
-import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material'
+import { Box, Button, Paper, Typography } from '@mui/material'
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import type { ReactNode } from 'react'
+import { M3EmptyEmblem, M3MorphLoader } from '@/shared/ui/expressive'
 
 export function LoadingState({ label }: { label?: string }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 8 }}>
-      <CircularProgress size={36} />
+      <M3MorphLoader size={24} contained />
       {label && (
         <Typography variant="body2" color="text.secondary">
           {label}
@@ -16,11 +18,11 @@ export function LoadingState({ label }: { label?: string }) {
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Paper sx={{ p: 4, textAlign: 'center', maxWidth: 480, mx: 'auto', mt: 6 }}>
+    <Paper sx={{ p: 4, textAlign: 'center', maxWidth: 480, mx: 'auto', mt: 6, bgcolor: 'var(--md-surface-dim)' }}>
       <Typography variant="h6" gutterBottom>
         Не удалось загрузить данные
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
+      <Typography color="text.secondary" sx={{ mb: 2, fontSize: '0.875rem' }}>
         {message}
       </Typography>
       {onRetry && (
@@ -44,19 +46,11 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <Box sx={{ textAlign: 'center', py: 8, px: 2 }}>
-      {icon && (
-        <Box sx={{ color: 'text.disabled', mb: 1.5, display: 'flex', justifyContent: 'center' }}>{icon}</Box>
-      )}
-      <Typography variant="h6" gutterBottom>
-        {title}
-      </Typography>
-      {description && (
-        <Typography color="text.secondary" sx={{ mb: 2, maxWidth: 420, mx: 'auto' }}>
-          {description}
-        </Typography>
-      )}
-      {action}
-    </Box>
+    <M3EmptyEmblem
+      icon={icon ?? <FolderOutlinedIcon />}
+      title={title}
+      description={description}
+      action={action}
+    />
   )
 }
