@@ -93,6 +93,13 @@ export interface User {
   notifications_read_at: string
 }
 
+export interface UserDirectoryItem {
+  id: number
+  username: string
+  first_name?: string | null
+  second_name?: string | null
+}
+
 export interface UserSession {
   id: number
   user_id: number
@@ -115,6 +122,23 @@ export interface QuotaSummary {
   used_bytes: number
   reserved_bytes: number
   available_bytes: number
+  quotas?: Quota[]
+}
+
+export interface GambleSlotResponse {
+  reels: [number, number, number]
+  outcome: 'win' | 'bomb' | 'miss'
+  won: boolean
+  multiplier: number
+  previous_capacity: number
+  new_capacity: number
+  summary: QuotaSummary
+}
+
+export interface GambleRouletteResponse {
+  ball: number
+  hit: boolean
+  banned: boolean
 }
 
 export interface AdminUserQuotasResponse {
@@ -195,6 +219,9 @@ export interface FileNode {
   updated_at: string
   trashed_at?: string | null
   parent_id?: number | null
+  size?: number | null
+  active_lock?: FileLock | null
+  processing_status?: JobStatus | null
 }
 
 export interface FileNodeDetails extends FileNode {

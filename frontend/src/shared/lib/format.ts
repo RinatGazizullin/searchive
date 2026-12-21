@@ -1,5 +1,5 @@
 export function formatBytes(bytes?: number | null): string {
-  if (bytes === undefined || bytes === null) return '—'
+  if (bytes === undefined || bytes === null) return '−'
   if (bytes === 0) return '0 Б'
   const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ']
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
@@ -22,23 +22,23 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 })
 
 export function formatDateTime(value?: string | null): string {
-  if (!value) return '—'
+  if (!value) return '−'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return '−'
   return dateTimeFormatter.format(date)
 }
 
 export function formatDate(value?: string | null): string {
-  if (!value) return '—'
+  if (!value) return '−'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return '−'
   return dateFormatter.format(date)
 }
 
 export function formatRelative(value?: string | null): string {
-  if (!value) return '—'
+  if (!value) return '−'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return '−'
   const diffMs = Date.now() - date.getTime()
   const diffSec = Math.round(diffMs / 1000)
   if (diffSec < 60) return 'только что'
@@ -59,7 +59,7 @@ export function initials(user?: { username: string; first_name?: string | null; 
 }
 
 export function fullName(user?: { username: string; first_name?: string | null; second_name?: string | null } | null): string {
-  if (!user) return '—'
+  if (!user) return '−'
   const parts = [user.first_name, user.second_name].filter((p): p is string => Boolean(p && p.trim()))
   return parts.length ? parts.join(' ') : user.username
 }

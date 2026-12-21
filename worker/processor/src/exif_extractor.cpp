@@ -96,7 +96,7 @@ ExifMetadata extract_exif_metadata(const std::string& path, std::vector<std::str
     ExifMetadata result;
     try {
         auto image = Exiv2::ImageFactory::open(path);
-        if (!image) {
+        if (image.get() == nullptr) {
             return result;
         }
         image->readMetadata();
