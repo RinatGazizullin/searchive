@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { NavLink, Outlet, useLocation } from 'react-router'
@@ -11,6 +12,37 @@ export default function AuthLayout() {
   const s = getSurfaceTokens(theme.palette.mode, palette)
   const location = useLocation()
   const mode: 'login' | 'register' = location.pathname === '/register' ? 'register' : 'login'
+
+  const innerRef = useRef<HTMLDivElement | null>(null)
+  const hasMeasuredRef = useRef(false)
+  const [contentHeight, setContentHeight] = useState<number | undefined>(undefined)
+  const [enableHeightTransition, setEnableHeightTransition] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = innerRef.current
+    if (!el) return
+    const measure = () => {
+      const nextHeight = Math.ceil(el.getBoundingClientRect().height)
+      if (nextHeight <= 0) return
+      setContentHeight((prev) => {
+        if (prev === nextHeight) return prev
+        return nextHeight
+      })
+      if (!hasMeasuredRef.current) {
+        hasMeasuredRef.current = true
+      } else {
+        setEnableHeightTransition(true)
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (hasMeasuredRef.current) setEnableHeightTransition(true)
+  }, [mode])
 
   const title = mode === 'login' ? 'Добро пожаловать' : 'Создать аккаунт'
   const subtitle =
@@ -28,7 +60,6 @@ export default function AuthLayout() {
         sx={{
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
-          justifyContent: 'space-between',
           width: '48%',
           p: { md: 5, lg: 7 },
           position: 'relative',
@@ -161,18 +192,6 @@ export default function AuthLayout() {
             }}
           />
         </Box>
-
-        <Typography
-          sx={{
-            position: 'relative',
-            zIndex: 1,
-            fontSize: '0.78rem',
-            color: theme.palette.mode === 'dark' ? s.textMuted : s.onPrimaryContainer,
-            opacity: 0.7,
-          }}
-        >
-          Линейная история версий · Блокировки · Совместные проекты
-        </Typography>
       </Box>
 
       <Box
@@ -267,14 +286,29 @@ export default function AuthLayout() {
             </ButtonBase>
           </Box>
 
-          <Box key={mode} sx={{ animation: 'm3ToastUp 200ms cubic-bezier(0.2, 0, 0, 1)' }}>
-            <Typography variant="h5" sx={{ mb: 0.75 }}>
-              {title}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              {subtitle}
-            </Typography>
-            <Outlet />
+          <Box
+            data-auth-resize="true"
+            sx={{
+              overflow: 'hidden',
+              mx: -0.75,
+              px: 0.75,
+              height: contentHeight !== undefined ? `${contentHeight}px` : 'auto',
+              transition: enableHeightTransition
+                ? 'height 340ms cubic-bezier(0.22, 1.06, 0.36, 1)'
+                : 'none',
+            }}
+          >
+            <Box ref={innerRef} sx={{ pt: 0.25, pb: 0.25 }}>
+              <Box key={mode} sx={{ animation: 'm3ToastUp 240ms cubic-bezier(0.2, 0, 0, 1)' }}>
+                <Typography variant="h5" sx={{ mb: 0.75 }}>
+                  {title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  {subtitle}
+                </Typography>
+                <Outlet />
+              </Box>
+            </Box>
           </Box>
         </Box>
       </Box>
