@@ -257,7 +257,7 @@ export function CommentsThread({ fileId, snapshotId, effectiveRole, versions }: 
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0, flexWrap: 'wrap' }}>
                     <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--md-on-surface)' }} noWrap>
-                      @{c.author_username ?? '—'}
+                      {c.author_username ? `@${c.author_username}` : '−'}
                     </Typography>
                     {typeof c.snapshot_version === 'number' && (
                       <Box

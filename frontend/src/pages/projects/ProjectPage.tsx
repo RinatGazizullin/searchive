@@ -994,7 +994,7 @@ export default function ProjectPage() {
                         }}
                         noWrap
                       >
-                        {node.node_type === 'folder' ? '—' : formatBytes(size)}
+                        {node.node_type === 'folder' ? '−' : formatBytes(size)}
                       </Typography>
                     </TableCell>
                     <TableCell sx={{ px: '14px' }} align="right">

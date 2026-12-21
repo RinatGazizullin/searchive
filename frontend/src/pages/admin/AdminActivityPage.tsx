@@ -76,13 +76,13 @@ export default function AdminActivityPage() {
                     />
                   </TableCell>
                   <TableCell sx={{ fontSize: '0.83rem' }}>
-                    {ev.actor_username ? `@${ev.actor_username}` : '—'}
+                    {ev.actor_username ? `@${ev.actor_username}` : '−'}
                   </TableCell>
                   <TableCell sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem' }}>
-                    {ev.project_id ? `#${ev.project_id}` : '—'}
+                    {ev.project_id ? `#${ev.project_id}` : '−'}
                   </TableCell>
                   <TableCell sx={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '0.8rem' }}>
-                    {ev.file_id ? `#${ev.file_id}` : '—'}
+                    {ev.file_id ? `#${ev.file_id}` : '−'}
                   </TableCell>
                 </TableRow>
               ))}

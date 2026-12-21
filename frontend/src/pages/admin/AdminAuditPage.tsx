@@ -74,8 +74,8 @@ export default function AdminAuditPage() {
               {auditQuery.data!.map((entry) => {
                 const details = (entry.details ?? {}) as LoginAuditDetails
                 const success = details.success !== false
-                const reason = details.reason ? (REASON_LABELS[details.reason] ?? details.reason) : '—'
-                const username = entry.actor_username ?? details.username ?? (entry.user_id ? String(entry.user_id) : '—')
+                const reason = details.reason ? (REASON_LABELS[details.reason] ?? details.reason) : '−'
+                const username = entry.actor_username ?? details.username ?? (entry.user_id ? String(entry.user_id) : '−')
                 return (
                   <TableRow key={entry.id} hover>
                     <TableCell sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)' }}>
@@ -120,7 +120,7 @@ export default function AdminAuditPage() {
                         display="block"
                         title={[details.ip_address, details.user_agent].filter(Boolean).join(' · ')}
                       >
-                        {[details.ip_address, details.user_agent].filter(Boolean).join(' · ') || '—'}
+                        {[details.ip_address, details.user_agent].filter(Boolean).join(' · ') || '−'}
                       </Typography>
                     </TableCell>
                   </TableRow>
