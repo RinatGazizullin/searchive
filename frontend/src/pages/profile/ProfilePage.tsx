@@ -1129,7 +1129,7 @@ export default function ProfilePage() {
       <ConfirmDialog
         open={casinoConfirmOpen}
         title="Вы уверены?"
-        description="Это экспериментальная функция. Вы можете умножить квоту хранилища, уменьшить её вдвое (0.5×) или рискнуть блокировкой аккаунта в рулетке."
+        description="Это экспериментальная функция."
         confirmLabel="Да, сыграть"
         confirmColor="warning"
         onConfirm={() => {
