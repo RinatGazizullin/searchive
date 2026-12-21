@@ -1,22 +1,52 @@
-import { Box, Typography } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import SearchOffIcon from '@mui/icons-material/SearchOff'
 import { Link as RouterLink } from 'react-router'
-import { BrandMark } from '@/widgets/layout/Topbar'
+import { M3EmptyEmblem } from '@/shared/ui/expressive'
 
 export default function NotFoundPage() {
   return (
-    <Box sx={{ textAlign: 'center', py: 12 }}>
-      <BrandMark size={56} />
-      <Typography variant="h4" sx={{ mt: 3, mb: 1 }}>
-        404
-      </Typography>
-      <SearchOffIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Страница не найдена
-      </Typography>
-      <Typography component={RouterLink} to="/" color="primary">
-        Вернуться на главную
-      </Typography>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        bgcolor: 'var(--md-surface-dim)',
+        p: 3,
+      }}
+    >
+      <Box
+        sx={{
+          maxWidth: 420,
+          width: '100%',
+          p: 4,
+          borderRadius: '24px',
+          bgcolor: 'var(--md-surface)',
+          border: '1px solid var(--md-outline-variant)',
+          textAlign: 'center',
+        }}
+      >
+        <Typography
+          sx={{
+            fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+            fontSize: '2.4rem',
+            fontWeight: 600,
+            color: 'var(--md-primary)',
+            letterSpacing: '-0.03em',
+          }}
+        >
+          404
+        </Typography>
+        <M3EmptyEmblem
+          icon={<SearchOffIcon sx={{ fontSize: 28 }} />}
+          title="Страница не найдена"
+          description="Возможно, файл был удалён или ссылка устарела."
+          action={
+            <Button component={RouterLink} to="/" variant="contained">
+              Вернуться на главную
+            </Button>
+          }
+        />
+      </Box>
     </Box>
   )
 }
