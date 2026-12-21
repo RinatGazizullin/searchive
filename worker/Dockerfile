@@ -55,7 +55,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o
 
 FROM debian:bookworm-slim AS model-fetcher
 
-ARG MOBILENET_ONNX_URL=https://huggingface.co/onnx-community/mobilenetv3_large_100/resolve/main/onnx/model.onnx
+ARG MOBILENET_ONNX_URL=https://huggingface.co/onnx-community/mobilenetv3_large_100.ra_in1k/resolve/main/onnx/model.onnx
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \

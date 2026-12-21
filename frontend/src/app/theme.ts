@@ -799,6 +799,37 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             '60%': { transform: 'scale(1.1)' },
             '100%': { transform: 'scale(1)' },
           },
+          '@keyframes m3PulseDot': {
+            '0%, 100%': { opacity: 1, transform: 'scale(1)' },
+            '50%': { opacity: 0.3, transform: 'scale(0.82)' },
+          },
+          '@keyframes m3BadgeShimmer': {
+            '0%': { transform: 'translateX(-140%) skewX(-18deg)' },
+            '100%': { transform: 'translateX(260%) skewX(-18deg)' },
+          },
+          '@keyframes m3BadgePop': {
+            '0%': { opacity: 0.5, transform: 'scale(0.88)' },
+            '65%': { opacity: 1, transform: 'scale(1.04)' },
+            '100%': { opacity: 1, transform: 'scale(1)' },
+          },
+          '@keyframes m3BanSlam': {
+            '0%': { opacity: 0, transform: 'scale(2.4) rotate(-6deg)' },
+            '55%': { opacity: 1, transform: 'scale(0.92) rotate(2deg)' },
+            '78%': { transform: 'scale(1.06) rotate(-1deg)' },
+            '100%': { opacity: 1, transform: 'scale(1) rotate(0deg)' },
+          },
+          '@keyframes m3BanShake': {
+            '0%, 100%': { transform: 'translate3d(0, 0, 0)' },
+            '15%': { transform: 'translate3d(-12px, -6px, 0)' },
+            '30%': { transform: 'translate3d(10px, 8px, 0)' },
+            '45%': { transform: 'translate3d(-8px, 5px, 0)' },
+            '60%': { transform: 'translate3d(7px, -4px, 0)' },
+            '75%': { transform: 'translate3d(-4px, 2px, 0)' },
+          },
+          '@keyframes m3BanPulse': {
+            '0%, 100%': { opacity: 0.78, transform: 'scale(1)' },
+            '50%': { opacity: 1, transform: 'scale(1.08)' },
+          },
           '@keyframes m3ToastUp': {
             from: { opacity: 0, transform: 'translateY(10px) scale(0.97)' },
             to: { opacity: 1, transform: 'translateY(0) scale(1)' },
@@ -813,6 +844,13 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
           },
           '.m3-glide-no-bg-transition': {
             transitionProperty: 'border-radius, color, transform !important',
+          },
+          'html.theme-transitioning, html.theme-transitioning *, html.theme-transitioning *::before, html.theme-transitioning *::after': {
+            transitionProperty:
+              'background-color, color, border-color, outline-color, fill, stroke, box-shadow, text-decoration-color !important',
+            transitionDuration: '360ms !important',
+            transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1) !important',
+            transitionDelay: '0ms !important',
           },
         },
       },
@@ -1033,6 +1071,10 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             display: 'flex',
             flexDirection: 'column',
             gap: 2,
+            '& .MuiDivider-root': {
+              marginTop: 4,
+              marginBottom: 4,
+            },
           },
         },
       },
@@ -1043,6 +1085,10 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             minHeight: 36,
             fontSize: '0.84375rem',
             transition: 'background-color 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+            '& + .MuiDivider-root': {
+              marginTop: 4,
+              marginBottom: 4,
+            },
             '&:hover': { backgroundColor: s.surfaceContainer },
             '&:active': { transform: 'scale(0.98)' },
             '&.Mui-selected': {

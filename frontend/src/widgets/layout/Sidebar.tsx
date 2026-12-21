@@ -1,4 +1,4 @@
-import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
@@ -12,7 +12,6 @@ import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettin
 import PlaylistAddCheckCircleOutlinedIcon from '@mui/icons-material/PlaylistAddCheckCircleOutlined'
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
 import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined'
-import AddIcon from '@mui/icons-material/Add'
 import { NavLink, useLocation, useMatch, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -208,19 +207,7 @@ export default function Sidebar() {
           badge: sync?.unread_count ?? 0,
         })}
 
-        {sectionLabel(
-          'Проекты',
-          <Tooltip title="Создать проект">
-            <IconButton
-              size="small"
-              onClick={() => navigate('/?create=1')}
-              aria-label="Создать проект"
-              sx={{ width: 24, height: 24, borderRadius: '12px', color: 'text.secondary' }}
-            >
-              <AddIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>,
-        )}
+        {sectionLabel('Проекты')}
         {renderPill({
           key: 'projects-all',
           to: '/',

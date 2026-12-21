@@ -29,14 +29,14 @@ import { UserAvatar } from '@/shared/ui/users'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { CommentsThread } from '@/shared/ui/CommentsThread'
 import { TagsSection } from '@/shared/ui/TagsSection'
-import { M3MorphLoader, useTabGlide } from '@/shared/ui/expressive'
+import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime } from '@/shared/lib/format'
-import { KIND_LABELS, PROCESSING_LABELS, ROLE_LABELS, actionLabel } from '@/shared/lib/labels'
+import { KIND_LABELS, ROLE_LABELS, actionLabel } from '@/shared/lib/labels'
 
 type InspectorTab = 'details' | 'comments' | 'history'
 
-export default function NodeInspector() {
+export default function NodeInspector({ open = true }: { open?: boolean }) {
   const isCompactViewport = useMediaQuery('(max-width:1260px)')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -56,7 +56,11 @@ export default function NodeInspector() {
   const nodeQuery = useQuery({
     queryKey: ['node', selectedNodeId],
     queryFn: () => nodesApi.getNode(selectedNodeId!),
-    enabled: Boolean(selectedNodeId),
+    enabled: open && Boolean(selectedNodeId),
+    refetchInterval: (query) => {
+      const st = query.state.data?.processing_status
+      return st === 'pending' || st === 'acquired' ? 2000 : false
+    },
   })
 
   const node = nodeQuery.data
@@ -85,7 +89,7 @@ export default function NodeInspector() {
       }
       return filesApi.getDownloadUrl(selectedNodeId!, snapshotId)
     },
-    enabled: Boolean(selectedNodeId && isFile && snapshotId && (node?.latest_snapshot?.has_preview || isImage)),
+    enabled: open && Boolean(selectedNodeId && isFile && snapshotId && (node?.latest_snapshot?.has_preview || isImage)),
     staleTime: 10 * 60 * 1000,
     retry: false,
   })
@@ -93,26 +97,26 @@ export default function NodeInspector() {
   const membersQuery = useQuery({
     queryKey: ['members', node?.project_id],
     queryFn: () => projectsApi.listMembers(node!.project_id),
-    enabled: Boolean(node?.project_id),
+    enabled: open && Boolean(node?.project_id),
     staleTime: 60 * 1000,
   })
 
   const commentsQuery = useQuery({
     queryKey: ['comments', selectedNodeId],
     queryFn: () => collabApi.listFileComments(selectedNodeId!),
-    enabled: Boolean(selectedNodeId && isFile),
+    enabled: open && Boolean(selectedNodeId && isFile),
   })
 
   const versionsQuery = useQuery({
     queryKey: ['versions', selectedNodeId],
     queryFn: () => filesApi.listVersions(selectedNodeId!),
-    enabled: Boolean(selectedNodeId && isFile && (tab === 'history' || tab === 'comments')),
+    enabled: open && Boolean(selectedNodeId && isFile && (tab === 'history' || tab === 'comments')),
   })
 
   const activityQuery = useQuery({
     queryKey: ['file-activity', selectedNodeId],
     queryFn: () => activityApi.listFileActivity(selectedNodeId!),
-    enabled: Boolean(selectedNodeId && isFile && tab === 'history'),
+    enabled: open && Boolean(selectedNodeId && isFile && tab === 'history'),
   })
 
   const invalidateNode = () => {
@@ -482,26 +486,12 @@ export default function NodeInspector() {
                           </Typography>
                         )}
 
-                        {node.processing_status && node.processing_status !== 'done' && (
-                          <Box
-                            sx={{
-                              alignSelf: 'flex-start',
-                              px: 1.25,
-                              py: 0.4,
-                              borderRadius: '12px',
-                              bgcolor: 'var(--md-tertiary-container)',
-                              color: 'var(--md-on-tertiary-container)',
-                              fontSize: '0.74rem',
-                              fontWeight: 500,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 0.75,
-                            }}
-                          >
-                            {(node.processing_status === 'pending' || node.processing_status === 'acquired') && (
-                              <M3MorphLoader size={12} />
-                            )}
-                            <span>{PROCESSING_LABELS[node.processing_status]}</span>
+                        {node.processing_status && (
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                            <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)' }}>
+                              Индексация
+                            </Typography>
+                            <M3WorkerStatusBadge status={node.processing_status} />
                           </Box>
                         )}
                       </Box>
@@ -707,7 +697,7 @@ export default function NodeInspector() {
     return (
       <Drawer
         anchor="right"
-        open
+        open={open}
         onClose={() => setInspectorOpen(false)}
         slotProps={{
           paper: {
@@ -728,18 +718,34 @@ export default function NodeInspector() {
   return (
     <Box
       component="aside"
+      aria-hidden={!open}
       sx={{
-        width: 344,
+        width: open ? 344 : 0,
+        ml: open ? 2 : 0,
         flexShrink: 0,
-        bgcolor: 'var(--md-surface)',
-        borderRadius: '20px',
-        border: '1px solid var(--md-outline-variant)',
-        display: 'flex',
-        flexDirection: 'column',
         overflow: 'hidden',
+        opacity: open ? 1 : 0,
+        pointerEvents: open ? 'auto' : 'none',
+        transition:
+          'width 300ms cubic-bezier(0.2, 0, 0, 1), margin-left 300ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms cubic-bezier(0.2, 0, 0, 1)',
       }}
     >
-      {content}
+      <Box
+        sx={{
+          width: 344,
+          height: '100%',
+          bgcolor: 'var(--md-surface)',
+          borderRadius: '20px',
+          border: '1px solid var(--md-outline-variant)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          transform: open ? 'translateX(0) scale(1)' : 'translateX(28px) scale(0.985)',
+          transition: 'transform 300ms cubic-bezier(0.2, 0, 0, 1)',
+        }}
+      >
+        {content}
+      </Box>
     </Box>
   )
 }

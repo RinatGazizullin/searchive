@@ -37,7 +37,6 @@ export default function AppShell() {
           minHeight: 0,
           px: 2,
           pb: 2,
-          gap: 2,
         }}
       >
         <Sidebar />
@@ -47,6 +46,7 @@ export default function AppShell() {
             flex: 1,
             minWidth: 0,
             minHeight: 0,
+            ml: { xs: 0, md: 2 },
             bgcolor: 'background.paper',
             borderRadius: '20px',
             border: '1px solid',
@@ -59,7 +59,7 @@ export default function AppShell() {
         >
           <Outlet />
         </Box>
-        {inspectorOpen && supportsInspector && <NodeInspector />}
+        {supportsInspector && <NodeInspector open={inspectorOpen} />}
       </Box>
     </Box>
   )

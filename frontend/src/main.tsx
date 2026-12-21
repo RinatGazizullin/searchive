@@ -6,9 +6,10 @@ import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import { buildTheme, getSurfaceTokens } from '@/app/theme'
 import { queryClient } from '@/app/queryClient'
-import { useUiStore } from '@/app/store/ui'
+import { triggerThemeTransition, useUiStore } from '@/app/store/ui'
 import { M3_COOKIE_PATH, M3ClipDefs } from '@/shared/ui/expressive'
 import { SonnerToaster } from '@/shared/ui/toast'
+import { GambleBanSplash } from '@/widgets/gambling/StorageCasinoModal'
 import App from '@/app/App'
 
 function ThemedApp() {
@@ -18,7 +19,10 @@ function ThemedApp() {
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => setPrefersDark(e.matches)
+    const onChange = (e: MediaQueryListEvent) => {
+      triggerThemeTransition()
+      setPrefersDark(e.matches)
+    }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
@@ -41,6 +45,7 @@ function ThemedApp() {
       <M3ClipDefs />
       <BrowserRouter>
         <App />
+        <GambleBanSplash />
       </BrowserRouter>
       <SonnerToaster />
     </ThemeProvider>

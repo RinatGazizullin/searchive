@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Box, IconButton, Typography } from '@mui/material'
+import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import CloseIcon from '@mui/icons-material/Close'
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline'
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import { errorMessage } from '@/shared/api/client'
 import { uploadsApi } from '@/shared/api/endpoints'
 import { M3MorphLoader, M3WavyProgress } from '@/shared/ui/expressive'
 
@@ -73,7 +75,7 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
         onItemsChange((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: 'done' } : i)))
         onCompleted()
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Ошибка загрузки'
+        const message = errorMessage(e)
         onItemsChange((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: 'error', error: message } : i)))
       }
     },
@@ -85,7 +87,6 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
 
   if (!items.length || dismissed) return null
   const activeCount = pending.length
-  const hasErrors = items.some((i) => i.status === 'error')
 
   const handleClose = () => {
     setClosing(true)
@@ -116,11 +117,7 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.25 }}>
-        {activeCount > 0 ? (
-          <M3MorphLoader size={15} contained />
-        ) : hasErrors ? (
-          <ErrorOutlineIcon sx={{ fontSize: 20, color: 'var(--md-error)' }} />
-        ) : null}
+        {activeCount > 0 && <M3MorphLoader size={15} contained />}
         <Typography sx={{ flex: 1, fontSize: '0.875rem', fontWeight: 600 }}>
           {activeCount > 0 ? `Загрузка файлов (${activeCount})` : 'Загрузка завершена'}
         </Typography>
@@ -142,32 +139,60 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: item.status === 'error' ? 0.5 : 0.75 }}>
-              {item.status === 'error' && <ErrorOutlineIcon sx={{ fontSize: 17, color: 'var(--md-error)', flexShrink: 0 }} />}
               <Typography sx={{ flex: 1, fontSize: '0.82rem', fontWeight: 500 }} noWrap title={item.file.name}>
                 {item.file.name}
               </Typography>
-              <Typography
-                sx={{
-                  fontSize: '0.73rem',
-                  fontWeight: item.status === 'done' ? 500 : 400,
-                  color:
-                    item.status === 'error'
-                      ? 'var(--md-error)'
-                      : item.status === 'done'
-                        ? 'var(--md-on-ok-container)'
-                        : 'var(--md-on-surface-muted)',
-                  fontVariantNumeric: 'tabular-nums',
-                  flexShrink: 0,
-                }}
-              >
-                {item.status === 'processing'
-                  ? 'индексация…'
-                  : item.status === 'done'
-                    ? 'готово'
-                    : item.status === 'error'
-                      ? 'ошибка'
-                      : `${item.progress}%`}
-              </Typography>
+              {item.status === 'done' ? (
+                <Tooltip title="Готово">
+                  <Box
+                    aria-label="Готово"
+                    sx={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: '50%',
+                      bgcolor: 'var(--md-ok-container)',
+                      color: 'var(--md-on-ok-container)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                      animation: 'm3CheckPop 280ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+                    }}
+                  >
+                    <CheckRoundedIcon sx={{ fontSize: 15 }} />
+                  </Box>
+                </Tooltip>
+              ) : item.status === 'error' ? (
+                <Tooltip title="Ошибка">
+                  <Box
+                    aria-label="Ошибка"
+                    sx={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: '50%',
+                      bgcolor: 'var(--md-error-container)',
+                      color: 'var(--md-error)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                      animation: 'm3CheckPop 280ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+                    }}
+                  >
+                    <CloseRoundedIcon sx={{ fontSize: 15 }} />
+                  </Box>
+                </Tooltip>
+              ) : (
+                <Typography
+                  sx={{
+                    fontSize: '0.73rem',
+                    fontWeight: 400,
+                    color: 'var(--md-on-surface-muted)',
+                    fontVariantNumeric: 'tabular-nums',
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.status === 'processing' ? 'индексация…' : `${item.progress}%`}
+                </Typography>
+              )}
             </Box>
             {item.status === 'error' ? (
               <Typography sx={{ fontSize: '0.74rem', color: 'var(--md-error)' }}>{item.error}</Typography>

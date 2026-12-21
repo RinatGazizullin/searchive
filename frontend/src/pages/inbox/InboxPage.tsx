@@ -31,6 +31,10 @@ export default function InboxPage() {
   })
 
   const readAtMs = me?.notifications_read_at ? new Date(me.notifications_read_at).getTime() : 0
+  const events = [...(syncQuery.data?.events ?? [])].sort((a, b) => {
+    const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    return diff !== 0 ? diff : b.id - a.id
+  })
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -84,7 +88,7 @@ export default function InboxPage() {
         />
       )}
 
-      {syncQuery.data && syncQuery.data.events.length > 0 && (
+      {syncQuery.data && events.length > 0 && (
         <Box
           sx={{
             borderRadius: '18px',
@@ -93,8 +97,9 @@ export default function InboxPage() {
             overflow: 'hidden',
           }}
         >
-          {syncQuery.data.events.map((ev, idx, arr) => {
-            const isUnread = readAtMs > 0 && new Date(ev.created_at).getTime() > readAtMs
+          {events.map((ev, idx, arr) => {
+            const isTargeted = Boolean(me && ev.target_user_ids?.includes(me.id))
+            const isUnread = isTargeted && new Date(ev.created_at).getTime() > readAtMs
             return (
               <Box
                 key={ev.id}

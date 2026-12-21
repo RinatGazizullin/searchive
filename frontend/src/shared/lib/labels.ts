@@ -138,7 +138,19 @@ export const ACTION_LABELS: Record<string, string> = {
   'snapshot.processed': 'Файл обработан и проиндексирован',
   'file.auto_tag_removed': 'Автотег удалён',
   'file.created': 'Создан файл',
+  'file.trashed': 'Файл перемещён в корзину',
+  'file.restored': 'Файл восстановлен из корзины',
+  'file.deleted': 'Файл удалён навсегда',
+  'file.renamed': 'Файл переименован',
+  'file.moved': 'Файл перемещён',
+  'folder.created': 'Создана папка',
+  'folder.trashed': 'Папка перемещена в корзину',
+  'folder.restored': 'Папка восстановлена',
+  'folder.deleted': 'Папка удалена навсегда',
+  'lock.acquired': 'Файл заблокирован',
+  'lock.released': 'Блокировка снята',
   'snapshot.created': 'Загружена новая версия файла',
+  'snapshot.restored': 'Восстановлена версия файла',
 }
 
 export function actionLabel(action: string): string {

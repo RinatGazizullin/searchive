@@ -1,4 +1,4 @@
-import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import SearchIcon from '@mui/icons-material/Search'
 import CloseIcon from '@mui/icons-material/Close'
@@ -24,6 +24,8 @@ export default function Topbar() {
   const toggleInspector = useUiStore((st) => st.toggleInspector)
   const searchFiltersOpen = useUiStore((st) => st.searchFiltersOpen)
   const setSearchFiltersOpen = useUiStore((st) => st.setSearchFiltersOpen)
+  const searchExact = useUiStore((st) => st.searchExact)
+  const setSearchExact = useUiStore((st) => st.setSearchExact)
   const isFileRoute = Boolean(useMatch('/files/:fileId'))
   const isProjectRoute = Boolean(useMatch('/projects/:projectId'))
   const isSearchRoute = location.pathname === '/search'
@@ -34,7 +36,12 @@ export default function Topbar() {
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     setQuery(location.pathname === '/search' ? (params.get('q') ?? '') : '')
-  }, [location.pathname, location.search])
+    if (location.pathname === '/search') {
+      const exactParam = params.get('exact')
+      if (exactParam === '1' || exactParam === 'true') setSearchExact(true)
+      else if (exactParam === '0' || exactParam === 'false') setSearchExact(false)
+    }
+  }, [location.pathname, location.search, setSearchExact])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -54,8 +61,24 @@ export default function Topbar() {
     const params = new URLSearchParams(location.pathname === '/search' ? location.search : '')
     if (trimmed) params.set('q', trimmed)
     else params.delete('q')
+    if (searchExact) params.set('exact', '1')
+    else params.delete('exact')
     const qs = params.toString()
-    navigate(qs ? `/search?${qs}` : '/search')
+    const existingFrom = (location.state as { from?: string } | null)?.from
+    const from = location.pathname === '/search' ? existingFrom : location.pathname + location.search
+    navigate(qs ? `/search?${qs}` : '/search', { state: from ? { from } : undefined })
+  }
+
+  const toggleSearchExact = () => {
+    const next = !searchExact
+    setSearchExact(next)
+    if (location.pathname === '/search') {
+      const params = new URLSearchParams(location.search)
+      if (next) params.set('exact', '1')
+      else params.delete('exact')
+      const qs = params.toString()
+      navigate(qs ? `/search?${qs}` : '/search', { replace: true, state: location.state })
+    }
   }
 
   const clearQuery = () => {
@@ -73,7 +96,8 @@ export default function Topbar() {
     setSearchFiltersOpen(next)
     if (next && location.pathname !== '/search') {
       const trimmed = query.trim()
-      navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search')
+      const from = location.pathname + location.search
+      navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search', { state: { from } })
     }
   }
 
@@ -97,7 +121,7 @@ export default function Topbar() {
         height: 64,
         flexShrink: 0,
         display: 'grid',
-        gridTemplateColumns: { xs: 'auto 1fr auto', md: '240px 1fr auto' },
+        gridTemplateColumns: { xs: 'auto 1fr', md: '240px 1fr' },
         alignItems: 'center',
         px: 2,
         gap: 2,
@@ -134,27 +158,42 @@ export default function Topbar() {
       </Box>
 
       <Box
-        component="form"
-        onSubmit={submit}
         sx={{
-          width: '100%',
-          maxWidth: 660,
-          height: 46,
-          borderRadius: '23px',
-          bgcolor: s.surfaceContainer,
-          border: '1px solid transparent',
-          display: 'flex',
-          alignItems: 'center',
-          pl: 2,
-          pr: 1,
-          gap: 1,
-          transition: 'background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1)',
-          '&:focus-within': {
-            bgcolor: s.surface,
-            borderColor: 'primary.main',
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr auto',
+            md: 'minmax(140px, 1fr) minmax(240px, 660px) minmax(140px, 1fr)',
           },
+          alignItems: 'center',
+          gap: 1.5,
+          minWidth: 0,
         }}
       >
+        <Box sx={{ display: { xs: 'none', md: 'block' } }} />
+
+        <Box
+          component="form"
+          onSubmit={submit}
+          sx={{
+            width: '100%',
+            maxWidth: 660,
+            justifySelf: 'center',
+            height: 46,
+            borderRadius: '23px',
+            bgcolor: s.surfaceContainer,
+            border: '1px solid transparent',
+            display: 'flex',
+            alignItems: 'center',
+            pl: 2,
+            pr: 1,
+            gap: 1,
+            transition: 'background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1)',
+            '&:focus-within': {
+              bgcolor: s.surface,
+              borderColor: 'primary.main',
+            },
+          }}
+        >
         <SearchIcon sx={{ fontSize: 19, color: 'text.secondary', flexShrink: 0 }} />
         <Box
           ref={inputRef}
@@ -201,6 +240,39 @@ export default function Topbar() {
             Ctrl+K
           </Box>
         )}
+        <Tooltip
+          title={
+            searchExact
+              ? 'Точное совпадение: вкл (ищет строго слово или фразу)'
+              : 'Точное совпадение: выкл (ищет любое совпадение, даже по 1 букве)'
+          }
+        >
+          <ButtonBase
+            type="button"
+            onClick={toggleSearchExact}
+            aria-pressed={searchExact}
+            aria-label="Переключить режим точного совпадения"
+            sx={{
+              height: 28,
+              px: 1,
+              borderRadius: '14px',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              bgcolor: searchExact ? s.secondaryContainer : 'transparent',
+              color: searchExact ? s.onSecondaryContainer : 'text.secondary',
+              border: '1px solid',
+              borderColor: searchExact ? 'transparent' : s.outlineVariant,
+              transition: 'background-color 160ms ease, color 160ms ease, border-color 160ms ease',
+              '&:hover': {
+                bgcolor: searchExact ? s.secondaryContainer : s.surfaceContainerHigh,
+              },
+            }}
+          >
+            Точно
+          </ButtonBase>
+        </Tooltip>
         <Tooltip title="Фильтры поиска (EXIF и теги)">
           <IconButton
             size="small"
@@ -219,44 +291,45 @@ export default function Topbar() {
         </Tooltip>
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-        <Tooltip title={theme.palette.mode === 'light' ? 'Тёмная тема' : 'Светлая тема'}>
-          <IconButton
-            onClick={toggleThemeMode}
-            sx={{
-              width: 40,
-              height: 40,
-              color: 'text.secondary',
-              '& svg': { transition: 'transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1)' },
-              '&:hover svg': { transform: 'rotate(-20deg) scale(1.08)' },
-            }}
-          >
-            {theme.palette.mode === 'light' ? (
-              <DarkModeOutlinedIcon fontSize="small" />
-            ) : (
-              <LightModeOutlinedIcon fontSize="small" />
-            )}
-          </IconButton>
-        </Tooltip>
-        {showInspectorBtn && (
-          <Tooltip title={inspectorOpen ? 'Скрыть сведения' : 'Показать сведения'}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.75, flexShrink: 0 }}>
+          <Tooltip title={theme.palette.mode === 'light' ? 'Тёмная тема' : 'Светлая тема'}>
             <IconButton
-              onClick={toggleInspector}
+              onClick={toggleThemeMode}
               sx={{
                 width: 40,
                 height: 40,
-                bgcolor: inspectorOpen ? s.secondaryContainer : 'transparent',
-                color: inspectorOpen ? s.onSecondaryContainer : 'text.secondary',
-                '&:hover': {
-                  bgcolor: inspectorOpen ? s.secondaryContainer : s.surfaceContainerHigh,
-                },
+                color: 'text.secondary',
+                '& svg': { transition: 'transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1)' },
+                '&:hover svg': { transform: 'rotate(-20deg) scale(1.08)' },
               }}
             >
-              <InfoOutlinedIcon fontSize="small" />
+              {theme.palette.mode === 'light' ? (
+                <DarkModeOutlinedIcon fontSize="small" />
+              ) : (
+                <LightModeOutlinedIcon fontSize="small" />
+              )}
             </IconButton>
           </Tooltip>
-        )}
-        <ProfileMenu />
+          {showInspectorBtn && (
+            <Tooltip title={inspectorOpen ? 'Скрыть сведения' : 'Показать сведения'}>
+              <IconButton
+                onClick={toggleInspector}
+                sx={{
+                  width: 40,
+                  height: 40,
+                  bgcolor: inspectorOpen ? s.secondaryContainer : 'transparent',
+                  color: inspectorOpen ? s.onSecondaryContainer : 'text.secondary',
+                  '&:hover': {
+                    bgcolor: inspectorOpen ? s.secondaryContainer : s.surfaceContainerHigh,
+                  },
+                }}
+              >
+                <InfoOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+          <ProfileMenu />
+        </Box>
       </Box>
     </Box>
   )

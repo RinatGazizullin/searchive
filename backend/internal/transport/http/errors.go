@@ -76,6 +76,19 @@ func mapDomainError(err error) (int, ErrorDetail) {
 		}
 	}
 
+	var conflictErr *shared.ConflictError
+	if errors.As(err, &conflictErr) {
+		details := map[string]any{}
+		if conflictErr.Constraint != "" {
+			details["constraint"] = conflictErr.Constraint
+		}
+		return http.StatusConflict, ErrorDetail{
+			Code:    "CONFLICT",
+			Message: conflictErr.Error(),
+			Details: details,
+		}
+	}
+
 	switch {
 	case errors.Is(err, shared.ErrUnauthorized):
 		return http.StatusUnauthorized, ErrorDetail{Code: "UNAUTHORIZED", Message: err.Error()}

@@ -16,6 +16,8 @@ import type {
   FileLock,
   FileNode,
   FileNodeDetails,
+  GambleRouletteResponse,
+  GambleSlotResponse,
   Invitation,
   InitUploadRequest,
   InitUploadResponse,
@@ -60,6 +62,8 @@ export const meApi = {
   listSessions: () => api.get<UserSession[]>('/api/me/sessions'),
   revokeSession: (sessionId: number) => api.del<void>(`/api/me/sessions/${sessionId}`),
   getQuota: () => api.get<QuotaSummary>('/api/me/quota'),
+  gambleSlot: () => api.post<GambleSlotResponse>('/api/me/gamble/slot'),
+  gambleRoulette: (numbers: number[]) => api.post<GambleRouletteResponse>('/api/me/gamble/roulette', { numbers }),
   markNotificationsRead: (readAt?: string) =>
     api.post<{ notifications_read_at: string }>('/api/me/notifications/read', readAt ? { read_at: readAt } : {}),
 }
@@ -133,6 +137,7 @@ export const filesApi = {
 export const searchApi = {
   search: (params: {
     q?: string
+    exact?: boolean
     file_kind?: string
     taken_from?: string
     taken_to?: string
@@ -141,6 +146,7 @@ export const searchApi = {
   }) =>
     api.get<SearchResult[]>('/api/search', {
       q: params.q,
+      exact: params.exact ? 'true' : undefined,
       file_kind: params.file_kind,
       taken_from: params.taken_from,
       taken_to: params.taken_to,

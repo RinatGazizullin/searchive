@@ -40,6 +40,22 @@ func (e *ValidationError) Unwrap() error {
 	return ErrValidation
 }
 
+type ConflictError struct {
+	Constraint string
+	Message    string
+}
+
+func (e *ConflictError) Error() string {
+	if e.Message != "" {
+		return e.Message
+	}
+	return ErrConflict.Error()
+}
+
+func (e *ConflictError) Unwrap() error {
+	return ErrConflict
+}
+
 type FileLockedError struct {
 	FileID           int64
 	LockedBy         int64

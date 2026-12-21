@@ -115,7 +115,7 @@ export function ProfileMenu() {
             @{user?.username}
           </Typography>
         </Box>
-        <Divider sx={{ my: 0.5 }} />
+        <Divider />
         <MenuItem
           onClick={() => {
             setAnchor(null)
@@ -125,7 +125,7 @@ export function ProfileMenu() {
           <SettingsOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} />
           Настройки
         </MenuItem>
-        <Divider sx={{ my: 0.5 }} />
+        <Divider />
         <Typography
           sx={{
             px: 1.5,
@@ -153,7 +153,7 @@ export function ProfileMenu() {
             {opt.label}
           </MenuItem>
         ))}
-        <Divider sx={{ my: 0.5 }} />
+        <Divider />
         <MenuItem
           onClick={() => {
             setAnchor(null)

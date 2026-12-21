@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -21,11 +21,12 @@ import StorageOutlinedIcon from '@mui/icons-material/StorageOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import DevicesOutlinedIcon from '@mui/icons-material/DevicesOutlined'
+import StorageCasinoModal from '@/widgets/gambling/StorageCasinoModal'
 import { meApi } from '@/shared/api/endpoints'
 import { errorMessage } from '@/shared/api/client'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore, type ListDensity } from '@/app/store/ui'
-import { COLOR_PALETTES, getPalettePreset } from '@/app/theme'
+import { COLOR_PALETTES, getPalettePreset, type PalettePreset } from '@/app/theme'
 import { ErrorState, LoadingState } from '@/shared/ui/states'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { UserAvatar } from '@/shared/ui/users'
@@ -70,6 +71,8 @@ export default function ProfilePage() {
       : 'appearance'
 
   const [revokeTarget, setRevokeTarget] = useState<{ id: number; agent: string } | null>(null)
+  const [casinoConfirmOpen, setCasinoConfirmOpen] = useState(false)
+  const [casinoOpen, setCasinoOpen] = useState(false)
   const navGlideRef = useTabGlide(section, 'pill')
 
   const setSection = (nextSection: SettingsSection) => {
@@ -141,6 +144,9 @@ export default function ProfilePage() {
   const versionsBytes = Math.max(0, usedBytes - docsBytes - imagesBytes)
   const totalUsed = usedBytes + reservedBytes
   const usedPct = totalCap > 0 ? Math.min(100, Math.round((totalUsed / totalCap) * 100)) : 0
+  const activeQuotas = quota?.quotas ?? []
+  const baseQuota = activeQuotas.find((q) => !q.expires_at)
+  const tempQuotas = activeQuotas.filter((q) => Boolean(q.expires_at))
 
   const storageSegments = [
     {
@@ -392,7 +398,7 @@ export default function ProfilePage() {
                           '&:active': { borderRadius: '12px' },
                         }}
                       >
-                        <ThemeMiniPreview mode={opt.value} />
+                        <ThemeMiniPreview mode={opt.value} preset={activePreset} />
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography sx={{ fontSize: '0.85rem', fontWeight: 600 }}>{opt.label}</Typography>
@@ -477,16 +483,7 @@ export default function ProfilePage() {
                         }}
                       >
                         <Box sx={{ position: 'relative', width: 44, height: 44, display: 'grid', placeItems: 'center' }}>
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              inset: 0,
-                              color: modeColors.primary,
-                              animation: active ? 'm3SlowSpin 22s linear infinite' : 'none',
-                            }}
-                          >
-                            <M3VectorShape kind="cookie" />
-                          </Box>
+                          <PaletteStar active={active} color={modeColors.primary} />
                           {active ? (
                             <CheckRoundedIcon
                               sx={{
@@ -810,18 +807,46 @@ export default function ProfilePage() {
                         </Typography>
                       </Box>
                     </Box>
-                    <Chip
-                      size="small"
-                      label={`${usedPct}% занято`}
-                      sx={{
-                        height: 28,
-                        px: 0.75,
-                        borderRadius: '14px',
-                        fontWeight: 600,
-                        bgcolor: usedPct > 90 ? 'var(--md-error-container)' : 'var(--md-secondary-container)',
-                        color: usedPct > 90 ? 'var(--md-on-error-container)' : 'var(--md-on-secondary-container)',
-                      }}
-                    />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+                      <Box
+                        component="button"
+                        type="button"
+                        onClick={() => setCasinoConfirmOpen(true)}
+                        aria-label="Сыграть"
+                        sx={{
+                          width: 96,
+                          height: 36,
+                          p: 0,
+                          m: 0,
+                          border: 'none',
+                          outline: 'none',
+                          background: 'transparent',
+                          color: 'transparent',
+                          opacity: 0,
+                          cursor: 'default',
+                          userSelect: 'none',
+                          WebkitTapHighlightColor: 'transparent',
+                          '&:hover, &:active, &:focus, &:focus-visible': {
+                            background: 'transparent',
+                            outline: 'none',
+                            boxShadow: 'none',
+                            opacity: 0,
+                          },
+                        }}
+                      />
+                      <Chip
+                        size="small"
+                        label={`${usedPct}% занято`}
+                        sx={{
+                          height: 28,
+                          px: 0.75,
+                          borderRadius: '14px',
+                          fontWeight: 600,
+                          bgcolor: usedPct > 90 ? 'var(--md-error-container)' : 'var(--md-secondary-container)',
+                          color: usedPct > 90 ? 'var(--md-on-error-container)' : 'var(--md-on-secondary-container)',
+                        }}
+                      />
+                    </Box>
                   </Box>
 
                   <Box
@@ -930,6 +955,162 @@ export default function ProfilePage() {
                   </Box>
                 </Box>
               )}
+
+              {quota && (
+                <Box
+                  sx={{
+                    p: 3,
+                    borderRadius: '22px',
+                    bgcolor: 'var(--md-surface-container-low)',
+                    border: '1px solid var(--md-outline-variant)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1.5,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <Box>
+                      <Typography sx={{ fontSize: '0.96rem', fontWeight: 600 }}>Текущие квоты</Typography>
+                      <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)', mt: 0.2 }}>
+                        Активные лимиты, из которых складывается доступный объём хранилища
+                      </Typography>
+                    </Box>
+                    <Chip
+                      size="small"
+                      label={`Итого: ${formatBytes(totalCap)}`}
+                      sx={{
+                        height: 28,
+                        px: 0.75,
+                        borderRadius: '14px',
+                        fontWeight: 600,
+                        bgcolor: 'var(--md-primary-container)',
+                        color: 'var(--md-on-primary-container)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    />
+                  </Box>
+
+                  {totalUsed > totalCap && (
+                    <Alert severity="warning" sx={{ borderRadius: '14px' }}>
+                      Текущее использование ({formatBytes(totalUsed)}) превышает доступную квоту (
+                      {formatBytes(totalCap)}). Загрузка новых файлов временно недоступна до освобождения места или
+                      расширения квоты.
+                    </Alert>
+                  )}
+
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.15 }}>
+                    {baseQuota && (
+                      <Box
+                        sx={{
+                          p: 1.75,
+                          borderRadius: '16px',
+                          bgcolor: 'var(--md-surface)',
+                          border: '1px solid var(--md-outline-variant)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 1.5,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <Box sx={{ minWidth: 0 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                            <Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>Базовая квота</Typography>
+                            <Chip
+                              size="small"
+                              label="Постоянная"
+                              sx={{
+                                height: 22,
+                                borderRadius: '11px',
+                                fontSize: '0.72rem',
+                                fontWeight: 600,
+                                bgcolor: 'var(--md-secondary-container)',
+                                color: 'var(--md-on-secondary-container)',
+                              }}
+                            />
+                          </Box>
+                          <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)', mt: 0.3 }}>
+                            Основной бессрочный лимит вашей учётной записи
+                          </Typography>
+                        </Box>
+                        <Typography
+                          sx={{
+                            fontSize: '0.98rem',
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {formatBytes(baseQuota.capacity)}
+                        </Typography>
+                      </Box>
+                    )}
+
+                    {tempQuotas.map((tq) => (
+                      <Box
+                        key={tq.id}
+                        sx={{
+                          p: 1.75,
+                          borderRadius: '16px',
+                          bgcolor: 'var(--md-surface)',
+                          border: '1px solid var(--md-outline-variant)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 1.5,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <Box sx={{ minWidth: 0 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                            <Typography sx={{ fontSize: '0.88rem', fontWeight: 600 }}>Временная квота</Typography>
+                            <Chip
+                              size="small"
+                              label="Временная"
+                              sx={{
+                                height: 22,
+                                borderRadius: '11px',
+                                fontSize: '0.72rem',
+                                fontWeight: 600,
+                                bgcolor: 'var(--md-tertiary-container)',
+                                color: 'var(--md-on-tertiary-container)',
+                              }}
+                            />
+                          </Box>
+                          <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)', mt: 0.3 }}>
+                            Действует до {formatDateTime(tq.expires_at)}
+                          </Typography>
+                        </Box>
+                        <Typography
+                          sx={{
+                            fontSize: '0.98rem',
+                            fontWeight: 600,
+                            color: 'var(--md-primary)',
+                            fontVariantNumeric: 'tabular-nums',
+                            flexShrink: 0,
+                          }}
+                        >
+                          +{formatBytes(tq.capacity)}
+                        </Typography>
+                      </Box>
+                    ))}
+
+                    {activeQuotas.length === 0 && (
+                      <Typography sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)' }}>
+                        Активных записей квот не найдено.
+                      </Typography>
+                    )}
+                  </Box>
+                </Box>
+              )}
             </>
           )}
         </Box>
@@ -944,45 +1125,219 @@ export default function ProfilePage() {
         onConfirm={() => revokeTarget && revokeSession.mutate(revokeTarget.id)}
         onClose={() => setRevokeTarget(null)}
       />
+
+      <ConfirmDialog
+        open={casinoConfirmOpen}
+        title="Вы уверены?"
+        description="Это экспериментальная функция. Вы можете умножить квоту хранилища, уменьшить её вдвое (0.5×) или рискнуть блокировкой аккаунта в рулетке."
+        confirmLabel="Да, сыграть"
+        confirmColor="warning"
+        onConfirm={() => {
+          setCasinoConfirmOpen(false)
+          setCasinoOpen(true)
+        }}
+        onClose={() => setCasinoConfirmOpen(false)}
+      />
+
+      <StorageCasinoModal open={casinoOpen} onClose={() => setCasinoOpen(false)} />
     </Box>
   )
 }
 
-function ThemeMiniPreview({ mode }: { mode: ThemeType }) {
-  const renderHalf = (dark: boolean) => (
+function PaletteStar({ active, color }: { active: boolean; color: string }) {
+  const starRef = useRef<HTMLDivElement | null>(null)
+  const angleRef = useRef(0)
+
+  useEffect(() => {
+    const el = starRef.current
+    if (!el) return
+
+    const reducedMotion =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (reducedMotion) {
+      angleRef.current = 0
+      el.style.transform = 'rotate(0deg)'
+      return
+    }
+
+    let rafId = 0
+
+    if (active) {
+      let lastTime = performance.now()
+      const degPerMs = 360 / 22000
+
+      const tick = (now: number) => {
+        const dt = Math.max(0, now - lastTime)
+        lastTime = now
+        angleRef.current = (angleRef.current + dt * degPerMs) % 360
+        el.style.transform = `rotate(${angleRef.current.toFixed(3)}deg)`
+        rafId = requestAnimationFrame(tick)
+      }
+
+      rafId = requestAnimationFrame(tick)
+      return () => cancelAnimationFrame(rafId)
+    }
+
+    let startAngle = ((angleRef.current % 360) + 360) % 360
+    if (startAngle > 180) startAngle -= 360
+    if (Math.abs(startAngle) < 0.05) {
+      angleRef.current = 0
+      el.style.transform = 'rotate(0deg)'
+      return
+    }
+
+    const startTime = performance.now()
+    const duration = Math.min(620, Math.max(360, 320 + Math.abs(startAngle) * 1.8))
+
+    const easeOutBack = (t: number) => {
+      const c1 = 1.15
+      const c3 = c1 + 1
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2)
+    }
+
+    const settle = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration)
+      const current = startAngle * (1 - easeOutBack(t))
+      angleRef.current = ((current % 360) + 360) % 360
+      el.style.transform = `rotate(${current.toFixed(3)}deg)`
+      if (t < 1) {
+        rafId = requestAnimationFrame(settle)
+      } else {
+        angleRef.current = 0
+        el.style.transform = 'rotate(0deg)'
+      }
+    }
+
+    rafId = requestAnimationFrame(settle)
+    return () => cancelAnimationFrame(rafId)
+  }, [active])
+
+  return (
     <Box
+      ref={starRef}
       sx={{
         position: 'absolute',
         inset: 0,
-        bgcolor: dark ? '#131314' : '#F0F4F9',
-        p: '7px',
-        display: 'flex',
-        gap: '6px',
+        color,
+        willChange: active ? 'transform' : 'auto',
       }}
     >
-      <Box sx={{ width: '28%', display: 'flex', flexDirection: 'column', gap: '4px', pt: '2px' }}>
-        <Box sx={{ height: 6, borderRadius: '3px', bgcolor: 'var(--md-primary)', opacity: 0.85 }} />
-        <Box sx={{ height: 4, width: '78%', borderRadius: '2px', bgcolor: dark ? '#2D2F31' : '#DDE3EA' }} />
-        <Box sx={{ height: 4, width: '64%', borderRadius: '2px', bgcolor: dark ? '#2D2F31' : '#DDE3EA' }} />
-      </Box>
-      <Box
-        sx={{
-          flex: 1,
-          borderRadius: '7px',
-          bgcolor: dark ? '#1B1B1D' : '#FFFFFF',
-          border: `1px solid ${dark ? '#2D2F31' : '#E1E3E1'}`,
-          p: '6px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '5px',
-        }}
-      >
-        <Box sx={{ height: 5, width: '55%', borderRadius: '3px', bgcolor: dark ? '#333537' : '#DDE3EA' }} />
-        <Box sx={{ height: 4, width: '88%', borderRadius: '2px', bgcolor: dark ? '#282A2C' : '#E9EEF6' }} />
-        <Box sx={{ height: 4, width: '72%', borderRadius: '2px', bgcolor: dark ? '#282A2C' : '#E9EEF6' }} />
-      </Box>
+      <M3VectorShape kind="cookie" />
     </Box>
   )
+}
+
+function ThemeMiniPreview({ mode, preset }: { mode: ThemeType; preset: PalettePreset }) {
+  const renderAppMock = (dark: boolean) => {
+    const t = dark ? preset.dark : preset.light
+    return (
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          bgcolor: t.surfaceDim,
+          p: '7px',
+          display: 'flex',
+          gap: '6px',
+        }}
+      >
+        <Box sx={{ width: '28%', display: 'flex', flexDirection: 'column', gap: '4px', pt: '2px' }}>
+          <Box sx={{ height: 7, borderRadius: '4px', bgcolor: t.secondaryContainer, p: '1.5px 4px', display: 'flex', alignItems: 'center' }}>
+            <Box sx={{ height: 3, width: '65%', borderRadius: '2px', bgcolor: t.primary }} />
+          </Box>
+          <Box sx={{ height: 4, width: '78%', borderRadius: '2px', bgcolor: t.surfaceContainerHigh }} />
+          <Box sx={{ height: 4, width: '62%', borderRadius: '2px', bgcolor: t.surfaceContainerHigh }} />
+        </Box>
+        <Box
+          sx={{
+            flex: 1,
+            borderRadius: '7px',
+            bgcolor: t.surface,
+            border: `1px solid ${t.outlineVariant}`,
+            p: '6px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '5px',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+            <Box sx={{ height: 5, width: '48%', borderRadius: '3px', bgcolor: t.primary, opacity: 0.75 }} />
+            <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: t.secondaryContainer }} />
+          </Box>
+          <Box sx={{ height: 4, width: '88%', borderRadius: '2px', bgcolor: t.surfaceContainer }} />
+          <Box sx={{ height: 4, width: '70%', borderRadius: '2px', bgcolor: t.surfaceContainer }} />
+        </Box>
+      </Box>
+    )
+  }
+
+  const renderSystemIllustration = () => {
+    const lt = preset.light
+    const dt = preset.dark
+    return (
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          background: `linear-gradient(122deg, ${lt.surfaceDim} 0% 49.5%, ${dt.surfaceDim} 50.5% 100%)`,
+          overflow: 'hidden',
+        }}
+      >
+        {/* Light mini window (top-left) */}
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 7,
+            left: 8,
+            width: '56%',
+            height: 44,
+            borderRadius: '7px',
+            bgcolor: lt.surface,
+            border: `1px solid ${lt.outlineVariant}`,
+            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
+            p: '5px 6px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: lt.primary }} />
+            <Box sx={{ height: 4, width: '52%', borderRadius: '2px', bgcolor: lt.secondaryContainer }} />
+          </Box>
+          <Box sx={{ height: 3.5, width: '86%', borderRadius: '2px', bgcolor: lt.surfaceContainer }} />
+          <Box sx={{ height: 3.5, width: '64%', borderRadius: '2px', bgcolor: lt.surfaceContainerHigh }} />
+        </Box>
+
+        {/* Dark mini window (bottom-right, cleanly overlapping) */}
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: 7,
+            right: 8,
+            width: '56%',
+            height: 44,
+            borderRadius: '7px',
+            bgcolor: dt.surface,
+            border: `1px solid ${dt.outline}`,
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.32)',
+            p: '5px 6px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: dt.primary }} />
+            <Box sx={{ height: 4, width: '52%', borderRadius: '2px', bgcolor: dt.secondaryContainer }} />
+          </Box>
+          <Box sx={{ height: 3.5, width: '86%', borderRadius: '2px', bgcolor: dt.surfaceContainer }} />
+          <Box sx={{ height: 3.5, width: '64%', borderRadius: '2px', bgcolor: dt.surfaceContainerHigh }} />
+        </Box>
+      </Box>
+    )
+  }
 
   return (
     <Box
@@ -994,24 +1349,9 @@ function ThemeMiniPreview({ mode }: { mode: ThemeType }) {
         border: '1px solid var(--md-outline-variant)',
       }}
     >
-      {mode === 'light' && renderHalf(false)}
-      {mode === 'dark' && renderHalf(true)}
-      {mode === 'system' && (
-        <>
-          {renderHalf(false)}
-          <Box sx={{ position: 'absolute', inset: 0, clipPath: 'inset(0 0 0 50%)' }}>{renderHalf(true)}</Box>
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: '50%',
-              width: '1px',
-              bgcolor: 'var(--md-outline)',
-            }}
-          />
-        </>
-      )}
+      {mode === 'light' && renderAppMock(false)}
+      {mode === 'dark' && renderAppMock(true)}
+      {mode === 'system' && renderSystemIllustration()}
     </Box>
   )
 }

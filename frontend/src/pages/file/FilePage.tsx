@@ -44,12 +44,12 @@ import { FileIcon } from '@/shared/ui/FileIcon'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { CommentsThread } from '@/shared/ui/CommentsThread'
 import { TagsSection } from '@/shared/ui/TagsSection'
-import { M3MorphLoader, useTabGlide } from '@/shared/ui/expressive'
+import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore } from '@/app/store/ui'
 import { formatBytes, formatDateTime } from '@/shared/lib/format'
-import { KIND_LABELS, PROCESSING_LABELS, REASON_LABELS, ROLE_LABELS, actionLabel } from '@/shared/lib/labels'
+import { KIND_LABELS, REASON_LABELS, ROLE_LABELS, actionLabel } from '@/shared/lib/labels'
 import type { FileKind, ReasonType } from '@/shared/api/types'
 
 const REASONS: ReasonType[] = ['spam', 'harassment', 'inappropriate', 'illegal', 'violence', 'other']
@@ -102,7 +102,14 @@ export default function FilePage() {
     setStageMode('preview')
   }, [fileId, selectNode])
 
-  const nodeQuery = useQuery({ queryKey: ['node', fileId], queryFn: () => nodesApi.getNode(fileId) })
+  const nodeQuery = useQuery({
+    queryKey: ['node', fileId],
+    queryFn: () => nodesApi.getNode(fileId),
+    refetchInterval: (query) => {
+      const st = query.state.data?.processing_status
+      return st === 'pending' || st === 'acquired' ? 2000 : false
+    },
+  })
   const versionsQuery = useQuery({
     queryKey: ['versions', fileId],
     queryFn: () => filesApi.listVersions(fileId),
@@ -243,7 +250,6 @@ export default function FilePage() {
   const commentCount = commentsQuery.data?.length ?? 0
   const isImage = isImageFile(node.name, node.file_kind)
   const isPdf = isPdfFile(node.name, node.mime_type)
-  const isProcessing = node.processing_status === 'pending' || node.processing_status === 'acquired'
   const metaParts = [
     node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл',
     node.latest_snapshot ? `v${node.latest_snapshot.version}` : null,
@@ -657,20 +663,7 @@ export default function FilePage() {
               />
             </Tooltip>
           )}
-          {isProcessing && (
-            <Chip
-              size="small"
-              icon={<M3MorphLoader size={12} />}
-              label={PROCESSING_LABELS[node.processing_status!]}
-              sx={{
-                height: 24,
-                borderRadius: '12px',
-                fontSize: '0.72rem',
-                bgcolor: 'var(--md-tertiary-container)',
-                color: 'var(--md-on-tertiary-container)',
-              }}
-            />
-          )}
+          {node.processing_status && <M3WorkerStatusBadge status={node.processing_status} />}
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
@@ -890,40 +883,54 @@ export default function FilePage() {
           )}
         </Box>
 
-        {inspectorOpen &&
-          (isCompactViewport ? (
-            <Drawer
-              anchor="right"
-              open
-              onClose={() => setInspectorOpen(false)}
-              slotProps={{
-                paper: {
-                  sx: {
-                    width: 368,
-                    maxWidth: '92vw',
-                    bgcolor: 'var(--md-surface)',
-                    borderLeft: '1px solid var(--md-outline-variant)',
-                  },
+        {isCompactViewport ? (
+          <Drawer
+            anchor="right"
+            open={inspectorOpen}
+            onClose={() => setInspectorOpen(false)}
+            slotProps={{
+              paper: {
+                sx: {
+                  width: 368,
+                  maxWidth: '92vw',
+                  bgcolor: 'var(--md-surface)',
+                  borderLeft: '1px solid var(--md-outline-variant)',
                 },
-              }}
-            >
-              {rightPanelContent}
-            </Drawer>
-          ) : (
+              },
+            }}
+          >
+            {rightPanelContent}
+          </Drawer>
+        ) : (
+          <Box
+            component="aside"
+            aria-hidden={!inspectorOpen}
+            sx={{
+              width: inspectorOpen ? 368 : 0,
+              flexShrink: 0,
+              overflow: 'hidden',
+              opacity: inspectorOpen ? 1 : 0,
+              pointerEvents: inspectorOpen ? 'auto' : 'none',
+              borderLeft: inspectorOpen ? '1px solid var(--md-outline-variant)' : '0px solid transparent',
+              transition:
+                'width 300ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms cubic-bezier(0.2, 0, 0, 1), border-color 220ms cubic-bezier(0.2, 0, 0, 1)',
+            }}
+          >
             <Box
-              component="aside"
               sx={{
                 width: 368,
-                flexShrink: 0,
-                borderLeft: '1px solid var(--md-outline-variant)',
+                height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
+                transform: inspectorOpen ? 'translateX(0) scale(1)' : 'translateX(28px) scale(0.985)',
+                transition: 'transform 300ms cubic-bezier(0.2, 0, 0, 1)',
               }}
             >
               {rightPanelContent}
             </Box>
-          ))}
+          </Box>
+        )}
       </Box>
 
       <input
