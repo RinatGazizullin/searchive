@@ -1,0 +1,4 @@
+﻿Searchive Worker Fixture
+
+Тестовый документ системы Серчи.
+Second line.
