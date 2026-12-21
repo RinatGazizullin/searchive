@@ -74,7 +74,25 @@ export const usersApi = {
 }
 
 export const projectsApi = {
-  list: () => api.get<ProjectListItem[]>('/api/projects'),
+  list: async (scope?: 'owned' | 'member' | 'public' | 'all' | 'mine_and_member') => {
+    if (scope === 'owned' || scope === 'member' || scope === 'public') {
+      return api.get<ProjectListItem[]>('/api/projects', { scope, limit: 200 })
+    }
+    const scopes: Array<'owned' | 'member' | 'public'> =
+      scope === 'mine_and_member' ? ['member', 'owned'] : ['public', 'member', 'owned']
+    const lists = await Promise.all(
+      scopes.map((s) => api.get<ProjectListItem[]>('/api/projects', { scope: s, limit: 200 })),
+    )
+    const byId = new Map<number, ProjectListItem>()
+    for (const items of lists) {
+      for (const item of items) {
+        byId.set(item.id, item)
+      }
+    }
+    return Array.from(byId.values()).sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime() || b.id - a.id,
+    )
+  },
   create: (body: CreateProjectRequest) => api.post<Project>('/api/projects', body),
   get: (projectId: number) => api.get<ProjectDetails>(`/api/projects/${projectId}`),
   update: (projectId: number, body: UpdateProjectRequest) => api.patch<Project>(`/api/projects/${projectId}`, body),
