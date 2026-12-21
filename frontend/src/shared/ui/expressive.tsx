@@ -473,14 +473,20 @@ export function useTabGlide(activeKey: string | number | null | undefined, kind:
     }
     const cr = container.getBoundingClientRect()
     const ar = active.getBoundingClientRect()
+    const rawRadius = getComputedStyle(active).borderRadius
+    const prev = prevRectRef.current
+    const parsedPrev = prev ? parseFloat(prev.radius) : 0
+    const parsedRaw = parseFloat(rawRadius) || 0
+    const explicitRadius = active.dataset.glideRadius
+    const restingRadius =
+      explicitRadius ?? (kind === 'pill' && parsedPrev > parsedRaw ? prev!.radius : rawRadius)
     const next = {
       left: ar.left - cr.left + container.scrollLeft,
       top: ar.top - cr.top + container.scrollTop,
       width: ar.width,
       height: ar.height,
-      radius: getComputedStyle(active).borderRadius,
+      radius: restingRadius,
     }
-    const prev = prevRectRef.current
     const changed = prevKeyRef.current !== activeKey
     prevRectRef.current = next
     prevKeyRef.current = activeKey
@@ -502,33 +508,44 @@ export function useTabGlide(activeKey: string | number | null | undefined, kind:
 
     const prevBg = active.style.backgroundColor
     const prevBorder = active.style.borderBottomColor
-    active.style.transition = 'none'
+    active.classList.add('m3-glide-no-bg-transition')
     if (kind === 'underline') active.style.borderBottomColor = 'transparent'
     else active.style.backgroundColor = 'transparent'
 
-    const fromStyle =
+    const squishPx = Math.max(8, Math.round(Math.min(parsedPrev || parsedRaw, 12)))
+    const keyframes =
       kind === 'underline'
-        ? { left: `${prev.left}px`, top: `${prev.top + prev.height - 3}px`, width: `${prev.width}px`, height: '3px' }
-        : { left: `${prev.left}px`, top: `${prev.top}px`, width: `${prev.width}px`, height: `${prev.height}px`, borderRadius: prev.radius }
-    const toStyle =
-      kind === 'underline'
-        ? { left: `${next.left}px`, top: `${next.top + next.height - 3}px`, width: `${next.width}px`, height: '3px' }
-        : { left: `${next.left}px`, top: `${next.top}px`, width: `${next.width}px`, height: `${next.height}px`, borderRadius: next.radius }
+        ? [
+            { left: `${prev.left}px`, top: `${prev.top + prev.height - 3}px`, width: `${prev.width}px`, height: '3px' },
+            { left: `${next.left}px`, top: `${next.top + next.height - 3}px`, width: `${next.width}px`, height: '3px' },
+          ]
+        : [
+            { left: `${prev.left}px`, top: `${prev.top}px`, width: `${prev.width}px`, height: `${prev.height}px`, borderRadius: prev.radius },
+            {
+              left: `${(prev.left + next.left) / 2}px`,
+              top: `${(prev.top + next.top) / 2}px`,
+              width: `${(prev.width + next.width) / 2}px`,
+              height: `${(prev.height + next.height) / 2}px`,
+              borderRadius: `${squishPx}px`,
+              offset: 0.42,
+            },
+            { left: `${next.left}px`, top: `${next.top}px`, width: `${next.width}px`, height: `${next.height}px`, borderRadius: next.radius },
+          ]
 
-    const anim = ghost.animate([fromStyle, toStyle], {
-      duration: 260,
-      easing: 'cubic-bezier(0.22, 1.12, 0.36, 1)',
+    const anim = ghost.animate(keyframes, {
+      duration: 280,
+      easing: 'cubic-bezier(0.22, 1.1, 0.36, 1)',
       fill: 'forwards',
     })
 
     const finish = () => {
-      active.style.transition = 'none'
+      active.classList.add('m3-glide-no-bg-transition')
       active.style.backgroundColor = prevBg
       active.style.borderBottomColor = prevBorder
       void active.offsetWidth
       ghost.remove()
       requestAnimationFrame(() => {
-        active.style.transition = ''
+        active.classList.remove('m3-glide-no-bg-transition')
       })
     }
 

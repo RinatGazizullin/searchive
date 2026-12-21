@@ -62,8 +62,8 @@ export default function RegisterPage() {
         helperText={errors.username?.message}
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-        <TextField {...register('first_name')} label="Имя" placeholder="Необязательно" fullWidth />
-        <TextField {...register('second_name')} label="Фамилия" placeholder="Необязательно" fullWidth />
+        <TextField {...register('first_name')} label="Имя" fullWidth />
+        <TextField {...register('second_name')} label="Фамилия" fullWidth />
       </Box>
       <TextField
         {...register('password')}

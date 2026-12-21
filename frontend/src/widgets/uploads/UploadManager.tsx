@@ -3,8 +3,7 @@ import { Box, IconButton, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline'
 import { uploadsApi } from '@/shared/api/endpoints'
-import { M3DoneCookie, M3MorphLoader, M3WavyProgress } from '@/shared/ui/expressive'
-import { toast } from '@/shared/ui/toast'
+import { M3MorphLoader, M3WavyProgress } from '@/shared/ui/expressive'
 
 export interface UploadItem {
   id: string
@@ -43,9 +42,13 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
   const started = useRef(new Set<string>())
   const prevCount = useRef(items.length)
   const [dismissed, setDismissed] = useState(false)
+  const [closing, setClosing] = useState(false)
 
   useEffect(() => {
-    if (items.length > prevCount.current) setDismissed(false)
+    if (items.length > prevCount.current) {
+      setDismissed(false)
+      setClosing(false)
+    }
     prevCount.current = items.length
   }, [items.length])
 
@@ -69,7 +72,6 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
         await uploadsApi.complete(ticket.ticket_id)
         onItemsChange((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: 'done' } : i)))
         onCompleted()
-        toast('Файл загружен', { description: item.file.name })
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Ошибка загрузки'
         onItemsChange((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: 'error', error: message } : i)))
@@ -85,8 +87,18 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
   const activeCount = pending.length
   const hasErrors = items.some((i) => i.status === 'error')
 
+  const handleClose = () => {
+    setClosing(true)
+  }
+
   return (
     <Box
+      onAnimationEnd={() => {
+        if (closing) {
+          setDismissed(true)
+          setClosing(false)
+        }
+      }}
       sx={{
         position: 'fixed',
         bottom: 22,
@@ -98,26 +110,26 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
         borderRadius: '20px',
         bgcolor: 'var(--md-surface-container-high)',
         border: '1px solid var(--md-outline-variant)',
-        animation: 'm3ToastUp 220ms cubic-bezier(0.21, 1.02, 0.73, 1)',
+        animation: closing
+          ? 'm3DockOut 200ms cubic-bezier(0.4, 0, 1, 1) forwards'
+          : 'm3DockIn 260ms cubic-bezier(0.22, 1.12, 0.36, 1) both',
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.25 }}>
         {activeCount > 0 ? (
           <M3MorphLoader size={15} contained />
         ) : hasErrors ? (
-          <ErrorOutlineIcon sx={{ fontSize: 22, color: 'var(--md-error)' }} />
-        ) : (
-          <M3DoneCookie size={26} />
-        )}
+          <ErrorOutlineIcon sx={{ fontSize: 20, color: 'var(--md-error)' }} />
+        ) : null}
         <Typography sx={{ flex: 1, fontSize: '0.875rem', fontWeight: 600 }}>
-          {activeCount > 0 ? `Загрузка: ${activeCount}` : 'Загрузка завершена'}
+          {activeCount > 0 ? `Загрузка файлов (${activeCount})` : 'Загрузка завершена'}
         </Typography>
-        <IconButton size="small" onClick={() => setDismissed(true)} aria-label="Закрыть панель загрузок">
+        <IconButton size="small" onClick={handleClose} aria-label="Закрыть панель загрузок">
           <CloseIcon fontSize="small" />
         </IconButton>
       </Box>
 
-      <Box sx={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Box sx={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
         {items.map((item) => (
           <Box
             key={item.id}
@@ -126,18 +138,24 @@ export default function UploadManager({ projectId, parentId, items, onItemsChang
               borderRadius: '14px',
               bgcolor: 'var(--md-surface)',
               border: '1px solid var(--md-outline-variant)',
+              animation: 'm3ToastUp 200ms cubic-bezier(0.2, 0, 0, 1)',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: item.status === 'error' ? 0.5 : 0.75 }}>
-              {item.status === 'done' && <M3DoneCookie size={20} />}
-              {item.status === 'error' && <ErrorOutlineIcon sx={{ fontSize: 18, color: 'var(--md-error)' }} />}
+              {item.status === 'error' && <ErrorOutlineIcon sx={{ fontSize: 17, color: 'var(--md-error)', flexShrink: 0 }} />}
               <Typography sx={{ flex: 1, fontSize: '0.82rem', fontWeight: 500 }} noWrap title={item.file.name}>
                 {item.file.name}
               </Typography>
               <Typography
                 sx={{
                   fontSize: '0.73rem',
-                  color: item.status === 'error' ? 'var(--md-error)' : 'var(--md-on-surface-muted)',
+                  fontWeight: item.status === 'done' ? 500 : 400,
+                  color:
+                    item.status === 'error'
+                      ? 'var(--md-error)'
+                      : item.status === 'done'
+                        ? 'var(--md-on-ok-container)'
+                        : 'var(--md-on-surface-muted)',
                   fontVariantNumeric: 'tabular-nums',
                   flexShrink: 0,
                 }}

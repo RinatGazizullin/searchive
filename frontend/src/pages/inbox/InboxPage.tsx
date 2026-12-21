@@ -33,7 +33,7 @@ export default function InboxPage() {
   const readAtMs = me?.notifications_read_at ? new Date(me.notifications_read_at).getTime() : 0
 
   return (
-    <Box sx={{ maxWidth: 920, mx: 'auto' }}>
+    <Box sx={{ width: '100%' }}>
       <Box
         sx={{
           display: 'flex',

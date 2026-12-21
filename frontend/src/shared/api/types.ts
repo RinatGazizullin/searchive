@@ -93,6 +93,13 @@ export interface User {
   notifications_read_at: string
 }
 
+export interface UserDirectoryItem {
+  id: number
+  username: string
+  first_name?: string | null
+  second_name?: string | null
+}
+
 export interface UserSession {
   id: number
   user_id: number

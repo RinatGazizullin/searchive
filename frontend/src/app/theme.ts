@@ -803,6 +803,17 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             from: { opacity: 0, transform: 'translateY(10px) scale(0.97)' },
             to: { opacity: 1, transform: 'translateY(0) scale(1)' },
           },
+          '@keyframes m3DockIn': {
+            from: { opacity: 0, transform: 'translateY(22px) scale(0.95)' },
+            to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+          },
+          '@keyframes m3DockOut': {
+            from: { opacity: 1, transform: 'translateY(0) scale(1)' },
+            to: { opacity: 0, transform: 'translateY(18px) scale(0.95)' },
+          },
+          '.m3-glide-no-bg-transition': {
+            transitionProperty: 'border-radius, color, transform !important',
+          },
         },
       },
       MuiButtonBase: {

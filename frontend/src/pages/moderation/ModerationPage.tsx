@@ -91,7 +91,7 @@ export default function ModerationPage() {
   const statusTabs: ReportTab[] = ['pending', 'reviewing', 'closed']
 
   return (
-    <Box sx={{ maxWidth: 1080, mx: 'auto' }}>
+    <Box sx={{ width: '100%' }}>
       <Box sx={{ mb: 2.5 }}>
         <Typography
           sx={{

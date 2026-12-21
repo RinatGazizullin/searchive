@@ -74,7 +74,7 @@ export default function SearchPage() {
   }
 
   return (
-    <Box sx={{ maxWidth: 960, mx: 'auto' }}>
+    <Box sx={{ width: '100%' }}>
       <Box
         sx={{
           display: 'flex',
@@ -163,7 +163,6 @@ export default function SearchPage() {
           <TextField
             size="small"
             label="Теги (через запятую)"
-            placeholder="отчёт, презентация"
             value={tags}
             onChange={(e) => setTags(e.target.value)}
             sx={{ minWidth: 220, flex: 1 }}

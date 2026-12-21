@@ -231,6 +231,7 @@ export default function ProfilePage() {
               <ButtonBase
                 key={item.id}
                 data-glide-active={active ? 'true' : undefined}
+                data-glide-radius="20px"
                 onClick={() => setSection(item.id)}
                 sx={{
                   position: 'relative',
@@ -263,7 +264,17 @@ export default function ProfilePage() {
       </Box>
 
       <Box sx={{ flex: 1, minWidth: 0, overflowY: 'auto', p: { xs: 2.25, md: 3.5 } }}>
-        <Box sx={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box
+          key={section}
+          sx={{
+            width: '100%',
+            maxWidth: 1080,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 3,
+            animation: 'm3PaneIn 220ms cubic-bezier(0.2, 0, 0, 1)',
+          }}
+        >
           {section === 'appearance' && (
             <>
               <Box
@@ -527,10 +538,7 @@ export default function ProfilePage() {
                     return (
                       <ButtonBase
                         key={opt.id}
-                        onClick={() => {
-                          setDensity(opt.id)
-                          toast(`Плотность: ${opt.label.toLowerCase()}`)
-                        }}
+                        onClick={() => setDensity(opt.id)}
                         aria-pressed={active}
                         sx={{
                           p: 1.75,

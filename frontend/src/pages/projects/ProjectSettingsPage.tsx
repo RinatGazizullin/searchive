@@ -31,11 +31,13 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline'
 import { collabApi, projectsApi } from '@/shared/api/endpoints'
 import { errorMessage } from '@/shared/api/client'
 import { useAuthStore } from '@/app/store/auth'
-import { ErrorState, LoadingState } from '@/shared/ui/states'
+import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { UserCell } from '@/shared/ui/users'
+import { UserPicker } from '@/shared/ui/UserPicker'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ProjectAccessSelector } from '@/shared/ui/ProjectAccessSelector'
 import { useTabGlide } from '@/shared/ui/expressive'
@@ -47,7 +49,7 @@ import {
   ROLE_LABELS,
   TRANSFER_STATUS_LABELS,
 } from '@/shared/lib/labels'
-import type { ProjectType, RoleType } from '@/shared/api/types'
+import type { ProjectType, RoleType, UserDirectoryItem } from '@/shared/api/types'
 
 const ROLES: RoleType[] = ['viewer', 'comment', 'redactor', 'admin']
 
@@ -61,10 +63,10 @@ export default function ProjectSettingsPage() {
 
   const [tab, setTab] = useState<SettingsTab>('members')
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteUserId, setInviteUserId] = useState('')
+  const [inviteUser, setInviteUser] = useState<UserDirectoryItem | null>(null)
   const [inviteError, setInviteError] = useState<string | null>(null)
   const [inviteRole, setInviteRole] = useState<RoleType>('viewer')
-  const [transferUserId, setTransferUserId] = useState('')
+  const [transferUser, setTransferUser] = useState<UserDirectoryItem | null>(null)
   const [transferError, setTransferError] = useState<string | null>(null)
   const [approveTarget, setApproveTarget] = useState<{ id: number; username: string } | null>(null)
   const [approveRole, setApproveRole] = useState<RoleType>('viewer')
@@ -117,11 +119,11 @@ export default function ProjectSettingsPage() {
     },
   })
   const createInvitation = useMutation({
-    mutationFn: () => collabApi.createInvitation(projectId, { invitee_id: Number(inviteUserId), role: inviteRole }),
+    mutationFn: (inviteeId: number) => collabApi.createInvitation(projectId, { invitee_id: inviteeId, role: inviteRole }),
     onSuccess: () => {
       invalidateAll()
       setInviteOpen(false)
-      setInviteUserId('')
+      setInviteUser(null)
       setInviteError(null)
       toast('Приглашение отправлено')
     },
@@ -152,7 +154,7 @@ export default function ProjectSettingsPage() {
     mutationFn: (toUserId: number) => projectsApi.createTransfer(projectId, toUserId),
     onSuccess: () => {
       invalidateAll()
-      setTransferUserId('')
+      setTransferUser(null)
       setTransferError(null)
       toast('Запрос на передачу владения отправлен')
     },
@@ -179,48 +181,66 @@ export default function ProjectSettingsPage() {
     return <ErrorState message={errorMessage(projectQuery.error)} onRetry={() => void projectQuery.refetch()} />
   }
 
+  const allMembers = membersQuery.data ?? []
+  const otherMembers = allMembers.filter((m) => m.user_id !== me?.id)
   const pendingInvitations = (invitationsQuery.data ?? []).filter((i) => i.status === 'pending')
   const otherInvitations = (invitationsQuery.data ?? []).filter((i) => i.status !== 'pending')
   const pendingRequests = (requestsQuery.data ?? []).filter((r) => r.status === 'pending')
   const otherRequests = (requestsQuery.data ?? []).filter((r) => r.status !== 'pending')
 
   const tabs: Array<{ id: SettingsTab; label: string; count?: number }> = [
-    { id: 'members', label: 'Участники', count: (membersQuery.data ?? []).length },
+    { id: 'members', label: 'Участники', count: otherMembers.length },
     { id: 'invitations', label: 'Приглашения', count: pendingInvitations.length },
     { id: 'requests', label: 'Заявки', count: pendingRequests.length },
     { id: 'transfers', label: 'Владение' },
     { id: 'general', label: 'Общее' },
   ]
 
+  const openInviteDialog = () => {
+    setInviteUser(null)
+    setInviteError(null)
+    setInviteRole('viewer')
+    setInviteOpen(true)
+  }
+
   const submitInvite = () => {
-    const idNum = Number(inviteUserId)
-    if (!inviteUserId.trim() || !Number.isInteger(idNum) || idNum <= 0) {
-      setInviteError('Укажите корректный числовой ID пользователя')
+    if (!inviteUser) {
+      setInviteError('Выберите пользователя из списка')
       return
     }
     setInviteError(null)
-    createInvitation.mutate()
+    createInvitation.mutate(inviteUser.id)
   }
 
   const submitTransfer = () => {
-    const idNum = Number(transferUserId)
-    if (!transferUserId.trim() || !Number.isInteger(idNum) || idNum <= 0) {
-      setTransferError('Укажите числовой ID получателя')
+    if (!transferUser) {
+      setTransferError('Выберите пользователя-получателя')
       return
     }
     setTransferError(null)
-    createTransfer.mutate(idNum)
+    createTransfer.mutate(transferUser.id)
   }
 
+  const existingMemberIds = allMembers.map((m) => m.user_id)
+
   return (
-    <Box sx={{ maxWidth: 960, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2.5 }}>
-        <Tooltip title="Вернуться к проекту">
-          <IconButton onClick={() => navigate(`/projects/${projectId}`)} aria-label="Назад к проекту">
-            <ArrowBackIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ width: '100%' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          mb: 2.5,
+          minHeight: 40,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+          <Tooltip title="Вернуться к проекту">
+            <IconButton onClick={() => navigate(`/projects/${projectId}`)} aria-label="Назад к проекту">
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <Typography
             sx={{
               fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
@@ -233,6 +253,9 @@ export default function ProjectSettingsPage() {
             Настройки проекта «{projectQuery.data.name}»
           </Typography>
         </Box>
+        <Button startIcon={<AddIcon />} variant="contained" onClick={openInviteDialog} sx={{ flexShrink: 0 }}>
+          Пригласить
+        </Button>
       </Box>
 
       <Box
@@ -295,123 +318,109 @@ export default function ProjectSettingsPage() {
         })}
       </Box>
 
-      {tab === 'members' && (
-        <Box
-          sx={{
-            borderRadius: '18px',
-            bgcolor: 'var(--md-surface-container-low)',
-            border: '1px solid var(--md-outline-variant)',
-            overflow: 'hidden',
-          }}
-        >
-          <Box
-            sx={{
-              p: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 1.5,
-              borderBottom: '1px solid var(--md-outline-variant)',
-            }}
-          >
-            <Typography sx={{ fontSize: '0.9rem', fontWeight: 600 }}>Участники пространства</Typography>
-            <Button
-              startIcon={<AddIcon />}
-              variant="contained"
-              onClick={() => {
-                setInviteError(null)
-                setInviteOpen(true)
+      <Box key={tab} sx={{ animation: 'm3PaneIn 220ms cubic-bezier(0.2, 0, 0, 1)' }}>
+        {tab === 'members' &&
+          (otherMembers.length === 0 ? (
+            <Box
+              sx={{
+                borderRadius: '18px',
+                bgcolor: 'var(--md-surface-container-low)',
+                border: '1px solid var(--md-outline-variant)',
               }}
             >
-              Пригласить
-            </Button>
-          </Box>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Участник</TableCell>
-                <TableCell sx={{ width: 220 }}>Роль</TableCell>
-                <TableCell sx={{ width: 170 }}>В проекте с</TableCell>
-                <TableCell sx={{ width: 56 }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {(membersQuery.data ?? []).map((m) => (
-                <TableRow key={m.user_id} hover>
-                  <TableCell>
-                    <UserCell
-                      user={{
-                        id: m.user_id,
-                        username: m.username,
-                        first_name: m.first_name,
-                        second_name: m.second_name,
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {isOwner && m.role_type !== 'admin' ? (
-                      <TextField
-                        select
-                        size="small"
-                        value={m.role_type}
-                        onChange={(e) => updateRole.mutate({ userId: m.user_id, role: e.target.value as RoleType })}
-                        sx={{ minWidth: 175 }}
-                      >
-                        {ROLES.map((r) => (
-                          <MenuItem key={r} value={r}>
-                            {ROLE_LABELS[r]}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                    ) : (
-                      <Chip
-                        size="small"
-                        label={ROLE_LABELS[m.role_type]}
-                        sx={{
-                          bgcolor: 'var(--md-secondary-container)',
-                          color: 'var(--md-on-secondary-container)',
-                          fontSize: '0.75rem',
-                        }}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell sx={{ color: 'var(--md-on-surface-variant)', fontSize: '0.82rem' }}>
-                    {formatDateTime(m.joined_at)}
-                  </TableCell>
-                  <TableCell align="right">
-                    {isOwner && m.user_id !== me?.id && (
-                      <Tooltip title="Исключить участника">
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => setRemoveMemberTarget({ id: m.user_id, username: m.username })}
-                        >
-                          <DeleteOutlineIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Box>
-      )}
+              <EmptyState
+                icon={<PeopleOutlineIcon sx={{ fontSize: 28 }} />}
+                title="В проекте пока никого нет"
+                description="Кроме вас в этом пространстве нет других участников. Пригласите коллег по логину или имени."
+                action={
+                  <Button startIcon={<AddIcon />} variant="contained" onClick={openInviteDialog}>
+                    Пригласить участника
+                  </Button>
+                }
+              />
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                borderRadius: '18px',
+                bgcolor: 'var(--md-surface-container-low)',
+                border: '1px solid var(--md-outline-variant)',
+                overflow: 'hidden',
+              }}
+            >
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Участник</TableCell>
+                    <TableCell sx={{ width: 220 }}>Роль</TableCell>
+                    <TableCell sx={{ width: 170 }}>В проекте с</TableCell>
+                    <TableCell sx={{ width: 56 }} />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {allMembers.map((m) => (
+                    <TableRow key={m.user_id} hover>
+                      <TableCell>
+                        <UserCell
+                          user={{
+                            id: m.user_id,
+                            username: m.username,
+                            first_name: m.first_name,
+                            second_name: m.second_name,
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {isOwner && m.user_id !== me?.id && m.role_type !== 'admin' ? (
+                          <TextField
+                            select
+                            size="small"
+                            value={m.role_type}
+                            onChange={(e) => updateRole.mutate({ userId: m.user_id, role: e.target.value as RoleType })}
+                            sx={{ minWidth: 175 }}
+                          >
+                            {ROLES.map((r) => (
+                              <MenuItem key={r} value={r}>
+                                {ROLE_LABELS[r]}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                        ) : (
+                          <Chip
+                            size="small"
+                            label={ROLE_LABELS[m.role_type]}
+                            sx={{
+                              bgcolor: 'var(--md-secondary-container)',
+                              color: 'var(--md-on-secondary-container)',
+                              fontSize: '0.75rem',
+                            }}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ color: 'var(--md-on-surface-variant)', fontSize: '0.82rem' }}>
+                        {formatDateTime(m.joined_at)}
+                      </TableCell>
+                      <TableCell align="right">
+                        {isOwner && m.user_id !== me?.id && (
+                          <Tooltip title="Исключить участника">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() => setRemoveMemberTarget({ id: m.user_id, username: m.username })}
+                            >
+                              <DeleteOutlineIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          ))}
 
-      {tab === 'invitations' && (
-        <Box>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-            <Button
-              startIcon={<AddIcon />}
-              variant="contained"
-              onClick={() => {
-                setInviteError(null)
-                setInviteOpen(true)
-              }}
-            >
-              Новое приглашение
-            </Button>
-          </Box>
+        {tab === 'invitations' && (
           <Box
             sx={{
               borderRadius: '18px',
@@ -456,77 +465,10 @@ export default function ProjectSettingsPage() {
               ))}
             </List>
           </Box>
-        </Box>
-      )}
+        )}
 
-      {tab === 'requests' && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box
-            sx={{
-              borderRadius: '18px',
-              bgcolor: 'var(--md-surface-container-low)',
-              border: '1px solid var(--md-outline-variant)',
-              overflow: 'hidden',
-            }}
-          >
-            <List dense disablePadding>
-              {pendingRequests.map((req) => (
-                <ListItem
-                  key={req.id}
-                  divider
-                  sx={{ py: 1.25, px: 2 }}
-                  secondaryAction={
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Button
-                        size="small"
-                        variant="contained"
-                        startIcon={<CheckIcon />}
-                        onClick={() => {
-                          setApproveTarget({ id: req.id, username: req.requester_username })
-                          setApproveRole('viewer')
-                        }}
-                        sx={{
-                          bgcolor: 'var(--md-ok-container)',
-                          color: 'var(--md-on-ok-container)',
-                          '&:hover': { bgcolor: 'var(--md-ok-container)', filter: 'brightness(0.95)' },
-                        }}
-                      >
-                        Одобрить
-                      </Button>
-                      <Button
-                        size="small"
-                        color="error"
-                        startIcon={<CloseIcon />}
-                        onClick={() => declineRequest.mutate(req.id)}
-                      >
-                        Отклонить
-                      </Button>
-                    </Box>
-                  }
-                >
-                  <ListItemText
-                    primary={`@${req.requester_username}`}
-                    secondary={
-                      <>
-                        {formatDateTime(req.created_at)}
-                        {req.node_name ? ` · доступ к ${req.node_name}` : ' · доступ ко всему проекту'}
-                        {req.message ? ` · ${req.message}` : ''}
-                      </>
-                    }
-                  />
-                </ListItem>
-              ))}
-              {pendingRequests.length === 0 && (
-                <ListItem sx={{ py: 3, px: 2 }}>
-                  <ListItemText
-                    primary="Заявок на доступ нет"
-                    primaryTypographyProps={{ color: 'text.secondary', fontSize: '0.85rem' }}
-                  />
-                </ListItem>
-              )}
-            </List>
-          </Box>
-          {otherRequests.length > 0 && (
+        {tab === 'requests' && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box
               sx={{
                 borderRadius: '18px',
@@ -536,150 +478,217 @@ export default function ProjectSettingsPage() {
               }}
             >
               <List dense disablePadding>
-                {otherRequests.map((req) => (
-                  <ListItem key={req.id} divider sx={{ py: 1.15, px: 2, opacity: 0.65 }}>
+                {pendingRequests.map((req) => (
+                  <ListItem
+                    key={req.id}
+                    divider
+                    sx={{ py: 1.25, px: 2 }}
+                    secondaryAction={
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          startIcon={<CheckIcon />}
+                          onClick={() => {
+                            setApproveTarget({ id: req.id, username: req.requester_username })
+                            setApproveRole('viewer')
+                          }}
+                          sx={{
+                            bgcolor: 'var(--md-ok-container)',
+                            color: 'var(--md-on-ok-container)',
+                            '&:hover': { bgcolor: 'var(--md-ok-container)', filter: 'brightness(0.95)' },
+                          }}
+                        >
+                          Одобрить
+                        </Button>
+                        <Button
+                          size="small"
+                          color="error"
+                          startIcon={<CloseIcon />}
+                          onClick={() => declineRequest.mutate(req.id)}
+                        >
+                          Отклонить
+                        </Button>
+                      </Box>
+                    }
+                  >
                     <ListItemText
                       primary={`@${req.requester_username}`}
-                      secondary={`${REQUEST_STATUS_LABELS[req.status]}${req.granted_role ? ` · роль ${ROLE_LABELS[req.granted_role]}` : ''} · ${formatDateTime(req.reviewed_at)}`}
+                      secondary={
+                        <>
+                          {formatDateTime(req.created_at)}
+                          {req.node_name ? ` · доступ к ${req.node_name}` : ' · доступ ко всему проекту'}
+                          {req.message ? ` · ${req.message}` : ''}
+                        </>
+                      }
                     />
                   </ListItem>
                 ))}
+                {pendingRequests.length === 0 && (
+                  <ListItem sx={{ py: 3, px: 2 }}>
+                    <ListItemText
+                      primary="Заявок на доступ нет"
+                      primaryTypographyProps={{ color: 'text.secondary', fontSize: '0.85rem' }}
+                    />
+                  </ListItem>
+                )}
               </List>
             </Box>
-          )}
-        </Box>
-      )}
+            {otherRequests.length > 0 && (
+              <Box
+                sx={{
+                  borderRadius: '18px',
+                  bgcolor: 'var(--md-surface-container-low)',
+                  border: '1px solid var(--md-outline-variant)',
+                  overflow: 'hidden',
+                }}
+              >
+                <List dense disablePadding>
+                  {otherRequests.map((req) => (
+                    <ListItem key={req.id} divider sx={{ py: 1.15, px: 2, opacity: 0.65 }}>
+                      <ListItemText
+                        primary={`@${req.requester_username}`}
+                        secondary={`${REQUEST_STATUS_LABELS[req.status]}${req.granted_role ? ` · роль ${ROLE_LABELS[req.granted_role]}` : ''} · ${formatDateTime(req.reviewed_at)}`}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </Box>
+            )}
+          </Box>
+        )}
 
-      {tab === 'transfers' && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Alert severity="info">
-            Передача владения проектом другому пользователю требует подтверждения получателя. Квота нового владельца
-            проверяется при принятии.
-          </Alert>
+        {tab === 'transfers' && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Alert severity="info">
+              Передача владения проектом другому пользователю требует подтверждения получателя. Квота нового владельца
+              проверяется при принятии.
+            </Alert>
+            <Box
+              sx={{
+                p: 2.5,
+                borderRadius: '18px',
+                bgcolor: 'var(--md-surface-container-low)',
+                border: '1px solid var(--md-outline-variant)',
+              }}
+            >
+              <Typography sx={{ fontSize: '0.9rem', fontWeight: 600, mb: 1.5 }}>Передать владение</Typography>
+              {createTransfer.isError && (
+                <Alert severity="error" sx={{ mb: 1.5 }}>
+                  {errorMessage(createTransfer.error)}
+                </Alert>
+              )}
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, flexWrap: 'wrap' }}>
+                <Box sx={{ width: { xs: '100%', sm: 340 } }}>
+                  <UserPicker
+                    size="small"
+                    label="Получатель (логин или имя)"
+                    value={transferUser}
+                    onChange={(u) => {
+                      setTransferUser(u)
+                      if (transferError) setTransferError(null)
+                    }}
+                    excludeIds={me ? [me.id] : []}
+                    error={transferError}
+                  />
+                </Box>
+                <Button
+                  variant="contained"
+                  disabled={createTransfer.isPending}
+                  onClick={submitTransfer}
+                  sx={{ mt: 0.25 }}
+                >
+                  Отправить запрос
+                </Button>
+              </Box>
+            </Box>
+            <Box
+              sx={{
+                borderRadius: '18px',
+                bgcolor: 'var(--md-surface-container-low)',
+                border: '1px solid var(--md-outline-variant)',
+                overflow: 'hidden',
+              }}
+            >
+              <List dense disablePadding>
+                {(transfersQuery.data ?? []).map((t) => (
+                  <ListItem
+                    key={t.id}
+                    divider
+                    sx={{ py: 1.25, px: 2 }}
+                    secondaryAction={
+                      t.status === 'pending' && isOwner ? (
+                        <Button size="small" color="warning" onClick={() => setRevokeTransferTarget(t.id)}>
+                          Отозвать
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    <ListItemText
+                      primary={`@${t.from_username ?? t.from_user_id} → @${t.to_user_id}`}
+                      secondary={`${TRANSFER_STATUS_LABELS[t.status]} · создан ${formatDateTime(t.created_at)} · действует до ${formatDateTime(t.expires_at)}`}
+                    />
+                  </ListItem>
+                ))}
+                {(transfersQuery.data ?? []).length === 0 && (
+                  <ListItem sx={{ py: 3, px: 2 }}>
+                    <ListItemText
+                      primary="Запросов на передачу нет"
+                      primaryTypographyProps={{ color: 'text.secondary', fontSize: '0.85rem' }}
+                    />
+                  </ListItem>
+                )}
+              </List>
+            </Box>
+          </Box>
+        )}
+
+        {tab === 'general' && (
           <Box
             sx={{
-              p: 2.5,
+              p: 3,
               borderRadius: '18px',
               bgcolor: 'var(--md-surface-container-low)',
               border: '1px solid var(--md-outline-variant)',
             }}
           >
-            <Typography sx={{ fontSize: '0.9rem', fontWeight: 600, mb: 1.5 }}>Создать запрос</Typography>
-            {createTransfer.isError && (
-              <Alert severity="error" sx={{ mb: 1.5 }}>
-                {errorMessage(createTransfer.error)}
-              </Alert>
-            )}
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, flexWrap: 'wrap' }}>
-              <TextField
-                size="small"
-                label="ID пользователя-получателя"
-                value={transferUserId}
-                onChange={(e) => {
-                  setTransferUserId(e.target.value.replace(/\D/g, ''))
-                  if (transferError) setTransferError(null)
-                }}
-                error={Boolean(transferError)}
-                helperText={transferError ?? undefined}
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                sx={{ width: 260 }}
-              />
+            <GeneralSettings projectId={projectId} />
+            <Divider sx={{ my: 3 }} />
+            <Box
+              sx={{
+                p: 2.25,
+                borderRadius: '14px',
+                bgcolor: 'var(--md-error-container)',
+                color: 'var(--md-on-error-container)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 2,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography sx={{ fontSize: '0.94rem', fontWeight: 600 }}>Опасная зона</Typography>
+                <Typography sx={{ fontSize: '0.8125rem', opacity: 0.9, mt: 0.35 }}>
+                  Удаление проекта необратимо: будут удалены все файлы, версии и комментарии.
+                </Typography>
+              </Box>
               <Button
                 variant="contained"
-                disabled={createTransfer.isPending}
-                onClick={submitTransfer}
-                sx={{ mt: 0.25 }}
+                startIcon={<DeleteOutlineIcon />}
+                onClick={() => setDeleteOpen(true)}
+                sx={{
+                  bgcolor: 'var(--md-error)',
+                  color: (theme) => (theme.palette.mode === 'dark' ? '#410E0B' : '#FFFFFF'),
+                  '&:hover': { bgcolor: 'var(--md-error)', filter: 'brightness(0.92)' },
+                }}
               >
-                Отправить запрос
+                Удалить проект
               </Button>
             </Box>
           </Box>
-          <Box
-            sx={{
-              borderRadius: '18px',
-              bgcolor: 'var(--md-surface-container-low)',
-              border: '1px solid var(--md-outline-variant)',
-              overflow: 'hidden',
-            }}
-          >
-            <List dense disablePadding>
-              {(transfersQuery.data ?? []).map((t) => (
-                <ListItem
-                  key={t.id}
-                  divider
-                  sx={{ py: 1.25, px: 2 }}
-                  secondaryAction={
-                    t.status === 'pending' && isOwner ? (
-                      <Button size="small" color="warning" onClick={() => setRevokeTransferTarget(t.id)}>
-                        Отозвать
-                      </Button>
-                    ) : undefined
-                  }
-                >
-                  <ListItemText
-                    primary={`@${t.from_username ?? t.from_user_id} → @${t.to_user_id}`}
-                    secondary={`${TRANSFER_STATUS_LABELS[t.status]} · создан ${formatDateTime(t.created_at)} · действует до ${formatDateTime(t.expires_at)}`}
-                  />
-                </ListItem>
-              ))}
-              {(transfersQuery.data ?? []).length === 0 && (
-                <ListItem sx={{ py: 3, px: 2 }}>
-                  <ListItemText
-                    primary="Запросов на передачу нет"
-                    primaryTypographyProps={{ color: 'text.secondary', fontSize: '0.85rem' }}
-                  />
-                </ListItem>
-              )}
-            </List>
-          </Box>
-        </Box>
-      )}
-
-      {tab === 'general' && (
-        <Box
-          sx={{
-            p: 3,
-            borderRadius: '18px',
-            bgcolor: 'var(--md-surface-container-low)',
-            border: '1px solid var(--md-outline-variant)',
-          }}
-        >
-          <GeneralSettings projectId={projectId} />
-          <Divider sx={{ my: 3 }} />
-          <Box
-            sx={{
-              p: 2.25,
-              borderRadius: '14px',
-              bgcolor: 'var(--md-error-container)',
-              color: 'var(--md-on-error-container)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              flexWrap: 'wrap',
-            }}
-          >
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography sx={{ fontSize: '0.94rem', fontWeight: 600 }}>Опасная зона</Typography>
-              <Typography sx={{ fontSize: '0.8125rem', opacity: 0.9, mt: 0.35 }}>
-                Удаление проекта необратимо: будут удалены все файлы, версии и комментарии.
-              </Typography>
-            </Box>
-            <Button
-              variant="contained"
-              startIcon={<DeleteOutlineIcon />}
-              onClick={() => setDeleteOpen(true)}
-              sx={{
-                bgcolor: 'var(--md-error)',
-                color: theme => (theme.palette.mode === 'dark' ? '#410E0B' : '#FFFFFF'),
-                '&:hover': { bgcolor: 'var(--md-error)', filter: 'brightness(0.92)' },
-              }}
-            >
-              Удалить проект
-            </Button>
-          </Box>
-        </Box>
-      )}
+        )}
+      </Box>
 
       <Dialog
         open={inviteOpen}
@@ -693,16 +702,15 @@ export default function ProjectSettingsPage() {
         <DialogTitle>Пригласить участника</DialogTitle>
         <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {createInvitation.isError && <Alert severity="error">{errorMessage(createInvitation.error)}</Alert>}
-          <TextField
-            label="ID пользователя"
-            value={inviteUserId}
-            onChange={(e) => {
-              setInviteUserId(e.target.value.replace(/\D/g, ''))
+          <UserPicker
+            label="Логин или имя пользователя"
+            value={inviteUser}
+            onChange={(u) => {
+              setInviteUser(u)
               if (inviteError) setInviteError(null)
             }}
-            error={Boolean(inviteError)}
-            helperText={inviteError ?? 'Пользователь должен существовать в системе'}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+            excludeIds={existingMemberIds}
+            error={inviteError}
             autoFocus
           />
           <TextField select label="Роль" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as RoleType)}>

@@ -1576,7 +1576,7 @@ export default function ProjectPage() {
             <TextField
               size="small"
               fullWidth
-              placeholder="Новый тег"
+              label="Название тега"
               value={tagInput}
               onChange={(e) => {
                 setTagInput(e.target.value)
