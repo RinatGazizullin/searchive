@@ -25,6 +25,7 @@ type UsersService interface {
 	ListSessions(ctx context.Context, actor shared.Actor) ([]identity.Session, error)
 	RevokeSession(ctx context.Context, actor shared.Actor, sessionID int64) error
 	MarkNotificationsRead(ctx context.Context, actor shared.Actor, readAt *time.Time) (time.Time, error)
+	SearchUsers(ctx context.Context, actor shared.Actor, query string, limit int32) ([]identity.User, error)
 	AdminListUsers(ctx context.Context, actor shared.Actor, filter identity.ListUsersFilter) ([]identity.User, error)
 	AdminUpdateUserRole(ctx context.Context, actor shared.Actor, targetUserID int64, role shared.SystemRole) (identity.User, error)
 	AdminSetUserDisabled(ctx context.Context, actor shared.Actor, targetUserID int64, disabled bool) (identity.User, error)
@@ -57,6 +58,7 @@ func (h *UsersHandler) RegisterRoutes(
 		pr.Get("/api/me/sessions", h.ListMySessions)
 		pr.Delete("/api/me/sessions/{sessionId}", h.RevokeMySession)
 		pr.Post("/api/me/notifications/read", h.MarkNotificationsRead)
+		pr.Get("/api/users/search", h.SearchUsers)
 	})
 
 	r.Group(func(ar chi.Router) {
@@ -111,6 +113,13 @@ type updateUserRoleRequestDTO struct {
 
 type setUserDisabledRequestDTO struct {
 	IsDisabled *bool `json:"is_disabled"`
+}
+
+type userDirectoryDTO struct {
+	ID         int64   `json:"id"`
+	Username   string  `json:"username"`
+	FirstName  *string `json:"first_name"`
+	SecondName *string `json:"second_name"`
 }
 
 func (h *UsersHandler) GetMe(w http.ResponseWriter, r *http.Request) {
@@ -250,6 +259,27 @@ func (h *UsersHandler) MarkNotificationsRead(w http.ResponseWriter, r *http.Requ
 	WriteJSON(w, http.StatusOK, markNotificationsReadResponseDTO{
 		NotificationsReadAt: updated.UTC().Format(time.RFC3339),
 	})
+}
+
+func (h *UsersHandler) SearchUsers(w http.ResponseWriter, r *http.Request) {
+	actor := shared.ActorFromContext(r.Context())
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	page := ParsePage(r, 15, 25)
+	users, err := h.svc.SearchUsers(r.Context(), actor, q, page.Limit)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	out := make([]userDirectoryDTO, 0, len(users))
+	for _, u := range users {
+		out = append(out, userDirectoryDTO{
+			ID:         u.ID,
+			Username:   u.Username,
+			FirstName:  u.FirstName,
+			SecondName: u.SecondName,
+		})
+	}
+	WriteJSON(w, http.StatusOK, out)
 }
 
 func (h *UsersHandler) AdminListUsers(w http.ResponseWriter, r *http.Request) {
