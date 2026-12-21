@@ -160,7 +160,7 @@ export default function AdminJobsPage() {
                   </TableCell>
                   <TableCell sx={{ maxWidth: 260 }}>
                     <Typography sx={{ fontSize: '0.75rem', color: 'var(--md-error)' }} noWrap display="block">
-                      {job.error_message ?? '—'}
+                      {job.error_message ?? '−'}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">

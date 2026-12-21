@@ -66,7 +66,7 @@ export function UserAvatar({
 }
 
 export function UserCell({ user }: { user?: Pick<User, 'id' | 'username' | 'first_name' | 'second_name'> | null }) {
-  if (!user) return <Box sx={{ color: 'text.secondary' }}>—</Box>
+  if (!user) return <Box sx={{ color: 'text.secondary' }}>−</Box>
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
       <UserAvatar user={user} size={30} />

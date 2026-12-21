@@ -209,7 +209,7 @@ export default function ModerationPage() {
                         {report.file_name ?? `Файл #${report.file_id}`}
                       </Typography>
                     ) : (
-                      <Typography color="text.secondary">—</Typography>
+                      <Typography color="text.secondary">−</Typography>
                     )}
                     {report.project_id && (
                       <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)' }} display="block">
@@ -217,7 +217,9 @@ export default function ModerationPage() {
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.83rem' }}>@{report.reporter_username ?? '—'}</TableCell>
+                  <TableCell sx={{ fontSize: '0.83rem' }}>
+                    {report.reporter_username ? `@${report.reporter_username}` : '−'}
+                  </TableCell>
                   <TableCell sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)' }}>
                     {formatDateTime(report.created_at)}
                   </TableCell>
