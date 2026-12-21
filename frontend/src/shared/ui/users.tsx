@@ -1,36 +1,47 @@
-import { Avatar, AvatarGroup, Box, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
+import { Avatar, AvatarGroup, Box, Divider, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { avatarColor, fullName, initials } from '@/shared/lib/format'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore } from '@/app/store/ui'
 import type { ThemeType, User } from '@/shared/api/types'
-import DarkModeIcon from '@mui/icons-material/DarkMode'
-import LightModeIcon from '@mui/icons-material/LightMode'
-import BrightnessAutoIcon from '@mui/icons-material/BrightnessAuto'
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
+import BrightnessAutoOutlinedIcon from '@mui/icons-material/BrightnessAutoOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
-import PersonIcon from '@mui/icons-material/Person'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 
 export function UserAvatar({
   user,
   size = 32,
   useThemeColor = false,
+  interactive = false,
 }: {
   user?: Pick<User, 'username' | 'first_name' | 'second_name'> | null
   size?: number
   useThemeColor?: boolean
+  interactive?: boolean
 }) {
   const name = fullName(user)
+  const radius = Math.round(size / 2)
   return (
     <Tooltip title={name}>
       <Avatar
         sx={{
           width: size,
           height: size,
-          fontSize: size * 0.4,
+          borderRadius: `${radius}px`,
+          fontSize: size * 0.39,
           fontWeight: 600,
           bgcolor: useThemeColor ? 'primary.main' : avatarColor(user?.username ?? name),
           color: useThemeColor ? 'primary.contrastText' : '#FFFFFF',
+          transition:
+            'border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1)',
+          ...(interactive
+            ? {
+                '&:hover': { borderRadius: `${Math.round(size * 0.32)}px`, transform: 'scale(1.05)' },
+              }
+            : {}),
         }}
       >
         {initials(user)}
@@ -65,31 +76,55 @@ export function ProfileMenu() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   const themeOptions: Array<{ value: ThemeType; label: string; icon: ReactNode }> = [
-    { value: 'light', label: 'Светлая', icon: <LightModeIcon fontSize="small" /> },
-    { value: 'dark', label: 'Тёмная', icon: <DarkModeIcon fontSize="small" /> },
-    { value: 'system', label: 'Системная', icon: <BrightnessAutoIcon fontSize="small" /> },
+    { value: 'light', label: 'Светлая', icon: <LightModeOutlinedIcon fontSize="small" /> },
+    { value: 'dark', label: 'Тёмная', icon: <DarkModeOutlinedIcon fontSize="small" /> },
+    { value: 'system', label: 'Системная', icon: <BrightnessAutoOutlinedIcon fontSize="small" /> },
   ]
 
   return (
     <>
-      <IconButton onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.5 }}>
-        <UserAvatar user={user} size={34} useThemeColor />
+      <IconButton onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.4 }} aria-label="Аккаунт">
+        <UserAvatar user={user} size={34} useThemeColor interactive />
       </IconButton>
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+        slotProps={{ paper: { sx: { minWidth: 236 } } }}
+      >
+        <Box sx={{ px: 1.5, py: 1 }}>
+          <Typography variant="body2" fontWeight={600} noWrap>
+            {fullName(user)}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap display="block">
+            @{user?.username}
+          </Typography>
+        </Box>
+        <Divider sx={{ my: 0.5 }} />
         <MenuItem
           onClick={() => {
             setAnchor(null)
             navigate('/profile')
           }}
         >
-          <PersonIcon fontSize="small" sx={{ mr: 1.25 }} />
-          Профиль и настройки
+          <SettingsOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} />
+          Настройки
         </MenuItem>
-        <Box sx={{ px: 2, pt: 1 }}>
-          <Box sx={{ fontSize: '0.7rem', textTransform: 'uppercase', color: 'text.secondary', mb: 0.5 }}>
-            Тема оформления
-          </Box>
-        </Box>
+        <Divider sx={{ my: 0.5 }} />
+        <Typography
+          sx={{
+            px: 1.5,
+            pt: 0.5,
+            pb: 0.25,
+            fontSize: '0.68rem',
+            fontWeight: 600,
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+            color: 'var(--md-on-surface-muted)',
+          }}
+        >
+          Тема
+        </Typography>
         {themeOptions.map((opt) => (
           <MenuItem
             key={opt.value}
@@ -103,12 +138,13 @@ export function ProfileMenu() {
             {opt.label}
           </MenuItem>
         ))}
+        <Divider sx={{ my: 0.5 }} />
         <MenuItem
-          divider
           onClick={() => {
             setAnchor(null)
             void logout().then(() => navigate('/login'))
           }}
+          sx={{ color: 'var(--md-error)' }}
         >
           <LogoutIcon fontSize="small" sx={{ mr: 1.25 }} />
           Выйти
@@ -118,9 +154,15 @@ export function ProfileMenu() {
   )
 }
 
-export function AvatarStack({ users, max = 3 }: { users: Array<Pick<User, 'username' | 'first_name' | 'second_name'>>; max?: number }) {
+export function AvatarStack({
+  users,
+  max = 4,
+}: {
+  users: Array<Pick<User, 'username' | 'first_name' | 'second_name'>>
+  max?: number
+}) {
   return (
-    <AvatarGroup max={max} sx={{ '& .MuiAvatar-root': { width: 28, height: 28, fontSize: '0.7rem' } }}>
+    <AvatarGroup max={max} sx={{ '& .MuiAvatar-root': { width: 28, height: 28, fontSize: '0.7rem', borderColor: 'var(--md-surface)' } }}>
       {users.map((u, i) => (
         <UserAvatar key={i} user={u} size={28} />
       ))}
