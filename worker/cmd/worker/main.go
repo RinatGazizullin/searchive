@@ -18,6 +18,11 @@ func main() {
 		Level: slog.LevelInfo,
 	}))
 
+	if err := config.LoadDotEnv(".env"); err != nil {
+		logger.Error("failed to load .env", "error", err)
+		os.Exit(1)
+	}
+
 	cfg := config.LoadFromEnv()
 	if err := cfg.Validate(); err != nil {
 		logger.Error("invalid worker configuration", "error", err)
