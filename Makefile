@@ -3,10 +3,27 @@ DATABASE_SCHEMA ?= searchive
 GO ?= go
 DOCKER_COMPOSE ?= docker compose
 
-.PHONY: db-up db-down migrate-up migrate-down migrate-status sqlc proto test test-backend test-worker build-helios lint
+.PHONY: db-up db-down migrate-up migrate-down migrate-status sqlc proto test test-backend test-worker build-helios build-processor dev-infra dev-backend dev-worker dev-frontend lint
 
 db-up:
-	$(DOCKER_COMPOSE) up -d postgres
+	$(DOCKER_COMPOSE) up -d
+
+dev-infra: db-up
+	curl -fsS -X PUT http://127.0.0.1:9000/searchive >/dev/null || true
+	$(MAKE) migrate-up
+
+build-processor:
+	cmake -S worker/processor -B worker/build -DCMAKE_BUILD_TYPE=Release -DSEARCHIVE_BUILD_TESTS=OFF
+	cmake --build worker/build -j
+
+dev-backend:
+	cd backend && $(GO) run ./cmd/server serve
+
+dev-worker:
+	cd worker && $(GO) run ./cmd/worker
+
+dev-frontend:
+	cd frontend && npm run dev
 
 db-down:
 	$(DOCKER_COMPOSE) down
