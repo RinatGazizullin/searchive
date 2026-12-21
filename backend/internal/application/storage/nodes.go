@@ -86,7 +86,40 @@ func (s *Service) ListFolderChildren(ctx context.Context, actor shared.Actor, pr
 		}
 	}
 
-	return s.repo.ListFolderChildren(ctx, projectID, parentID)
+	nodes, err := s.repo.ListFolderChildren(ctx, projectID, parentID)
+	if err != nil {
+		return nil, err
+	}
+
+	now := s.now()
+	for i := range nodes {
+		if nodes[i].NodeType != domain.NodeTypeFile {
+			continue
+		}
+		if lock, lockErr := s.repo.GetActiveFileLock(ctx, nodes[i].ID); lockErr == nil {
+			if lock.IsActiveAt(now) {
+				lockCopy := lock
+				nodes[i].ActiveLock = &lockCopy
+			}
+		} else if !errors.Is(lockErr, shared.ErrNotFound) {
+			return nil, lockErr
+		}
+
+		if snap, snapErr := s.repo.GetLatestSnapshotByFileID(ctx, nodes[i].ID); snapErr == nil {
+			sz := snap.Size
+			nodes[i].Size = &sz
+			if status, statusErr := s.repo.GetLatestProcessingJobStatus(ctx, snap.ID); statusErr == nil {
+				st := status
+				nodes[i].ProcessingStatus = &st
+			} else if !errors.Is(statusErr, shared.ErrNotFound) {
+				return nil, statusErr
+			}
+		} else if !errors.Is(snapErr, shared.ErrNotFound) {
+			return nil, snapErr
+		}
+	}
+
+	return nodes, nil
 }
 
 func (s *Service) GetNodeDetails(ctx context.Context, actor shared.Actor, nodeID int64) (domain.NodeDetails, error) {
@@ -245,7 +278,16 @@ func (s *Service) MoveNode(ctx context.Context, actor shared.Actor, nodeID int64
 		}
 	}
 
-	return s.repo.MoveNode(ctx, nodeID, newParentID)
+	var moved domain.FileNode
+	err = s.withinTx(ctx, func(txCtx context.Context) error {
+		var moveErr error
+		moved, moveErr = s.repo.MoveNode(txCtx, nodeID, newParentID)
+		return moveErr
+	})
+	if err != nil {
+		return domain.FileNode{}, err
+	}
+	return moved, nil
 }
 
 func (s *Service) UpdateNode(ctx context.Context, actor shared.Actor, input UpdateNodeInput) (domain.FileNode, error) {
@@ -297,7 +339,16 @@ func (s *Service) TrashNode(ctx context.Context, actor shared.Actor, nodeID int6
 		}
 	}
 
-	return s.repo.TrashNode(ctx, nodeID)
+	var trashed domain.FileNode
+	err = s.withinTx(ctx, func(txCtx context.Context) error {
+		var trashErr error
+		trashed, trashErr = s.repo.TrashNode(txCtx, nodeID)
+		return trashErr
+	})
+	if err != nil {
+		return domain.FileNode{}, err
+	}
+	return trashed, nil
 }
 
 func (s *Service) ListTrash(ctx context.Context, actor shared.Actor, projectID int64, page shared.Page) ([]domain.FileNode, error) {
@@ -329,7 +380,16 @@ func (s *Service) RestoreNode(ctx context.Context, actor shared.Actor, nodeID in
 		return domain.FileNode{}, err
 	}
 
-	return s.repo.RestoreNode(ctx, nodeID)
+	var restored domain.FileNode
+	err = s.withinTx(ctx, func(txCtx context.Context) error {
+		var restoreErr error
+		restored, restoreErr = s.repo.RestoreNode(txCtx, nodeID)
+		return restoreErr
+	})
+	if err != nil {
+		return domain.FileNode{}, err
+	}
+	return restored, nil
 }
 
 func (s *Service) DeleteNodePermanently(ctx context.Context, actor shared.Actor, nodeID int64) error {
@@ -353,7 +413,9 @@ func (s *Service) DeleteNodePermanently(ctx context.Context, actor shared.Actor,
 		}
 	}
 
-	return s.repo.DeleteNode(ctx, nodeID)
+	return s.withinTx(ctx, func(txCtx context.Context) error {
+		return s.repo.DeleteNode(txCtx, nodeID)
+	})
 }
 
 func (s *Service) AddUserTag(ctx context.Context, actor shared.Actor, nodeID int64, tag string) (domain.UserTag, error) {

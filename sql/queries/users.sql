@@ -72,6 +72,9 @@ WHERE (sqlc.narg('system_role')::system_role_type IS NULL OR system_role = sqlc.
   AND (
       sqlc.narg('search')::TEXT IS NULL
       OR lower(username) LIKE '%' || lower(sqlc.narg('search')::TEXT) || '%'
+      OR lower(COALESCE(first_name, '')) LIKE '%' || lower(sqlc.narg('search')::TEXT) || '%'
+      OR lower(COALESCE(second_name, '')) LIKE '%' || lower(sqlc.narg('search')::TEXT) || '%'
+      OR lower(trim(COALESCE(first_name, '') || ' ' || COALESCE(second_name, ''))) LIKE '%' || lower(sqlc.narg('search')::TEXT) || '%'
   )
 ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg('limit_count')

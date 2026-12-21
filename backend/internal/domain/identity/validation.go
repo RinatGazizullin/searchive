@@ -9,7 +9,7 @@ import (
 
 const (
 	MinUsernameLen = 1
-	MaxUsernameLen = 64
+	MaxUsernameLen = 20
 	MinPasswordLen = 8
 	MaxPasswordLen = 72
 	MaxNameLen     = 128
@@ -21,7 +21,7 @@ func ValidateUsername(raw string) (string, error) {
 	if length < MinUsernameLen || length > MaxUsernameLen {
 		return "", &shared.ValidationError{
 			Field:   "username",
-			Message: "must be between 1 and 64 characters",
+			Message: "must be between 1 and 20 characters",
 		}
 	}
 	return trimmed, nil

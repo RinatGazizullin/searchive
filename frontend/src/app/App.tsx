@@ -1,12 +1,14 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
-import { Box, CircularProgress } from '@mui/material'
+import { Box } from '@mui/material'
 import { useAuthStore } from '@/app/store/auth'
 import { onUnauthorized } from '@/shared/api/client'
 import AppShell from '@/widgets/layout/AppShell'
+import AuthLayout from '@/widgets/auth/AuthLayout'
+import LoginPage from '@/pages/auth/LoginPage'
+import RegisterPage from '@/pages/auth/RegisterPage'
+import { M3MorphLoader } from '@/shared/ui/expressive'
 
-const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
-const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'))
 const ProjectsPage = lazy(() => import('@/pages/projects/ProjectsPage'))
 const ProjectPage = lazy(() => import('@/pages/projects/ProjectPage'))
 const ProjectSettingsPage = lazy(() => import('@/pages/projects/ProjectSettingsPage'))
@@ -24,7 +26,7 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 function FullscreenLoader() {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-      <CircularProgress />
+      <M3MorphLoader size={28} contained />
     </Box>
   )
 }
@@ -48,31 +50,33 @@ export default function App() {
   return (
     <Suspense fallback={<FullscreenLoader />}>
       <Routes>
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
-        <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage />} />
+        <Route element={isAuthenticated ? <Navigate to="/" replace /> : <AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
         <Route
-        element={
-          isAuthenticated ? (
-            <AppShell />
-          ) : (
-            <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
-          )
-        }
-      >
-        <Route index element={<ProjectsPage />} />
-        <Route path="projects/:projectId" element={<ProjectPage />} />
-        <Route path="projects/:projectId/settings" element={<ProjectSettingsPage />} />
-        <Route path="files/:fileId" element={<FilePage />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="inbox" element={<InboxPage />} />
-        <Route path="moderation" element={<ModerationPage />} />
-        <Route path="admin/users" element={<AdminUsersPage />} />
-        <Route path="admin/jobs" element={<AdminJobsPage />} />
-        <Route path="admin/activity" element={<AdminActivityPage />} />
-        <Route path="admin/audit" element={<AdminAuditPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
+          element={
+            isAuthenticated ? (
+              <AppShell />
+            ) : (
+              <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+            )
+          }
+        >
+          <Route index element={<ProjectsPage />} />
+          <Route path="projects/:projectId" element={<ProjectPage />} />
+          <Route path="projects/:projectId/settings" element={<ProjectSettingsPage />} />
+          <Route path="files/:fileId" element={<FilePage />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="inbox" element={<InboxPage />} />
+          <Route path="moderation" element={<ModerationPage />} />
+          <Route path="admin/users" element={<AdminUsersPage />} />
+          <Route path="admin/jobs" element={<AdminJobsPage />} />
+          <Route path="admin/activity" element={<AdminActivityPage />} />
+          <Route path="admin/audit" element={<AdminAuditPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Routes>
     </Suspense>
   )

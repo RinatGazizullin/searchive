@@ -31,6 +31,30 @@ func (s *stubQuotaService) GetMyQuota(_ context.Context, _ shared.Actor) (applic
 	}, nil
 }
 
+func (s *stubQuotaService) ListMyQuotas(_ context.Context, actor shared.Actor) ([]identity.Quota, error) {
+	exp := time.Now().UTC().Add(24 * time.Hour)
+	return []identity.Quota{
+		{ID: 1, UserID: actor.UserID, Capacity: 1500},
+		{ID: 2, UserID: actor.UserID, Capacity: 500, ExpiresAt: &exp},
+	}, nil
+}
+
+func (s *stubQuotaService) GambleSlot(_ context.Context, _ shared.Actor) (appidentity.GambleSlotResult, error) {
+	return appidentity.GambleSlotResult{
+		Reels:            [3]int{4, 4, 4},
+		Outcome:          "win",
+		Won:              true,
+		Multiplier:       2.0,
+		PreviousCapacity: 2000,
+		NewCapacity:      4000,
+		Summary:          application.QuotaSummary{TotalCapacity: 4000, UsedBytes: 500, AvailableBytes: 3500},
+	}, nil
+}
+
+func (s *stubQuotaService) GambleRoulette(_ context.Context, _ shared.Actor, _ []int) (appidentity.GambleRouletteResult, error) {
+	return appidentity.GambleRouletteResult{Ball: 0, Hit: false, Banned: false}, nil
+}
+
 func (s *stubQuotaService) AdminListUserQuotas(_ context.Context, _ shared.Actor, userID int64) (appidentity.AdminUserQuotasResult, error) {
 	return appidentity.AdminUserQuotasResult{
 		Summary: application.QuotaSummary{TotalCapacity: 2000, UsedBytes: 500, AvailableBytes: 1500},
@@ -76,6 +100,10 @@ func TestQuotaHandlerRoutes(t *testing.T) {
 	r.ServeHTTP(recMy, reqMy)
 	if recMy.Code != http.StatusOK {
 		t.Fatalf("expected 200 /api/me/quota, got %d", recMy.Code)
+	}
+	var myResp myQuotaResponseDTO
+	if err := json.Unmarshal(recMy.Body.Bytes(), &myResp); err != nil || len(myResp.Quotas) != 2 {
+		t.Fatalf("expected 2 quotas in /api/me/quota response, got %s", recMy.Body.String())
 	}
 
 	reqBase := httptest.NewRequest(http.MethodPut, "/_admin/api/users/1/quotas/base", bytes.NewBufferString(`{"capacity":200}`))

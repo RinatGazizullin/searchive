@@ -2,7 +2,11 @@ package postgres
 
 import (
 	"context"
+	"regexp"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -314,65 +318,299 @@ func (r *IndexingRepository) UpsertFileContent(ctx context.Context, params domai
 	}, nil
 }
 
+const searchAccessibleFilesSmartQuery = `
+WITH q AS (
+    SELECT
+        NULLIF(trim(COALESCE($2::TEXT, '')), '') AS raw_q,
+        CASE
+            WHEN NULLIF(trim(COALESCE($2::TEXT, '')), '') IS NULL THEN NULL::tsquery
+            ELSE plainto_tsquery('russian', trim($2::TEXT)) || plainto_tsquery('english', trim($2::TEXT))
+        END AS tsq
+),
+candidates AS (
+    SELECT
+        p.id                                     AS project_id,
+        fn.id                                    AS file_id,
+        fn.name                                  AS file_name,
+        fn.file_kind                             AS file_kind,
+        s.id                                     AS snapshot_id,
+        s.version                                AS version,
+        s.modified_at                            AS modified_at,
+        fc.snippet_text                          AS snippet_text,
+        COALESCE(fc.auto_tags, '{}'::TEXT[])     AS auto_tags,
+        COALESCE(ut_agg.tags, '{}'::TEXT[])      AS user_tags,
+        fc.taken_at                              AS taken_at,
+        COALESCE(fc.search_vector, ''::tsvector) AS search_vector,
+        concat_ws(
+            ' ',
+            fn.name,
+            COALESCE(array_to_string(ut_agg.tags, ' '), ''),
+            COALESCE(array_to_string(fc.auto_tags, ' '), ''),
+            COALESCE(fc.camera_model, ''),
+            COALESCE(fc.snippet_text, '')
+        )                                        AS haystack,
+        q.raw_q                                  AS raw_q,
+        q.tsq                                    AS tsq
+    FROM q
+    CROSS JOIN snapshot s
+    JOIN file_node fn ON fn.id = s.file_id
+    JOIN project p    ON p.id = fn.project_id
+    LEFT JOIN file_content fc ON fc.snapshot_id = s.id
+    LEFT JOIN LATERAL (
+        SELECT array_agg(ut.tag ORDER BY ut.tag) AS tags
+        FROM user_tag ut
+        WHERE ut.node_id = fn.id
+    ) ut_agg ON TRUE
+    WHERE fn.node_type = 'file'::node_type
+      AND fn.trashed_at IS NULL
+      AND NOT EXISTS (
+          SELECT 1
+          FROM snapshot s2
+          WHERE s2.file_id = s.file_id
+            AND s2.version > s.version
+      )
+      AND NOT EXISTS (
+          WITH RECURSIVE anc AS (
+              SELECT fn.parent AS id, 1 AS depth
+              UNION ALL
+              SELECT f2.parent, anc.depth + 1
+              FROM file_node f2
+              JOIN anc ON f2.id = anc.id
+              WHERE f2.parent IS NOT NULL
+                AND anc.depth < 100
+          )
+          SELECT 1
+          FROM anc
+          JOIN file_node f_anc ON f_anc.id = anc.id
+          WHERE f_anc.trashed_at IS NOT NULL
+      )
+      AND (
+          p.owner_id = $1::BIGINT
+          OR p.project_type = 'public'::project_type
+          OR EXISTS (
+              SELECT 1
+              FROM project_member pm
+              WHERE pm.project_id = p.id
+                AND pm.user_id = $1::BIGINT
+          )
+          OR EXISTS (
+              WITH RECURSIVE node_anc AS (
+                  SELECT fn.id AS id, fn.parent AS parent, 1 AS depth
+                  UNION ALL
+                  SELECT f2.id, f2.parent, node_anc.depth + 1
+                  FROM file_node f2
+                  JOIN node_anc ON f2.id = node_anc.parent
+                  WHERE node_anc.parent IS NOT NULL
+                    AND node_anc.depth < 100
+              )
+              SELECT 1
+              FROM node_anc na
+              JOIN roles_in_node rin ON rin.node_id = na.id
+              WHERE rin.user_id = $1::BIGINT
+          )
+      )
+      AND ($6::file_kind IS NULL OR fn.file_kind = $6::file_kind)
+      AND ($7::TIMESTAMPTZ IS NULL OR fc.taken_at >= $7::TIMESTAMPTZ)
+      AND ($8::TIMESTAMPTZ IS NULL OR fc.taken_at <= $8::TIMESTAMPTZ)
+      AND (
+          $9::TEXT[] IS NULL
+          OR cardinality($9::TEXT[]) = 0
+          OR (COALESCE(fc.auto_tags, '{}'::TEXT[]) || COALESCE(ut_agg.tags, '{}'::TEXT[])) @> $9::TEXT[]
+      )
+)
+SELECT
+    project_id,
+    file_id,
+    file_name,
+    file_kind,
+    snapshot_id,
+    version,
+    snippet_text,
+    (
+        CASE
+            WHEN raw_q IS NULL THEN 0::REAL
+            WHEN $3::BOOLEAN THEN (
+                CASE WHEN file_name ~* $4::TEXT THEN 2.0 ELSE 0.0 END
+                + CASE WHEN COALESCE(snippet_text, '') ~* $4::TEXT THEN 1.0 ELSE 0.5 END
+                + CASE WHEN tsq IS NOT NULL THEN ts_rank(search_vector, tsq) ELSE 0.0 END
+            )::REAL
+            ELSE (
+                CASE WHEN $4::TEXT IS NOT NULL AND haystack ~* $4::TEXT THEN 1.5 ELSE 0.0 END
+                + CASE WHEN cardinality($5::TEXT[]) > 0 AND file_name ILIKE $5[1] ESCAPE '\' THEN 0.5 ELSE 0.0 END
+                + CASE WHEN tsq IS NOT NULL THEN ts_rank(search_vector, tsq) ELSE 0.0 END
+                + 0.1
+            )::REAL
+        END
+    ) AS rank,
+    auto_tags,
+    user_tags,
+    taken_at
+FROM candidates
+WHERE
+    raw_q IS NULL
+    OR (
+        $3::BOOLEAN
+        AND $4::TEXT IS NOT NULL
+        AND haystack ~* $4::TEXT
+    )
+    OR (
+        NOT $3::BOOLEAN
+        AND (
+            (tsq IS NOT NULL AND search_vector @@ tsq)
+            OR (
+                cardinality($5::TEXT[]) > 0
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM unnest($5::TEXT[]) AS term
+                    WHERE haystack NOT ILIKE term ESCAPE '\'
+                )
+            )
+        )
+    )
+ORDER BY rank DESC, modified_at DESC
+LIMIT $10::INT
+`
+
+func isWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+}
+
+func buildExactMatchRegex(raw string) pgtype.Text {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return pgtype.Text{}
+	}
+	fields := strings.Fields(trimmed)
+	escapedParts := make([]string, 0, len(fields))
+	for _, f := range fields {
+		escapedParts = append(escapedParts, regexp.QuoteMeta(f))
+	}
+	body := strings.Join(escapedParts, "[[:space:]]+")
+
+	firstRune, _ := utf8.DecodeRuneInString(trimmed)
+	lastRune, _ := utf8.DecodeLastRuneInString(trimmed)
+
+	var b strings.Builder
+	if isWordRune(firstRune) {
+		b.WriteString(`(^|[^[:alnum:]_])`)
+	}
+	b.WriteString(body)
+	if isWordRune(lastRune) {
+		b.WriteString(`([^[:alnum:]_]|$)`)
+	}
+	return pgtype.Text{String: b.String(), Valid: true}
+}
+
+func buildILikePatterns(raw string) []string {
+	fields := strings.Fields(strings.TrimSpace(raw))
+	if len(fields) == 0 {
+		return []string{}
+	}
+	replacer := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	out := make([]string, 0, len(fields))
+	for _, f := range fields {
+		out = append(out, "%"+replacer.Replace(f)+"%")
+	}
+	return out
+}
+
 func (r *IndexingRepository) SearchAccessibleFiles(ctx context.Context, query domainindexing.SearchQuery) ([]domainindexing.SearchResult, error) {
-	q := QueriesFromContext(ctx, r.pool)
+	exec := ExecutorFromContext(ctx, r.pool)
 
 	var queryText pgtype.Text
 	if query.Query != "" {
 		queryText = pgtype.Text{String: query.Query, Valid: true}
 	}
-	var fileKind db.NullFileKind
+	var fileKind pgtype.Text
 	if query.FileKind != nil {
-		fileKind = db.NullFileKind{FileKind: db.FileKind(*query.FileKind), Valid: true}
+		fileKind = pgtype.Text{String: string(*query.FileKind), Valid: true}
 	}
 	var tags []string
 	if len(query.Tags) > 0 {
 		tags = query.Tags
 	}
 
-	rows, err := q.SearchAccessibleFiles(ctx, db.SearchAccessibleFilesParams{
-		UserID:     query.UserID,
-		Query:      queryText,
-		FileKind:   fileKind,
-		TakenFrom:  ptrToTimestamptz(query.TakenFrom),
-		TakenTo:    ptrToTimestamptz(query.TakenTo),
-		Tags:       tags,
-		LimitCount: query.Limit,
-	})
+	exactRegex := buildExactMatchRegex(query.Query)
+	ilikeTerms := buildILikePatterns(query.Query)
+
+	rows, err := exec.Query(
+		ctx,
+		searchAccessibleFilesSmartQuery,
+		query.UserID,
+		queryText,
+		query.Exact,
+		exactRegex,
+		ilikeTerms,
+		fileKind,
+		ptrToTimestamptz(query.TakenFrom),
+		ptrToTimestamptz(query.TakenTo),
+		tags,
+		query.Limit,
+	)
 	if err != nil {
 		return nil, MapError(err)
 	}
+	defer rows.Close()
 
-	results := make([]domainindexing.SearchResult, 0, len(rows))
-	snapshotIDs := make([]int64, 0, len(rows))
-	for _, row := range rows {
+	results := make([]domainindexing.SearchResult, 0)
+	snapshotIDs := make([]int64, 0)
+	for rows.Next() {
+		var (
+			projectID   int64
+			fileID      int64
+			fileName    string
+			fkRaw       pgtype.Text
+			snapshotID  int64
+			version     int32
+			snippetText pgtype.Text
+			rank        float32
+			autoTags    []string
+			userTags    []string
+			takenAt     pgtype.Timestamptz
+		)
+		if err := rows.Scan(
+			&projectID,
+			&fileID,
+			&fileName,
+			&fkRaw,
+			&snapshotID,
+			&version,
+			&snippetText,
+			&rank,
+			&autoTags,
+			&userTags,
+			&takenAt,
+		); err != nil {
+			return nil, MapError(err)
+		}
 		var fk *domainindexing.FileKind
-		if row.FileKind.Valid {
-			k := domainindexing.FileKind(row.FileKind.FileKind)
+		if fkRaw.Valid {
+			k := domainindexing.FileKind(fkRaw.String)
 			fk = &k
 		}
-		autoTags := row.AutoTags
 		if autoTags == nil {
 			autoTags = []string{}
 		}
-		userTags := row.UserTags
 		if userTags == nil {
 			userTags = []string{}
 		}
 		results = append(results, domainindexing.SearchResult{
-			ProjectID:   row.ProjectID,
-			FileID:      row.FileID,
-			FileName:    row.FileName,
+			ProjectID:   projectID,
+			FileID:      fileID,
+			FileName:    fileName,
 			FileKind:    fk,
-			SnapshotID:  row.SnapshotID,
-			Version:     row.Version,
-			SnippetText: textToPtr(row.SnippetText),
-			Rank:        row.Rank,
+			SnapshotID:  snapshotID,
+			Version:     version,
+			SnippetText: textToPtr(snippetText),
+			Rank:        rank,
 			AutoTags:    autoTags,
 			UserTags:    userTags,
-			TakenAt:     timestamptzToPtr(row.TakenAt),
+			TakenAt:     timestamptzToPtr(takenAt),
 		})
-		snapshotIDs = append(snapshotIDs, row.SnapshotID)
+		snapshotIDs = append(snapshotIDs, snapshotID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, MapError(err)
 	}
 
 	if len(snapshotIDs) > 0 {
