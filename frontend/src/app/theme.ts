@@ -760,9 +760,26 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             from: { transform: 'rotate(0deg)' },
             to: { transform: 'rotate(360deg)' },
           },
+          '@keyframes m3SlowSpinRev': {
+            from: { transform: 'rotate(360deg)' },
+            to: { transform: 'rotate(0deg)' },
+          },
           '@keyframes m3FloatSpin': {
             '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
             '50%': { transform: 'translateY(-4px) rotate(45deg)' },
+          },
+          '@keyframes m3AuthCurtain': {
+            '0%': { transform: 'translateX(0%)', borderRadius: '0px' },
+            '14%': { transform: 'translateX(0%)', borderRadius: '0px' },
+            '100%': { transform: 'translateX(-52%)', borderRadius: '0 44px 44px 0' },
+          },
+          '@keyframes m3AuthCardIn': {
+            '0%': { opacity: 0, transform: 'translateX(44px) scale(0.95)' },
+            '100%': { opacity: 1, transform: 'translateX(0) scale(1)' },
+          },
+          '@keyframes m3AuthHeroIn': {
+            '0%': { opacity: 0, transform: 'translateY(16px)' },
+            '100%': { opacity: 1, transform: 'translateY(0)' },
           },
           '@keyframes m3WaveSlide': {
             from: { transform: 'translateX(0)' },
