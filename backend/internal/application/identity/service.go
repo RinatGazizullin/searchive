@@ -453,6 +453,28 @@ func (s *Service) LockUserForQuota(ctx context.Context, userID int64) error {
 	return s.repo.LockUserForQuota(ctx, userID)
 }
 
+func (s *Service) SearchUsers(ctx context.Context, actor shared.Actor, query string, limit int32) ([]identity.User, error) {
+	if !actor.Authenticated {
+		return nil, shared.ErrUnauthorized
+	}
+	trimmed := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
+	if limit <= 0 {
+		limit = 15
+	}
+	if limit > 25 {
+		limit = 25
+	}
+	disabled := false
+	filter := identity.ListUsersFilter{
+		IsDisabled: &disabled,
+		Page:       shared.Page{Limit: limit, Offset: 0},
+	}
+	if trimmed != "" {
+		filter.Search = &trimmed
+	}
+	return s.repo.ListUsers(ctx, filter)
+}
+
 func (s *Service) AdminListUsers(ctx context.Context, actor shared.Actor, filter identity.ListUsersFilter) ([]identity.User, error) {
 	if err := requireAdmin(actor); err != nil {
 		return nil, err
