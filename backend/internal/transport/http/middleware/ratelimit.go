@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"math"
 	"net"
 	"net/http"
@@ -10,7 +11,6 @@ import (
 	"time"
 
 	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
 )
 
 const defaultRateLimitEntryTTL = 10 * time.Minute
@@ -126,7 +126,14 @@ func (l *TokenBucketLimiter) Middleware(next http.Handler) http.Handler {
 				seconds = 1
 			}
 			w.Header().Set("Retry-After", strconv.Itoa(seconds))
-			httptransport.WriteError(w, shared.ErrRateLimited)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error": map[string]any{
+					"code":    "RATE_LIMITED",
+					"message": shared.ErrRateLimited.Error(),
+				},
+			})
 			return
 		}
 		next.ServeHTTP(w, r)
