@@ -43,7 +43,21 @@ export default function AuthLayout({
           borderRight: `1px solid ${s.outlineVariant}`,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.4, position: 'relative', zIndex: 1 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.4,
+            position: 'relative',
+            zIndex: 1,
+            '& .m3-brand-cookie': {
+              color: theme.palette.mode === 'dark' ? s.onPrimaryContainer : theme.palette.primary.main,
+            },
+            '& .m3-brand-cookie::before': {
+              bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
+            },
+          }}
+        >
           <M3CookieBrand size={42} />
           <Typography
             sx={{
@@ -59,7 +73,16 @@ export default function AuthLayout({
         </Box>
 
         <Box sx={{ maxWidth: 460, position: 'relative', zIndex: 1, my: 'auto' }}>
-          <Box sx={{ mb: 3 }}>
+          <Box
+            sx={{
+              mb: 3,
+              display: 'inline-flex',
+              '& > div': {
+                bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
+                color: theme.palette.mode === 'dark' ? s.onPrimaryContainer : theme.palette.primary.main,
+              },
+            }}
+          >
             <M3MorphLoader size={28} contained />
           </Box>
           <Typography

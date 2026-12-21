@@ -14,8 +14,10 @@ export default function AppShell() {
   const inspectorOpen = useUiStore((st) => st.inspectorOpen)
   const isProjectFilesRoute = Boolean(useMatch('/projects/:projectId'))
   const isFileRoute = Boolean(useMatch('/files/:fileId'))
+  const isSearchRoute = Boolean(useMatch('/search'))
   const isSettingsRoute = Boolean(useMatch('/profile'))
   const fullBleed = isProjectFilesRoute || isFileRoute || isSettingsRoute
+  const supportsInspector = isProjectFilesRoute || isSearchRoute
 
   return (
     <Box
@@ -57,7 +59,7 @@ export default function AppShell() {
         >
           <Outlet />
         </Box>
-        {inspectorOpen && !isFileRoute && <NodeInspector />}
+        {inspectorOpen && supportsInspector && <NodeInspector />}
       </Box>
     </Box>
   )

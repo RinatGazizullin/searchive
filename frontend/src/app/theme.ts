@@ -702,6 +702,7 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'sapph
             '--md-primary': p.primary,
             '--md-primary-hover': p.primaryHover,
             '--md-on-primary': p.onPrimary,
+            '--md-secondary': p.secondary,
             '--md-primary-container': s.primaryContainer,
             '--md-on-primary-container': s.onPrimaryContainer,
             '--md-secondary-container': s.secondaryContainer,

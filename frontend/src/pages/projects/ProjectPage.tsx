@@ -837,17 +837,17 @@ export default function ProjectPage() {
         {items.length > 0 && !isTrash && view === 'list' && (
           <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
             <colgroup>
-              <col style={{ width: '52%' }} />
-              <col style={{ width: '18%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '18%' }} />
+              <col />
+              <col style={{ width: 138 }} />
+              <col style={{ width: 96 }} />
+              <col style={{ width: 158 }} />
             </colgroup>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ px: '22px', py: '10px' }}>Название</TableCell>
                 <TableCell sx={{ px: '14px', py: '10px' }}>Изменён</TableCell>
                 <TableCell sx={{ px: '14px', py: '10px' }}>Размер</TableCell>
-                <TableCell sx={{ px: '18px', py: '10px' }} align="right" />
+                <TableCell sx={{ px: '14px', py: '10px' }} align="right" />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -977,7 +977,7 @@ export default function ProjectPage() {
                         {node.node_type === 'folder' ? '—' : formatBytes(size)}
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ px: '18px' }} align="right">
+                    <TableCell sx={{ px: '14px' }} align="right">
                       <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.25 }}>
                         <Box className="tray-hover" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
                           <Tooltip title="Поделиться">

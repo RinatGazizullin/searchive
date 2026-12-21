@@ -152,19 +152,20 @@ export default function ProfilePage() {
       id: 'images',
       label: 'Изображения',
       bytes: imagesBytes,
-      color: 'color-mix(in srgb, var(--md-primary) 64%, var(--md-surface))',
+      color: 'var(--md-secondary)',
     },
     {
       id: 'versions',
       label: 'Версии и архивы',
       bytes: versionsBytes,
-      color: 'var(--md-secondary)',
+      color: 'color-mix(in srgb, var(--md-primary) 52%, var(--md-surface-container-high))',
     },
     {
       id: 'reserved',
       label: 'Резерв загрузок',
       bytes: reservedBytes,
-      color: 'color-mix(in srgb, var(--md-secondary) 52%, var(--md-surface))',
+      color: 'var(--md-tertiary-container)',
+      bordered: true,
     },
     {
       id: 'free',
@@ -172,6 +173,7 @@ export default function ProfilePage() {
       bytes: availableBytes,
       color: 'var(--md-surface-container-high)',
       isFree: true,
+      bordered: true,
     },
   ]
 
@@ -857,7 +859,7 @@ export default function ProfilePage() {
                   <Box
                     sx={{
                       display: 'grid',
-                      gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' },
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))',
                       gap: 1.25,
                     }}
                   >
@@ -882,7 +884,7 @@ export default function ProfilePage() {
                               height: 11,
                               borderRadius: '4px',
                               bgcolor: seg.color,
-                              border: seg.isFree ? '1px solid var(--md-outline)' : 'none',
+                              border: seg.bordered ? '1px solid var(--md-outline)' : 'none',
                               flexShrink: 0,
                             }}
                           />
