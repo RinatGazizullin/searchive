@@ -195,6 +195,9 @@ export interface FileNode {
   updated_at: string
   trashed_at?: string | null
   parent_id?: number | null
+  size?: number | null
+  active_lock?: FileLock | null
+  processing_status?: JobStatus | null
 }
 
 export interface FileNodeDetails extends FileNode {

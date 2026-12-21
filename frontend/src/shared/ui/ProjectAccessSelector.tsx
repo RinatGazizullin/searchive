@@ -1,8 +1,7 @@
-import { Box, ButtonBase, Checkbox, Typography } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
-import { getSurfaceTokens } from '@/app/theme'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import type { ProjectType } from '@/shared/api/types'
 
 export function ProjectAccessSelector({
@@ -12,9 +11,6 @@ export function ProjectAccessSelector({
   value: ProjectType
   onChange: (value: ProjectType) => void
 }) {
-  const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
-
   const options: Array<{
     value: ProjectType
     title: string
@@ -25,19 +21,19 @@ export function ProjectAccessSelector({
       value: 'private',
       title: 'Приватный',
       description: 'Только приглашённые участники',
-      icon: <LockOutlinedIcon fontSize="small" />,
+      icon: <LockOutlinedIcon sx={{ fontSize: 18 }} />,
     },
     {
       value: 'public',
       title: 'Публичный',
-      description: 'Доступен всем гостям на чтение',
-      icon: <PublicOutlinedIcon fontSize="small" />,
+      description: 'Доступен всем на чтение',
+      icon: <PublicOutlinedIcon sx={{ fontSize: 18 }} />,
     },
   ]
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, pl: 0.25 }}>
+      <Typography sx={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--md-on-surface-variant)', pl: 0.25 }}>
         Тип доступа
       </Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
@@ -46,50 +42,84 @@ export function ProjectAccessSelector({
           return (
             <ButtonBase
               key={opt.value}
+              type="button"
               onClick={() => onChange(opt.value)}
+              aria-pressed={checked}
               sx={{
-                p: 1.5,
-                borderRadius: '14px',
+                p: 1.75,
+                borderRadius: '16px',
                 textAlign: 'left',
                 display: 'flex',
                 alignItems: 'flex-start',
-                gap: 1,
-                bgcolor: checked ? s.secondaryContainer : s.surfaceDim,
-                color: checked ? s.onSecondaryContainer : 'text.primary',
+                gap: 1.25,
+                bgcolor: checked ? 'var(--md-secondary-container)' : 'var(--md-surface-dim)',
+                color: checked ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface)',
                 border: '1.5px solid',
-                borderColor: checked ? 'primary.main' : 'divider',
-                transition: 'background-color 0.14s ease, border-color 0.14s ease',
+                borderColor: checked ? 'var(--md-primary)' : 'var(--md-outline-variant)',
+                transition:
+                  'background-color 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms cubic-bezier(0.2, 0, 0, 1), border-radius 200ms cubic-bezier(0.2, 0, 0, 1), transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1)',
                 '&:hover': {
-                  bgcolor: checked ? s.secondaryContainer : s.surfaceContainer,
+                  bgcolor: checked ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
+                },
+                '&:active': {
+                  transform: 'scale(0.985)',
+                  borderRadius: '12px',
                 },
               }}
             >
-              <Checkbox
-                checked={checked}
-                size="small"
-                tabIndex={-1}
-                disableRipple
-                sx={{ p: 0.25, mt: -0.1 }}
-              />
+              <Box
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '11px',
+                  bgcolor: checked ? 'var(--md-primary)' : 'var(--md-surface-container)',
+                  color: checked ? 'var(--md-on-primary)' : 'var(--md-on-surface-variant)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                  transition: 'background-color 180ms ease, color 180ms ease',
+                }}
+              >
+                {opt.icon}
+              </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  {opt.icon}
-                  <Typography variant="body2" fontWeight={600}>
-                    {opt.title}
-                  </Typography>
-                </Box>
+                <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3 }}>
+                  {opt.title}
+                </Typography>
                 <Typography
-                  variant="caption"
                   sx={{
                     display: 'block',
                     mt: 0.35,
-                    color: checked ? s.onSecondaryContainer : 'text.secondary',
+                    fontSize: '0.75rem',
+                    color: checked ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
                     opacity: checked ? 0.85 : 1,
                     lineHeight: 1.35,
                   }}
                 >
                   {opt.description}
                 </Typography>
+              </Box>
+              <Box
+                sx={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: '10px',
+                  border: '1.5px solid',
+                  borderColor: checked ? 'var(--md-primary)' : 'var(--md-outline)',
+                  bgcolor: checked ? 'var(--md-primary)' : 'transparent',
+                  color: 'var(--md-on-primary)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                  mt: 0.15,
+                  transition: 'background-color 180ms ease, border-color 180ms ease',
+                }}
+              >
+                {checked && (
+                  <CheckRoundedIcon
+                    sx={{ fontSize: 14, animation: 'm3CheckPop 260ms cubic-bezier(0.34, 1.4, 0.64, 1)' }}
+                  />
+                )}
               </Box>
             </ButtonBase>
           )
