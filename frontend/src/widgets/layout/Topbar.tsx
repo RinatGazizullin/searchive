@@ -129,7 +129,7 @@ export default function Topbar() {
             lineHeight: 1,
           }}
         >
-          Серчи
+          Searchive
         </Typography>
       </Box>
 

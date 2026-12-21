@@ -1,26 +1,20 @@
 import { Box, ButtonBase, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { getSurfaceTokens } from '@/app/theme'
 import { useUiStore } from '@/app/store/ui'
-import { M3CookieBrand, M3MorphLoader, useTabGlide } from '@/shared/ui/expressive'
+import { M3CookieBrand, M3MorphLoader, bumpM3MorphPhase } from '@/shared/ui/expressive'
 
-export default function AuthLayout({
-  mode,
-  title,
-  subtitle,
-  children,
-}: {
-  mode: 'login' | 'register'
-  title: string
-  subtitle: ReactNode
-  children: ReactNode
-}) {
+export default function AuthLayout() {
   const theme = useTheme()
   const palette = useUiStore((st) => st.palette)
   const s = getSurfaceTokens(theme.palette.mode, palette)
-  const glideRef = useTabGlide(mode, 'pill')
+  const location = useLocation()
+  const mode: 'login' | 'register' = location.pathname === '/register' ? 'register' : 'login'
+
+  const title = mode === 'login' ? 'Добро пожаловать' : 'Создать аккаунт'
+  const subtitle =
+    mode === 'login' ? 'Войдите в свой аккаунт Searchive' : 'Заполните данные для работы в Searchive'
 
   return (
     <Box
@@ -44,18 +38,24 @@ export default function AuthLayout({
         }}
       >
         <Box
+          onClick={() => bumpM3MorphPhase()}
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: 1.4,
+            width: 'fit-content',
             position: 'relative',
             zIndex: 1,
+            cursor: 'pointer',
+            userSelect: 'none',
             '& .m3-brand-cookie': {
               color: theme.palette.mode === 'dark' ? s.onPrimaryContainer : theme.palette.primary.main,
             },
             '& .m3-brand-cookie::before': {
               bgcolor: theme.palette.mode === 'dark' ? s.primaryContainer : s.surface,
             },
+            '&:hover .m3-brand-cookie::before': { transform: 'rotate(22.5deg) scale(1.08)' },
+            '&:active .m3-brand-cookie::before': { transform: 'rotate(45deg) scale(0.94)' },
           }}
         >
           <M3CookieBrand size={42} />
@@ -68,7 +68,7 @@ export default function AuthLayout({
               color: theme.palette.mode === 'dark' ? 'text.primary' : s.onPrimaryContainer,
             }}
           >
-            Серчи
+            Searchive
           </Typography>
         </Box>
 
@@ -83,7 +83,12 @@ export default function AuthLayout({
               },
             }}
           >
-            <M3MorphLoader size={28} contained />
+            <M3MorphLoader
+              size={28}
+              contained
+              onClick={() => bumpM3MorphPhase()}
+              title="Нажмите, чтобы сменить фигуру"
+            />
           </Box>
           <Typography
             variant="h3"
@@ -191,21 +196,34 @@ export default function AuthLayout({
           }}
         >
           <Box
-            ref={glideRef}
             sx={{
               position: 'relative',
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              p: 0.5,
+              p: '4px',
               mb: 3,
-              borderRadius: '20px',
+              borderRadius: '22px',
               bgcolor: s.surfaceContainer,
             }}
           >
+            <Box
+              aria-hidden="true"
+              sx={{
+                position: 'absolute',
+                top: 4,
+                bottom: 4,
+                left: 4,
+                width: 'calc(50% - 4px)',
+                borderRadius: '18px',
+                bgcolor: s.secondaryContainer,
+                transform: mode === 'register' ? 'translateX(100%)' : 'translateX(0%)',
+                transition: 'transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
+                pointerEvents: 'none',
+              }}
+            />
             <ButtonBase
               component={NavLink}
               to="/login"
-              data-glide-active={mode === 'login' ? 'true' : undefined}
               sx={{
                 position: 'relative',
                 zIndex: 1,
@@ -217,9 +235,10 @@ export default function AuthLayout({
                 textDecoration: 'none',
                 fontSize: '0.86rem',
                 fontWeight: mode === 'login' ? 600 : 500,
-                bgcolor: mode === 'login' ? s.secondaryContainer : 'transparent',
                 color: mode === 'login' ? s.onSecondaryContainer : 'text.secondary',
-                transition: 'color 180ms cubic-bezier(0.2, 0, 0, 1)',
+                transition:
+                  'color 200ms cubic-bezier(0.2, 0, 0, 1), border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
+                '&:active': { borderRadius: '12px' },
               }}
             >
               Вход
@@ -227,7 +246,6 @@ export default function AuthLayout({
             <ButtonBase
               component={NavLink}
               to="/register"
-              data-glide-active={mode === 'register' ? 'true' : undefined}
               sx={{
                 position: 'relative',
                 zIndex: 1,
@@ -239,22 +257,25 @@ export default function AuthLayout({
                 textDecoration: 'none',
                 fontSize: '0.86rem',
                 fontWeight: mode === 'register' ? 600 : 500,
-                bgcolor: mode === 'register' ? s.secondaryContainer : 'transparent',
                 color: mode === 'register' ? s.onSecondaryContainer : 'text.secondary',
-                transition: 'color 180ms cubic-bezier(0.2, 0, 0, 1)',
+                transition:
+                  'color 200ms cubic-bezier(0.2, 0, 0, 1), border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
+                '&:active': { borderRadius: '12px' },
               }}
             >
               Регистрация
             </ButtonBase>
           </Box>
 
-          <Typography variant="h5" sx={{ mb: 0.75 }}>
-            {title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            {subtitle}
-          </Typography>
-          {children}
+          <Box key={mode} sx={{ animation: 'm3ToastUp 200ms cubic-bezier(0.2, 0, 0, 1)' }}>
+            <Typography variant="h5" sx={{ mb: 0.75 }}>
+              {title}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              {subtitle}
+            </Typography>
+            <Outlet />
+          </Box>
         </Box>
       </Box>
     </Box>
