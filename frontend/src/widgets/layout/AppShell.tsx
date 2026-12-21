@@ -9,9 +9,15 @@ import { getSurfaceTokens } from '@/app/theme'
 
 export default function AppShell() {
   const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
+  const palette = useUiStore((st) => st.palette)
+  const s = getSurfaceTokens(theme.palette.mode, palette)
   const inspectorOpen = useUiStore((st) => st.inspectorOpen)
   const isProjectFilesRoute = Boolean(useMatch('/projects/:projectId'))
+  const isFileRoute = Boolean(useMatch('/files/:fileId'))
+  const isSearchRoute = Boolean(useMatch('/search'))
+  const isSettingsRoute = Boolean(useMatch('/profile'))
+  const fullBleed = isProjectFilesRoute || isFileRoute || isSettingsRoute
+  const supportsInspector = isProjectFilesRoute || isSearchRoute
 
   return (
     <Box
@@ -31,7 +37,6 @@ export default function AppShell() {
           minHeight: 0,
           px: 2,
           pb: 2,
-          gap: 2,
         }}
       >
         <Sidebar />
@@ -41,19 +46,20 @@ export default function AppShell() {
             flex: 1,
             minWidth: 0,
             minHeight: 0,
+            ml: { xs: 0, md: 2 },
             bgcolor: 'background.paper',
             borderRadius: '20px',
             border: '1px solid',
             borderColor: 'divider',
             display: 'flex',
             flexDirection: 'column',
-            overflow: isProjectFilesRoute ? 'hidden' : 'auto',
-            p: isProjectFilesRoute ? 0 : { xs: 2, md: 3 },
+            overflow: fullBleed ? 'hidden' : 'auto',
+            p: fullBleed ? 0 : { xs: 2, md: 3 },
           }}
         >
           <Outlet />
         </Box>
-        {inspectorOpen && <NodeInspector />}
+        {supportsInspector && <NodeInspector open={inspectorOpen} />}
       </Box>
     </Box>
   )

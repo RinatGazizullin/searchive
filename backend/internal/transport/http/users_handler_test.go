@@ -81,6 +81,16 @@ func (s *stubUsersService) MarkNotificationsRead(_ context.Context, _ shared.Act
 	return s.now, nil
 }
 
+func (s *stubUsersService) SearchUsers(_ context.Context, _ shared.Actor, _ string, _ int32) ([]identity.User, error) {
+	return []identity.User{{
+		ID:                  2,
+		Username:            "bob",
+		CreatedAt:           s.now,
+		SystemRole:          shared.SystemRoleUser,
+		NotificationsReadAt: s.now,
+	}}, nil
+}
+
 func (s *stubUsersService) AdminListUsers(_ context.Context, _ shared.Actor, filter identity.ListUsersFilter) ([]identity.User, error) {
 	s.lastFilter = filter
 	return []identity.User{{
@@ -168,6 +178,14 @@ func TestUsersHandlerMeAndAdminRoutes(t *testing.T) {
 	r.ServeHTTP(recRevoke, reqRevoke)
 	if recRevoke.Code != http.StatusNoContent || svc.revokedID != 5 {
 		t.Fatalf("expected 204 revoke session 5, got %d id=%d", recRevoke.Code, svc.revokedID)
+	}
+
+	reqSearch := httptest.NewRequest(http.MethodGet, "/api/users/search?q=bo", nil)
+	reqSearch.Header.Set("Authorization", "Bearer user-tok")
+	recSearch := httptest.NewRecorder()
+	r.ServeHTTP(recSearch, reqSearch)
+	if recSearch.Code != http.StatusOK {
+		t.Fatalf("expected 200 user search, got %d", recSearch.Code)
 	}
 
 	reqNonAdmin := httptest.NewRequest(http.MethodGet, "/_admin/api/users", nil)

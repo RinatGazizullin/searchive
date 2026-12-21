@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,25 +17,22 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Snackbar,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined'
 import ViewModuleOutlinedIcon from '@mui/icons-material/ViewModuleOutlined'
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import DeleteSweepOutlinedIcon from '@mui/icons-material/DeleteSweepOutlined'
 import RestoreIcon from '@mui/icons-material/Restore'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import DriveFolderUploadOutlinedIcon from '@mui/icons-material/DriveFolderUploadOutlined'
@@ -50,16 +47,20 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
+import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
 import { filesApi, nodesApi, projectsApi } from '@/shared/api/endpoints'
 import { ApiError, errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { FileIcon } from '@/shared/ui/FileIcon'
-import { formatDateTime, formatRelative } from '@/shared/lib/format'
-import { KIND_LABELS } from '@/shared/lib/labels'
+import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
+import { toast } from '@/shared/ui/toast'
+import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
-import { getSurfaceTokens } from '@/app/theme'
 import UploadManager, { type UploadItem } from '@/widgets/uploads/UploadManager'
-import type { FileKind, FileNode } from '@/shared/api/types'
+import type { FileKind, FileNode, FileNodeDetails } from '@/shared/api/types'
 
 interface Crumb {
   id: number | null
@@ -74,29 +75,57 @@ interface ContextMenuState {
 
 let uploadSeq = 0
 
-function fileTypeLabel(node: FileNode): string {
-  if (node.node_type === 'folder') return 'Папка'
-  const parts = node.name.split('.')
-  if (parts.length > 1) {
-    const ext = parts[parts.length - 1].toUpperCase()
-    if (ext.length <= 5) return ext
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable
+}
+
+function GridNodePreview({ node }: { node: FileNode }) {
+  const canPreview = node.node_type === 'file' && node.file_kind === 'image'
+  const [imgFailed, setImgFailed] = useState(false)
+  const previewQuery = useQuery({
+    queryKey: ['grid-preview', node.id],
+    queryFn: () => filesApi.getPreviewUrl(node.id),
+    enabled: canPreview && !imgFailed,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  if (canPreview && previewQuery.data?.url && !imgFailed) {
+    return (
+      <Box
+        component="img"
+        src={previewQuery.data.url}
+        alt={node.name}
+        onError={() => setImgFailed(true)}
+        sx={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
+      />
+    )
   }
-  return node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл'
+
+  return <FileIcon node={node} size={36} />
 }
 
 export default function ProjectPage() {
-  const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
   const { projectId: projectIdParam } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const projectId = Number(projectIdParam)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const listContainerRef = useRef<HTMLDivElement>(null)
+  const dragDepthRef = useRef(0)
 
   const selectedNodeId = useUiStore((st) => st.selectedNodeId)
   const selectNode = useUiStore((st) => st.selectNode)
   const setInspectorOpen = useUiStore((st) => st.setInspectorOpen)
+  const density = useUiStore((st) => st.density)
 
   const isTrash = searchParams.get('view') === 'trash'
   const [crumbs, setCrumbs] = useState<Crumb[]>([{ id: null, name: '' }])
@@ -105,14 +134,23 @@ export default function ProjectPage() {
   const [uploads, setUploads] = useState<UploadItem[]>([])
   const [folderDialogOpen, setFolderDialogOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
+  const [folderError, setFolderError] = useState<string | null>(null)
   const [renameTarget, setRenameTarget] = useState<{ id: number; name: string } | null>(null)
+  const [renameError, setRenameError] = useState<string | null>(null)
   const [moveTarget, setMoveTarget] = useState<{ id: number; name: string; node_type: string } | null>(null)
   const [tagsTarget, setTagsTarget] = useState<{ id: number; name: string } | null>(null)
   const [tagInput, setTagInput] = useState('')
+  const [tagError, setTagError] = useState<string | null>(null)
+  const [shareTarget, setShareTarget] = useState<{ id: number; name: string; node_type: string } | null>(null)
+  const [deleteForeverTarget, setDeleteForeverTarget] = useState<{ id: number; name: string } | null>(null)
+  const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
-  const [snack, setSnack] = useState<string | null>(null)
   const [draggedNode, setDraggedNode] = useState<{ id: number; name: string; node_type: string } | null>(null)
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null)
+  const [externalDragOver, setExternalDragOver] = useState(false)
+
+  const chipsGlideRef = useTabGlide(kindFilter, 'pill')
+  const viewGlideRef = useTabGlide(view, 'pill')
 
   useEffect(() => {
     setCrumbs([{ id: null, name: '' }])
@@ -127,6 +165,10 @@ export default function ProjectPage() {
     queryKey: ['nodes', projectId, parentId],
     queryFn: () => nodesApi.listChildren(projectId, parentId),
     enabled: !isTrash,
+    refetchInterval: (query) => {
+      const list = query.state.data ?? []
+      return list.some((n) => n.processing_status === 'pending' || n.processing_status === 'acquired') ? 2000 : false
+    },
   })
   const trashQuery = useQuery({
     queryKey: ['trash', projectId],
@@ -162,63 +204,116 @@ export default function ProjectPage() {
     }
   }, [items, isTrash, projectId, selectedNodeId, selectNode])
 
-  const invalidate = () => {
+  const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['nodes', projectId] })
     void queryClient.invalidateQueries({ queryKey: ['trash', projectId] })
     if (selectedNodeId) void queryClient.invalidateQueries({ queryKey: ['node', selectedNodeId] })
-  }
+  }, [projectId, queryClient, selectedNodeId])
 
-  const trashMutation = useMutation({ mutationFn: (id: number) => nodesApi.trash(id), onSuccess: invalidate })
-  const restoreMutation = useMutation({ mutationFn: (id: number) => nodesApi.restore(id), onSuccess: invalidate })
-  const deleteForever = useMutation({ mutationFn: (id: number) => nodesApi.deletePermanently(id), onSuccess: invalidate })
-  const renameMutation = useMutation({
-    mutationFn: ({ id, name }: { id: number; name: string }) => nodesApi.updateNode(id, { name }),
+  const restoreMutation = useMutation({
+    mutationFn: (id: number) => nodesApi.restore(id),
     onSuccess: () => {
       invalidate()
-      setRenameTarget(null)
-      setSnack('Переименовано')
+      toast('Восстановлено из корзины')
     },
   })
+
+  const trashMutation = useMutation({
+    mutationFn: ({ id }: { id: number; name: string }) => nodesApi.trash(id),
+    onSuccess: (_, vars) => {
+      invalidate()
+      toast('Перемещено в корзину', {
+        description: vars.name,
+        actionLabel: 'Отменить',
+        onAction: () => restoreMutation.mutate(vars.id),
+      })
+    },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
+  })
+
+  const deleteForever = useMutation({
+    mutationFn: (id: number) => nodesApi.deletePermanently(id),
+    onSuccess: () => {
+      invalidate()
+      setDeleteForeverTarget(null)
+      toast('Удалено навсегда')
+    },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
+  })
+
+  const emptyTrash = useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) {
+        await nodesApi.deletePermanently(id)
+      }
+    },
+    onSuccess: () => {
+      invalidate()
+      setEmptyTrashOpen(false)
+      toast('Корзина очищена')
+    },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
+  })
+
+  const renameMutation = useMutation({
+    mutationFn: ({ id, name }: { id: number; name: string }) => nodesApi.updateNode(id, { name }),
+    onSuccess: (_, vars) => {
+      invalidate()
+      setRenameTarget(null)
+      setRenameError(null)
+      toast('Переименовано', { description: vars.name })
+    },
+  })
+
   const moveMutation = useMutation({
     mutationFn: ({ id, targetParentId }: { id: number; targetParentId: number | null; targetLabel: string }) =>
       nodesApi.updateNode(id, { move_parent: true, parent_id: targetParentId }),
     onSuccess: (_, vars) => {
       invalidate()
       setMoveTarget(null)
-      setSnack(`Перемещено в ${vars.targetLabel}`)
+      toast(`Перемещено в ${vars.targetLabel}`)
     },
-    onError: (err) => {
-      setSnack(errorMessage(err))
-    },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
   })
+
   const createFolder = useMutation({
     mutationFn: (name: string) => nodesApi.createFolder(projectId, name, parentId),
-    onSuccess: () => {
+    onSuccess: (_, name) => {
       invalidate()
       setFolderDialogOpen(false)
       setFolderName('')
-      setSnack('Папка создана')
+      setFolderError(null)
+      toast('Папка создана', { description: name })
     },
   })
+
   const addTag = useMutation({
     mutationFn: ({ id, tag }: { id: number; tag: string }) => nodesApi.addTag(id, tag),
     onSuccess: () => {
       setTagInput('')
+      setTagError(null)
       void queryClient.invalidateQueries({ queryKey: ['node', tagsTarget?.id] })
+      toast('Тег добавлен')
     },
   })
+
   const removeTag = useMutation({
     mutationFn: ({ id, tag }: { id: number; tag: string }) => nodesApi.removeTag(id, tag),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['node', tagsTarget?.id] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['node', tagsTarget?.id] })
+      toast('Тег удалён')
+    },
   })
+
   const quickDownload = useMutation({
     mutationFn: async (fileId: number) => {
       const res = await filesApi.getDownloadUrl(fileId)
       window.open(res.url, '_blank')
     },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
   })
 
-  const onFilesPicked = (files: FileList | null) => {
+  const onFilesPicked = useCallback((files: FileList | null) => {
     if (!files?.length) return
     const list: UploadItem[] = Array.from(files).map((file) => ({
       id: `u${++uploadSeq}`,
@@ -228,16 +323,74 @@ export default function ProjectPage() {
     }))
     setUploads((prev) => [...prev, ...list])
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+  }, [])
 
-  const openNode = (node: { id: number; node_type: string; name?: string }) => {
-    if (node.node_type === 'folder') {
-      const name = node.name ?? nodesQuery.data?.find((n) => n.id === node.id)?.name ?? 'Папка'
-      setCrumbs((prev) => [...prev, { id: node.id, name }])
-    } else {
-      navigate(`/files/${node.id}`)
+  const openNode = useCallback(
+    (node: { id: number; node_type: string; name?: string }) => {
+      if (node.node_type === 'folder') {
+        const name = node.name ?? nodesQuery.data?.find((n) => n.id === node.id)?.name ?? 'Папка'
+        setCrumbs((prev) => [...prev, { id: node.id, name }])
+      } else {
+        navigate(`/files/${node.id}`)
+      }
+    },
+    [navigate, nodesQuery.data],
+  )
+
+  const canWrite = projectQuery.data ? ['redactor', 'admin'].includes(projectQuery.data.effective_role) : false
+  const isProjectAdmin = projectQuery.data?.effective_role === 'admin'
+  const accessDenied = projectQuery.error instanceof ApiError && projectQuery.error.code === 'FORBIDDEN'
+
+  const anyModalOpen =
+    folderDialogOpen ||
+    Boolean(renameTarget) ||
+    Boolean(moveTarget) ||
+    Boolean(tagsTarget) ||
+    Boolean(shareTarget) ||
+    Boolean(deleteForeverTarget) ||
+    emptyTrashOpen ||
+    Boolean(menu)
+
+  useEffect(() => {
+    if (isTrash || anyModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableElement(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+      if (items.length === 0) {
+        if (e.key === 'Backspace' && crumbs.length > 1) {
+          e.preventDefault()
+          setCrumbs((prev) => prev.slice(0, -1))
+        }
+        return
+      }
+      const idx = items.findIndex((item) => item.id === selectedNodeId)
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const delta = e.key === 'ArrowDown' ? 1 : -1
+        const nextIdx = idx < 0 ? 0 : Math.max(0, Math.min(items.length - 1, idx + delta))
+        const nextItem = items[nextIdx]
+        if (nextItem) {
+          selectNode(nextItem.id, projectId)
+          const rowEl = listContainerRef.current?.querySelector<HTMLElement>(`[data-node-id="${nextItem.id}"]`)
+          rowEl?.scrollIntoView({ block: 'nearest' })
+        }
+      } else if (e.key === 'Enter' && idx >= 0) {
+        e.preventDefault()
+        openNode(items[idx])
+      } else if (e.key === 'F2' && idx >= 0 && canWrite) {
+        e.preventDefault()
+        setRenameError(null)
+        setRenameTarget({ id: items[idx].id, name: items[idx].name })
+      } else if (e.key === 'Delete' && idx >= 0 && canWrite) {
+        e.preventDefault()
+        trashMutation.mutate({ id: items[idx].id, name: items[idx].name })
+      } else if (e.key === 'Backspace' && crumbs.length > 1) {
+        e.preventDefault()
+        setCrumbs((prev) => prev.slice(0, -1))
+      }
     }
-  }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [anyModalOpen, canWrite, crumbs.length, isTrash, items, openNode, projectId, selectNode, selectedNodeId, trashMutation])
 
   const handleSelectNode = (nodeId: number) => {
     selectNode(nodeId, projectId)
@@ -252,10 +405,6 @@ export default function ProjectPage() {
       node,
     })
   }
-
-  const canWrite = projectQuery.data ? ['redactor', 'admin'].includes(projectQuery.data.effective_role) : false
-  const isProjectAdmin = projectQuery.data?.effective_role === 'admin'
-  const accessDenied = projectQuery.error instanceof ApiError && projectQuery.error.code === 'FORBIDDEN'
 
   const startDrag = (e: React.DragEvent, node: { id: number; name: string; node_type: string }) => {
     if (!canWrite || isTrash) return
@@ -286,18 +435,90 @@ export default function ProjectPage() {
     moveMutation.mutate({ id: moved.id, targetParentId, targetLabel })
   }
 
-  if (projectQuery.isLoading)
+  const isExternalFileDrag = (e: React.DragEvent) =>
+    !draggedNode && canWrite && !isTrash && Array.from(e.dataTransfer.types).includes('Files')
+
+  const handleExternalDragEnter = (e: React.DragEvent) => {
+    if (!isExternalFileDrag(e)) return
+    e.preventDefault()
+    dragDepthRef.current += 1
+    setExternalDragOver(true)
+  }
+
+  const handleExternalDragOver = (e: React.DragEvent) => {
+    if (!isExternalFileDrag(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+
+  const handleExternalDragLeave = (e: React.DragEvent) => {
+    if (!isExternalFileDrag(e)) return
+    e.preventDefault()
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) setExternalDragOver(false)
+  }
+
+  const handleExternalDrop = (e: React.DragEvent) => {
+    if (!isExternalFileDrag(e)) return
+    e.preventDefault()
+    dragDepthRef.current = 0
+    setExternalDragOver(false)
+    onFilesPicked(e.dataTransfer.files)
+  }
+
+  const submitCreateFolder = () => {
+    const trimmed = folderName.trim()
+    if (!trimmed) {
+      setFolderError('Введите название папки')
+      return
+    }
+    setFolderError(null)
+    createFolder.mutate(trimmed)
+  }
+
+  const submitRename = () => {
+    if (!renameTarget) return
+    const trimmed = renameTarget.name.trim()
+    if (!trimmed) {
+      setRenameError('Введите новое название')
+      return
+    }
+    setRenameError(null)
+    renameMutation.mutate({ id: renameTarget.id, name: trimmed })
+  }
+
+  const submitTag = () => {
+    if (!tagsTarget) return
+    const trimmed = tagInput.trim().replace(/^#/, '')
+    if (!trimmed) {
+      setTagError('Введите название тега')
+      return
+    }
+    setTagError(null)
+    addTag.mutate({ id: tagsTarget.id, tag: trimmed })
+  }
+
+  const resolveNodeMeta = (node: FileNode) => {
+    const cached = queryClient.getQueryData<FileNodeDetails>(['node', node.id])
+    const size = node.size ?? cached?.latest_snapshot?.size ?? null
+    const activeLock = node.active_lock ?? cached?.active_lock ?? null
+    const processingStatus = node.processing_status ?? cached?.processing_status ?? null
+    return { size, activeLock, processingStatus }
+  }
+
+  if (projectQuery.isLoading) {
     return (
       <Box sx={{ p: 3 }}>
         <LoadingState />
       </Box>
     )
-  if (projectQuery.isError)
+  }
+  if (projectQuery.isError) {
     return (
       <Box sx={{ p: 3 }}>
         {accessDenied ? (
           <EmptyState
-            icon={<LockOutlinedIcon sx={{ fontSize: 56 }} />}
+            icon={<LockOutlinedIcon sx={{ fontSize: 28 }} />}
             title="Нет доступа к проекту"
             description="Этот проект приватный. Попросите администратора проекта пригласить вас."
           />
@@ -306,16 +527,34 @@ export default function ProjectPage() {
         )}
       </Box>
     )
-  if (!projectQuery.data)
+  }
+  if (!projectQuery.data) {
     return (
       <Box sx={{ p: 3 }}>
         <LoadingState />
       </Box>
     )
+  }
+
+  const rowHeight = density === 'compact' ? 42 : 52
+  const iconBoxSize = density === 'compact' ? 28 : 32
+  const currentLocationLabel = crumbs.length === 1 ? projectQuery.data.name : crumbs[crumbs.length - 1].name
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-      {/* .sheet-head */}
+    <Box
+      onDragEnter={handleExternalDragEnter}
+      onDragOver={handleExternalDragOver}
+      onDragLeave={handleExternalDragLeave}
+      onDrop={handleExternalDrop}
+      sx={{
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        flex: 1,
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
       <Box
         sx={{
           px: '22px',
@@ -332,34 +571,30 @@ export default function ProjectPage() {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, flexWrap: 'wrap' }}>
           {isTrash ? (
             <>
-              <Box
-                component="button"
+              <ButtonBase
                 onClick={() => setSearchParams({})}
                 sx={{
-                  border: 'none',
-                  bgcolor: 'transparent',
                   px: 1.5,
-                  py: 0.65,
-                  borderRadius: 9999,
+                  py: 0.55,
+                  borderRadius: '18px',
                   fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-                  fontSize: '1.25rem',
+                  fontSize: '1.22rem',
                   fontWeight: 500,
-                  color: 'text.secondary',
-                  cursor: 'pointer',
-                  '&:hover': { bgcolor: s.surfaceContainer, color: 'text.primary' },
+                  color: 'var(--md-on-surface-variant)',
+                  '&:hover': { bgcolor: 'var(--md-surface-container)', color: 'var(--md-on-surface)' },
                 }}
               >
                 {projectQuery.data.name}
-              </Box>
-              <ChevronRightIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+              </ButtonBase>
+              <ChevronRightIcon sx={{ fontSize: 18, color: 'var(--md-on-surface-muted)' }} />
               <Typography
                 sx={{
                   px: 1.25,
-                  py: 0.65,
+                  py: 0.55,
                   fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-                  fontSize: '1.25rem',
+                  fontSize: '1.22rem',
                   fontWeight: 500,
-                  color: 'text.primary',
+                  color: 'var(--md-on-surface)',
                 }}
               >
                 Корзина
@@ -373,9 +608,9 @@ export default function ProjectPage() {
               const isDropActive = dropTargetKey === crumbDropKey
               return (
                 <Box key={`${crumb.id ?? 'root'}-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                  {i > 0 && <ChevronRightIcon sx={{ fontSize: 18, color: 'text.secondary' }} />}
-                  <Box
-                    component="button"
+                  {i > 0 && <ChevronRightIcon sx={{ fontSize: 18, color: 'var(--md-on-surface-muted)' }} />}
+                  <ButtonBase
+                    disabled={isCurrent}
                     onClick={() => !isCurrent && setCrumbs((prev) => prev.slice(0, i + 1))}
                     onDragOver={(e) => {
                       if (!isCurrent && canDropOnFolder(crumb.id)) {
@@ -391,30 +626,45 @@ export default function ProjectPage() {
                       if (!isCurrent) handleDropOnTarget(e, crumb.id, i === 0 ? 'корень проекта' : crumb.name)
                     }}
                     sx={{
-                      border: isDropActive ? '1.5px dashed' : '1.5px solid transparent',
-                      borderColor: isDropActive ? 'primary.main' : 'transparent',
-                      bgcolor: isDropActive ? s.primaryContainer : 'transparent',
+                      border: isDropActive ? '1.5px dashed var(--md-primary)' : '1.5px solid transparent',
+                      bgcolor: isDropActive ? 'var(--md-primary-container)' : 'transparent',
                       px: 1.5,
-                      py: 0.55,
-                      borderRadius: 9999,
+                      py: 0.5,
+                      borderRadius: '18px',
                       fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-                      fontSize: '1.25rem',
+                      fontSize: '1.22rem',
                       fontWeight: 500,
-                      color: isDropActive ? s.onPrimaryContainer : isCurrent ? 'text.primary' : 'text.secondary',
+                      color: isDropActive
+                        ? 'var(--md-on-primary-container)'
+                        : isCurrent
+                          ? 'var(--md-on-surface)'
+                          : 'var(--md-on-surface-variant)',
                       cursor: isCurrent ? 'default' : 'pointer',
-                      transition: 'background-color 0.12s ease, border-color 0.12s ease',
-                      '&:hover': isCurrent ? undefined : { bgcolor: s.surfaceContainer, color: 'text.primary' },
+                      transition: 'background-color 140ms ease, border-color 140ms ease',
+                      '&:hover': isCurrent
+                        ? undefined
+                        : { bgcolor: 'var(--md-surface-container)', color: 'var(--md-on-surface)' },
                     }}
                   >
                     {label}
-                  </Box>
+                  </ButtonBase>
                 </Box>
               )
             })
           )}
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {isTrash && canWrite && items.length > 0 && (
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<DeleteSweepOutlinedIcon />}
+              onClick={() => setEmptyTrashOpen(true)}
+            >
+              Очистить корзину
+            </Button>
+          )}
           {isProjectAdmin && (
             <Tooltip title="Настройки и участники проекта">
               <IconButton onClick={() => navigate(`/projects/${projectId}/settings`)} aria-label="Настройки проекта">
@@ -429,12 +679,17 @@ export default function ProjectPage() {
                 startIcon={<CreateNewFolderOutlinedIcon />}
                 onClick={() => {
                   setFolderName('')
+                  setFolderError(null)
                   setFolderDialogOpen(true)
                 }}
               >
                 Папка
               </Button>
-              <Button variant="contained" startIcon={<UploadFileOutlinedIcon />} onClick={() => fileInputRef.current?.click()}>
+              <Button
+                variant="contained"
+                startIcon={<UploadFileOutlinedIcon />}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 Загрузить
               </Button>
             </>
@@ -442,7 +697,6 @@ export default function ProjectPage() {
         </Box>
       </Box>
 
-      {/* .chips-bar */}
       {!isTrash && (
         <Box
           sx={{
@@ -456,7 +710,10 @@ export default function ProjectPage() {
             flexShrink: 0,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Box
+            ref={chipsGlideRef}
+            sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}
+          >
             {(
               [
                 { id: 'all', label: 'Все типы' },
@@ -466,43 +723,84 @@ export default function ProjectPage() {
             ).map((chip) => {
               const active = kindFilter === chip.id
               return (
-                <Chip
+                <ButtonBase
                   key={chip.id}
-                  label={chip.label}
-                  size="small"
+                  data-glide-active={active ? 'true' : undefined}
                   onClick={() => setKindFilter(chip.id)}
                   sx={{
+                    position: 'relative',
+                    zIndex: 1,
                     height: 32,
-                    px: 0.75,
-                    borderRadius: '8px',
+                    px: 1.75,
+                    borderRadius: '10px',
                     border: '1px solid',
-                    borderColor: active ? 'transparent' : s.outline,
-                    bgcolor: active ? s.secondaryContainer : 'transparent',
-                    color: active ? s.onSecondaryContainer : 'text.secondary',
+                    borderColor: active ? 'transparent' : 'var(--md-outline-variant)',
+                    bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                    color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
                     fontSize: '0.8125rem',
                     fontWeight: 500,
+                    transition:
+                      'color 160ms ease, background-color 160ms ease, border-color 160ms ease, border-radius 180ms cubic-bezier(0.2, 0, 0, 1)',
                     '&:hover': {
-                      bgcolor: active ? s.secondaryContainer : s.surfaceContainer,
+                      bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
                     },
+                    '&:active': { borderRadius: '6px' },
                   }}
-                />
+                >
+                  {chip.label}
+                </ButtonBase>
               )
             })}
           </Box>
 
-          <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)}>
-            <ToggleButton value="list" aria-label="Список">
-              <ViewListOutlinedIcon sx={{ fontSize: 18 }} />
-            </ToggleButton>
-            <ToggleButton value="grid" aria-label="Плитка">
-              <ViewModuleOutlinedIcon sx={{ fontSize: 18 }} />
-            </ToggleButton>
-          </ToggleButtonGroup>
+          <Box
+            ref={viewGlideRef}
+            sx={{
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              p: '3px',
+              borderRadius: '18px',
+              bgcolor: 'var(--md-surface-container-low)',
+              border: '1px solid var(--md-outline-variant)',
+            }}
+          >
+            {(
+              [
+                { id: 'list', label: 'Список', icon: <ViewListOutlinedIcon sx={{ fontSize: 18 }} /> },
+                { id: 'grid', label: 'Плитка', icon: <ViewModuleOutlinedIcon sx={{ fontSize: 18 }} /> },
+              ] as const
+            ).map((opt) => {
+              const active = view === opt.id
+              return (
+                <Tooltip key={opt.id} title={opt.label}>
+                  <ButtonBase
+                    data-glide-active={active ? 'true' : undefined}
+                    onClick={() => setView(opt.id)}
+                    aria-label={opt.label}
+                    sx={{
+                      position: 'relative',
+                      zIndex: 1,
+                      width: 36,
+                      height: 30,
+                      borderRadius: '15px',
+                      bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                      color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      transition: 'color 160ms ease, background-color 160ms ease',
+                    }}
+                  >
+                    {opt.icon}
+                  </ButtonBase>
+                </Tooltip>
+              )
+            })}
+          </Box>
         </Box>
       )}
 
-      {/* .scroll-area */}
-      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+      <Box ref={listContainerRef} sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
         {!isTrash && nodesQuery.isLoading && (
           <Box sx={{ p: 3 }}>
             <LoadingState />
@@ -517,9 +815,13 @@ export default function ProjectPage() {
         {!isTrash && !nodesQuery.isLoading && items.length === 0 && (
           <Box sx={{ p: 3 }}>
             <EmptyState
-              icon={<DriveFolderUploadOutlinedIcon sx={{ fontSize: 56 }} />}
+              icon={<DriveFolderUploadOutlinedIcon sx={{ fontSize: 28 }} />}
               title="Здесь пока пусто"
-              description={canWrite ? 'Загрузите файлы или создайте папку.' : 'В этой папке ещё нет файлов.'}
+              description={
+                canWrite
+                  ? 'Перетащите файлы сюда, загрузите с диска или создайте новую папку.'
+                  : 'В этой папке ещё нет файлов.'
+              }
             />
           </Box>
         )}
@@ -531,24 +833,26 @@ export default function ProjectPage() {
         )}
         {isTrash && !trashQuery.isLoading && items.length === 0 && (
           <Box sx={{ p: 3 }}>
-            <EmptyState icon={<FolderOffOutlinedIcon sx={{ fontSize: 56 }} />} title="Корзина пуста" />
+            <EmptyState icon={<FolderOffOutlinedIcon sx={{ fontSize: 28 }} />} title="Корзина пуста" />
           </Box>
         )}
 
         {items.length > 0 && !isTrash && view === 'list' && (
           <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
             <colgroup>
-              <col style={{ width: '50%' }} />
-              <col style={{ width: '18%' }} />
-              <col style={{ width: '19%' }} />
-              <col style={{ width: '13%' }} />
+              <col />
+              <col style={{ width: 172 }} />
+              <col style={{ width: 138 }} />
+              <col style={{ width: 96 }} />
+              <col style={{ width: 158 }} />
             </colgroup>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ px: '22px', py: '10px' }}>Название</TableCell>
-                <TableCell sx={{ px: '18px', py: '10px' }}>Тип</TableCell>
-                <TableCell sx={{ px: '18px', py: '10px' }}>Изменён</TableCell>
-                <TableCell sx={{ px: '18px', py: '10px' }} align="right" />
+                <TableCell sx={{ px: '14px', py: '10px' }}>Статус</TableCell>
+                <TableCell sx={{ px: '14px', py: '10px' }}>Изменён</TableCell>
+                <TableCell sx={{ px: '14px', py: '10px' }}>Размер</TableCell>
+                <TableCell sx={{ px: '14px', py: '10px' }} align="right" />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -557,12 +861,17 @@ export default function ProjectPage() {
                 const nodeDropKey = `folder:${node.id}`
                 const isDropOver = node.node_type === 'folder' && dropTargetKey === nodeDropKey
                 const isDragging = draggedNode?.id === node.id
+                const { size, activeLock, processingStatus } = resolveNodeMeta(node)
                 return (
                   <TableRow
                     key={node.id}
+                    data-node-id={node.id}
                     hover
                     selected={selected}
                     draggable={canWrite}
+                    onMouseDown={(e) => {
+                      if (e.detail > 1) e.preventDefault()
+                    }}
                     onDragStart={(e) => startDrag(e, { id: node.id, name: node.name, node_type: node.node_type })}
                     onDragEnd={endDrag}
                     onDragOver={(e) => {
@@ -578,36 +887,37 @@ export default function ProjectPage() {
                     onDrop={(e) => {
                       if (node.node_type === 'folder') handleDropOnTarget(e, node.id, node.name)
                     }}
-                    onContextMenu={(e) => handleContextMenu(e, { id: node.id, name: node.name, node_type: node.node_type })}
+                    onContextMenu={(e) =>
+                      handleContextMenu(e, { id: node.id, name: node.name, node_type: node.node_type })
+                    }
                     sx={{
                       cursor: 'pointer',
                       userSelect: 'none',
-                      height: 50,
+                      height: rowHeight,
                       opacity: isDragging ? 0.45 : 1,
-                      bgcolor: isDropOver ? `${s.primaryContainer} !important` : undefined,
-                      outline: isDropOver ? '2px dashed' : 'none',
+                      bgcolor: isDropOver ? 'var(--md-primary-container) !important' : undefined,
+                      outline: isDropOver ? '2px dashed var(--md-primary)' : 'none',
                       outlineOffset: -2,
-                      outlineColor: 'primary.main',
-                      '& td': { py: 0, height: 50 },
-                      '& .tray-hover': { opacity: selected ? 1 : 0, transition: 'opacity 0.1s ease' },
+                      '& td': { py: 0, height: rowHeight },
+                      '& .tray-hover': { opacity: selected ? 1 : 0, transition: 'opacity 120ms ease' },
                       '&:hover .tray-hover': { opacity: 1 },
                     }}
                     onClick={() => handleSelectNode(node.id)}
                     onDoubleClick={() => openNode(node)}
                   >
                     <TableCell sx={{ px: '22px' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
                         <Box
                           sx={{
-                            width: 32,
-                            height: 32,
+                            width: iconBoxSize,
+                            height: iconBoxSize,
                             borderRadius: '10px',
                             bgcolor:
                               node.node_type === 'folder'
-                                ? s.primaryContainer
+                                ? 'var(--md-primary-container)'
                                 : node.file_kind === 'image'
-                                  ? s.tertiaryContainer
-                                  : s.secondaryContainer,
+                                  ? 'var(--md-tertiary-container)'
+                                  : 'var(--md-secondary-container)',
                             display: 'grid',
                             placeItems: 'center',
                             flexShrink: 0,
@@ -615,105 +925,143 @@ export default function ProjectPage() {
                         >
                           <FileIcon
                             node={node}
-                            size={18}
+                            size={density === 'compact' ? 16 : 18}
                             color={
                               node.node_type === 'folder'
-                                ? s.onPrimaryContainer
+                                ? 'var(--md-on-primary-container)'
                                 : node.file_kind === 'image'
-                                  ? s.onTertiaryContainer
-                                  : s.onSecondaryContainer
+                                  ? 'var(--md-on-tertiary-container)'
+                                  : 'var(--md-on-secondary-container)'
                             }
                           />
                         </Box>
-                        <Typography variant="body2" fontWeight={500} noWrap>
+                        <Typography variant="body2" fontWeight={500} noWrap sx={{ minWidth: 0 }}>
                           {node.name}
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ px: '18px' }}>
-                      <Box
-                        component="span"
-                        sx={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          fontSize: '0.75rem',
-                          fontWeight: 500,
-                          px: 1.25,
-                          py: 0.35,
-                          borderRadius: 9999,
-                          bgcolor:
-                            node.node_type === 'folder'
-                              ? s.surfaceContainer
-                              : node.file_kind === 'image'
-                                ? s.tertiaryContainer
-                                : s.primaryContainer,
-                          color:
-                            node.node_type === 'folder'
-                              ? 'text.secondary'
-                              : node.file_kind === 'image'
-                                ? s.onTertiaryContainer
-                                : s.onPrimaryContainer,
-                        }}
-                      >
-                        {fileTypeLabel(node)}
+                    <TableCell sx={{ px: '14px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
+                        {activeLock && (
+                          <Tooltip
+                            title={`Заблокирован @${activeLock.locked_by_username ?? activeLock.locked_by}`}
+                          >
+                            <Box
+                              component="span"
+                              sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                px: '8px',
+                                py: '2.5px',
+                                borderRadius: '9999px',
+                                bgcolor: 'var(--md-warn-container)',
+                                color: 'var(--md-on-warn-container)',
+                                fontSize: '0.72rem',
+                                fontWeight: 500,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <LockOutlinedIcon sx={{ fontSize: 13 }} />
+                            </Box>
+                          </Tooltip>
+                        )}
+                        {node.node_type === 'file' && (
+                          <M3WorkerStatusBadge status={processingStatus} compact />
+                        )}
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ px: '18px' }}>
+                    <TableCell sx={{ px: '14px' }}>
                       <Tooltip title={formatDateTime(node.updated_at)} placement="top-start">
                         <Typography
                           variant="body2"
-                          color="text.secondary"
-                          sx={{ fontVariantNumeric: 'tabular-nums' }}
+                          sx={{
+                            color: 'var(--md-on-surface-variant)',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
                           noWrap
                         >
                           {formatRelative(node.updated_at)}
                         </Typography>
                       </Tooltip>
                     </TableCell>
-                    <TableCell sx={{ px: '18px' }} align="right">
+                    <TableCell sx={{ px: '14px' }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: 'var(--md-on-surface-variant)',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                        noWrap
+                      >
+                        {node.node_type === 'folder' ? '—' : formatBytes(size)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ px: '14px' }} align="right">
                       <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.25 }}>
                         <Box className="tray-hover" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
+                          <Tooltip title="Поделиться">
+                            <IconButton
+                              size="small"
+                              aria-label="Поделиться"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                selectNode(node.id, projectId)
+                                setShareTarget({ id: node.id, name: node.name, node_type: node.node_type })
+                              }}
+                              sx={{ width: 32, height: 32 }}
+                            >
+                              <PersonAddAlt1OutlinedIcon sx={{ fontSize: 17 }} />
+                            </IconButton>
+                          </Tooltip>
                           {node.node_type === 'file' && (
                             <Tooltip title="Скачать">
                               <IconButton
                                 size="small"
+                                aria-label="Скачать"
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   quickDownload.mutate(node.id)
                                 }}
-                                sx={{ width: 34, height: 34 }}
+                                sx={{ width: 32, height: 32 }}
                               >
                                 <DownloadOutlinedIcon sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
                           )}
-                          <Tooltip title="Сведения">
-                            <IconButton
-                              size="small"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                selectNode(node.id, projectId)
-                                setInspectorOpen(true)
-                              }}
-                              sx={{ width: 34, height: 34 }}
-                            >
-                              <InfoOutlinedIcon sx={{ fontSize: 17 }} />
-                            </IconButton>
-                          </Tooltip>
+                          {canWrite && (
+                            <Tooltip title="Переименовать">
+                              <IconButton
+                                size="small"
+                                aria-label="Переименовать"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setRenameError(null)
+                                  setRenameTarget({ id: node.id, name: node.name })
+                                }}
+                                sx={{ width: 32, height: 32 }}
+                              >
+                                <EditOutlinedIcon sx={{ fontSize: 17 }} />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                         </Box>
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setMenu({
-                              anchorEl: e.currentTarget,
-                              node: { id: node.id, name: node.name, node_type: node.node_type },
-                            })
-                          }}
-                          sx={{ width: 34, height: 34, opacity: 0.78 }}
-                        >
-                          <MoreVertIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
+                        <Tooltip title="Ещё">
+                          <IconButton
+                            size="small"
+                            aria-label="Ещё"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setMenu({
+                                anchorEl: e.currentTarget,
+                                node: { id: node.id, name: node.name, node_type: node.node_type },
+                              })
+                            }}
+                            sx={{ width: 32, height: 32, opacity: 0.78 }}
+                          >
+                            <MoreVertIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        </Tooltip>
                       </Box>
                     </TableCell>
                   </TableRow>
@@ -739,10 +1087,15 @@ export default function ProjectPage() {
               const nodeDropKey = `folder:${node.id}`
               const isDropOver = node.node_type === 'folder' && dropTargetKey === nodeDropKey
               const isDragging = draggedNode?.id === node.id
+              const { size, activeLock, processingStatus } = resolveNodeMeta(node)
               return (
                 <Box
                   key={node.id}
+                  data-node-id={node.id}
                   draggable={canWrite}
+                  onMouseDown={(e) => {
+                    if (e.detail > 1) e.preventDefault()
+                  }}
                   onDragStart={(e) => startDrag(e, { id: node.id, name: node.name, node_type: node.node_type })}
                   onDragEnd={endDrag}
                   onDragOver={(e) => {
@@ -758,7 +1111,9 @@ export default function ProjectPage() {
                   onDrop={(e) => {
                     if (node.node_type === 'folder') handleDropOnTarget(e, node.id, node.name)
                   }}
-                  onContextMenu={(e) => handleContextMenu(e, { id: node.id, name: node.name, node_type: node.node_type })}
+                  onContextMenu={(e) =>
+                    handleContextMenu(e, { id: node.id, name: node.name, node_type: node.node_type })
+                  }
                   onClick={() => handleSelectNode(node.id)}
                   onDoubleClick={() => openNode(node)}
                   sx={{
@@ -767,37 +1122,97 @@ export default function ProjectPage() {
                     cursor: 'pointer',
                     userSelect: 'none',
                     opacity: isDragging ? 0.45 : 1,
-                    bgcolor: isDropOver ? s.primaryContainer : selected ? s.secondaryContainer : s.surfaceDim,
-                    outline: isDropOver ? '2px dashed' : 'none',
-                    outlineColor: 'primary.main',
+                    bgcolor: isDropOver
+                      ? 'var(--md-primary-container)'
+                      : selected
+                        ? 'var(--md-secondary-container)'
+                        : 'var(--md-surface-container-low)',
+                    border: '1px solid',
+                    borderColor: isDropOver
+                      ? 'var(--md-primary)'
+                      : selected
+                        ? 'transparent'
+                        : 'var(--md-outline-variant)',
+                    outline: isDropOver ? '2px dashed var(--md-primary)' : 'none',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '10px',
-                    transition: 'background-color 0.12s ease',
+                    transition: 'background-color 140ms ease, border-color 140ms ease',
                     '&:hover': {
-                      bgcolor: isDropOver ? s.primaryContainer : selected ? s.secondaryContainer : s.surfaceContainer,
+                      bgcolor: isDropOver
+                        ? 'var(--md-primary-container)'
+                        : selected
+                          ? 'var(--md-secondary-container)'
+                          : 'var(--md-surface-container)',
                     },
                   }}
                 >
                   <Box
                     sx={{
+                      position: 'relative',
                       aspectRatio: '16 / 10',
                       borderRadius: '12px',
-                      bgcolor: 'background.paper',
+                      bgcolor: 'var(--md-surface)',
+                      border: '1px solid var(--md-outline-variant)',
                       display: 'grid',
                       placeItems: 'center',
                       overflow: 'hidden',
                     }}
                   >
-                    <FileIcon node={node} size={38} />
+                    <GridNodePreview node={node} />
+                    {(activeLock || (node.node_type === 'file' && processingStatus)) && (
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          top: 8,
+                          left: 8,
+                          right: 8,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.6,
+                          flexWrap: 'wrap',
+                          pointerEvents: 'none',
+                          '& > *': { pointerEvents: 'auto' },
+                        }}
+                      >
+                        {activeLock && (
+                          <Tooltip
+                            title={`Заблокирован @${activeLock.locked_by_username ?? activeLock.locked_by}`}
+                          >
+                            <Box
+                              component="span"
+                              sx={{
+                                px: '8px',
+                                py: '2.5px',
+                                borderRadius: '9999px',
+                                bgcolor: 'var(--md-warn-container)',
+                                color: 'var(--md-on-warn-container)',
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                              }}
+                            >
+                              <LockOutlinedIcon sx={{ fontSize: 12 }} />
+                              <span>Блок</span>
+                            </Box>
+                          </Tooltip>
+                        )}
+                        {node.node_type === 'file' && (
+                          <M3WorkerStatusBadge status={processingStatus} compact />
+                        )}
+                      </Box>
+                    )}
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontSize: '0.845rem', fontWeight: 500 }} noWrap title={node.name}>
                         {node.name}
                       </Typography>
-                      <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }} noWrap>
+                      <Typography sx={{ fontSize: '0.75rem', color: 'var(--md-on-surface-variant)' }} noWrap>
                         {formatRelative(node.updated_at)}
+                        {node.node_type === 'file' && size !== null ? ` · ${formatBytes(size)}` : ''}
                       </Typography>
                     </Box>
                     <IconButton
@@ -823,26 +1238,91 @@ export default function ProjectPage() {
         {isTrash && items.length > 0 && (
           <List sx={{ px: '22px', pb: '22px', display: 'flex', flexDirection: 'column', gap: 1 }}>
             {items.map((node) => (
-              <ListItemButton key={node.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '14px' }}>
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <FileIcon node={node} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={node.name}
-                  secondary={`Удалён ${formatDateTime(node.trashed_at)}`}
-                  primaryTypographyProps={{ fontWeight: 500 }}
-                />
-                <Button size="small" startIcon={<RestoreIcon />} onClick={() => restoreMutation.mutate(node.id)}>
-                  Восстановить
-                </Button>
-                <Button size="small" color="error" startIcon={<DeleteOutlinedIcon />} onClick={() => deleteForever.mutate(node.id)}>
-                  Удалить навсегда
-                </Button>
-              </ListItemButton>
+              <Box
+                key={node.id}
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  borderRadius: '14px',
+                  bgcolor: 'var(--md-surface-container-low)',
+                  border: '1px solid var(--md-outline-variant)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <FileIcon node={node} size={22} />
+                <Box sx={{ flex: 1, minWidth: 160 }}>
+                  <Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }} noWrap>
+                    {node.name}
+                  </Typography>
+                  <Typography sx={{ fontSize: '0.75rem', color: 'var(--md-on-surface-variant)' }}>
+                    Удалён {formatDateTime(node.trashed_at)}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<RestoreIcon />}
+                    onClick={() => restoreMutation.mutate(node.id)}
+                  >
+                    Восстановить
+                  </Button>
+                  <Button
+                    size="small"
+                    color="error"
+                    startIcon={<DeleteOutlinedIcon />}
+                    onClick={() => setDeleteForeverTarget({ id: node.id, name: node.name })}
+                  >
+                    Удалить навсегда
+                  </Button>
+                </Box>
+              </Box>
             ))}
           </List>
         )}
       </Box>
+
+      {externalDragOver && (
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 12,
+            zIndex: 30,
+            borderRadius: '20px',
+            bgcolor: 'color-mix(in srgb, var(--md-primary) 10%, var(--md-surface))',
+            border: '2px dashed var(--md-primary)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1.25,
+            pointerEvents: 'none',
+          }}
+        >
+          <Box
+            sx={{
+              width: 56,
+              height: 56,
+              borderRadius: '18px',
+              bgcolor: 'var(--md-primary-container)',
+              color: 'var(--md-on-primary-container)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <CloudUploadOutlinedIcon sx={{ fontSize: 28 }} />
+          </Box>
+          <Typography sx={{ fontSize: '1rem', fontWeight: 600, color: 'var(--md-on-surface)' }}>
+            Отпустите файлы для загрузки
+          </Typography>
+          <Typography sx={{ fontSize: '0.825rem', color: 'var(--md-on-surface-variant)' }}>
+            Папка назначения: {currentLocationLabel}
+          </Typography>
+        </Box>
+      )}
 
       <input ref={fileInputRef} type="file" multiple hidden onChange={(e) => onFilesPicked(e.target.files)} />
 
@@ -854,54 +1334,164 @@ export default function ProjectPage() {
         onCompleted={invalidate}
       />
 
-      <Dialog open={folderDialogOpen} onClose={() => setFolderDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={folderDialogOpen}
+        onClose={() => {
+          setFolderDialogOpen(false)
+          setFolderError(null)
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Новая папка</DialogTitle>
         <DialogContent sx={{ pt: '12px !important' }}>
-          {createFolder.isError && <Alert severity="error">{errorMessage(createFolder.error)}</Alert>}
+          {createFolder.isError && (
+            <Alert severity="error" sx={{ mb: 1.5 }}>
+              {errorMessage(createFolder.error)}
+            </Alert>
+          )}
           <TextField
             autoFocus
             fullWidth
             label="Название папки"
             value={folderName}
-            onChange={(e) => setFolderName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && folderName.trim()) createFolder.mutate(folderName.trim())
+            onChange={(e) => {
+              setFolderName(e.target.value)
+              if (folderError) setFolderError(null)
             }}
-            sx={{ mt: 1 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitCreateFolder()
+              }
+            }}
+            error={Boolean(folderError)}
+            helperText={folderError ?? undefined}
+            sx={{ mt: 0.5 }}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setFolderDialogOpen(false)} color="inherit">
+          <Button
+            onClick={() => {
+              setFolderDialogOpen(false)
+              setFolderError(null)
+            }}
+            color="inherit"
+          >
             Отмена
           </Button>
-          <Button variant="contained" disabled={!folderName.trim() || createFolder.isPending} onClick={() => createFolder.mutate(folderName.trim())}>
+          <Button variant="contained" disabled={createFolder.isPending} onClick={submitCreateFolder}>
             Создать
           </Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(renameTarget)} onClose={() => setRenameTarget(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={Boolean(renameTarget)}
+        onClose={() => {
+          setRenameTarget(null)
+          setRenameError(null)
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Переименовать</DialogTitle>
         <DialogContent sx={{ pt: '12px !important' }}>
-          {renameMutation.isError && <Alert severity="error">{errorMessage(renameMutation.error)}</Alert>}
+          {renameMutation.isError && (
+            <Alert severity="error" sx={{ mb: 1.5 }}>
+              {errorMessage(renameMutation.error)}
+            </Alert>
+          )}
           <TextField
             autoFocus
             fullWidth
+            label="Новое название"
             value={renameTarget?.name ?? ''}
-            onChange={(e) => setRenameTarget((t) => (t ? { ...t, name: e.target.value } : t))}
-            sx={{ mt: 1 }}
+            onChange={(e) => {
+              setRenameTarget((t) => (t ? { ...t, name: e.target.value } : t))
+              if (renameError) setRenameError(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitRename()
+              }
+            }}
+            error={Boolean(renameError)}
+            helperText={renameError ?? undefined}
+            sx={{ mt: 0.5 }}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setRenameTarget(null)} color="inherit">
+          <Button
+            onClick={() => {
+              setRenameTarget(null)
+              setRenameError(null)
+            }}
+            color="inherit"
+          >
             Отмена
           </Button>
-          <Button
-            variant="contained"
-            disabled={!renameTarget?.name.trim() || renameMutation.isPending}
-            onClick={() => renameTarget && renameMutation.mutate({ id: renameTarget.id, name: renameTarget.name.trim() })}
-          >
+          <Button variant="contained" disabled={renameMutation.isPending} onClick={submitRename}>
             Сохранить
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(shareTarget)} onClose={() => setShareTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Доступ — {shareTarget?.name}</DialogTitle>
+        <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography sx={{ fontSize: '0.84rem', color: 'var(--md-on-surface-variant)' }}>
+            {projectQuery.data.project_type === 'public'
+              ? 'Проект публичный — ссылка открыта всем пользователям на чтение.'
+              : 'Проект приватный — ссылка откроется только приглашённым участникам.'}
+          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              p: 1.25,
+              borderRadius: '12px',
+              bgcolor: 'var(--md-surface-dim)',
+              border: '1px solid var(--md-outline-variant)',
+            }}
+          >
+            <Typography sx={{ fontSize: '0.78rem', flex: 1, color: 'var(--md-on-surface-variant)' }} noWrap>
+              {shareTarget?.node_type === 'file'
+                ? `${window.location.origin}/files/${shareTarget.id}`
+                : `${window.location.origin}/projects/${projectId}`}
+            </Typography>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<ContentCopyOutlinedIcon sx={{ fontSize: 15 }} />}
+              onClick={() => {
+                const url =
+                  shareTarget?.node_type === 'file'
+                    ? `${window.location.origin}/files/${shareTarget.id}`
+                    : `${window.location.origin}/projects/${projectId}`
+                void navigator.clipboard?.writeText(url)
+                toast('Ссылка скопирована')
+              }}
+            >
+              Копировать
+            </Button>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          {isProjectAdmin && (
+            <Button
+              onClick={() => {
+                setShareTarget(null)
+                navigate(`/projects/${projectId}/settings`)
+              }}
+            >
+              Участники и роли
+            </Button>
+          )}
+          <Button onClick={() => setShareTarget(null)} color="inherit">
+            Готово
           </Button>
         </DialogActions>
       </Dialog>
@@ -957,6 +1547,7 @@ export default function ProjectPage() {
         {canWrite && (
           <MenuItem
             onClick={() => {
+              setRenameError(null)
               setRenameTarget({ id: menu!.node.id, name: menu!.node.name })
               setMenu(null)
             }}
@@ -969,6 +1560,7 @@ export default function ProjectPage() {
             onClick={() => {
               setTagsTarget({ id: menu!.node.id, name: menu!.node.name })
               setTagInput('')
+              setTagError(null)
               setMenu(null)
             }}
           >
@@ -978,7 +1570,7 @@ export default function ProjectPage() {
         {canWrite && (
           <MenuItem
             onClick={() => {
-              trashMutation.mutate(menu!.node.id)
+              trashMutation.mutate({ id: menu!.node.id, name: menu!.node.name })
               setMenu(null)
             }}
           >
@@ -1005,6 +1597,7 @@ export default function ProjectPage() {
         open={Boolean(tagsTarget)}
         onClose={() => {
           setTagsTarget(null)
+          setTagError(null)
           invalidate()
         }}
         maxWidth="xs"
@@ -1012,28 +1605,37 @@ export default function ProjectPage() {
       >
         <DialogTitle>Теги — {tagsTarget?.name}</DialogTitle>
         <DialogContent sx={{ pt: '12px !important' }}>
-          <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 2 }}>
             <TextField
               size="small"
               fullWidth
-              placeholder="Новый тег"
+              label="Название тега"
               value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && tagInput.trim() && tagsTarget) addTag.mutate({ id: tagsTarget.id, tag: tagInput.trim() })
+              onChange={(e) => {
+                setTagInput(e.target.value)
+                if (tagError) setTagError(null)
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  submitTag()
+                }
+              }}
+              error={Boolean(tagError)}
+              helperText={tagError ?? undefined}
             />
-            <Button
-              variant="contained"
-              disabled={!tagInput.trim() || addTag.isPending}
-              onClick={() => tagsTarget && addTag.mutate({ id: tagsTarget.id, tag: tagInput.trim() })}
-            >
+            <Button variant="contained" disabled={addTag.isPending} onClick={submitTag} sx={{ flexShrink: 0 }}>
               Добавить
             </Button>
           </Box>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
             {(nodeDetailsQuery.data?.user_tags ?? []).map((t) => (
-              <Chip key={t.tag} label={t.tag} onDelete={() => tagsTarget && removeTag.mutate({ id: tagsTarget.id, tag: t.tag })} />
+              <Chip
+                key={t.tag}
+                label={`#${t.tag}`}
+                size="small"
+                onDelete={() => tagsTarget && removeTag.mutate({ id: tagsTarget.id, tag: t.tag })}
+              />
             ))}
             {nodeDetailsQuery.data && nodeDetailsQuery.data.user_tags.length === 0 && (
               <Typography variant="body2" color="text.secondary">
@@ -1044,7 +1646,25 @@ export default function ProjectPage() {
         </DialogContent>
       </Dialog>
 
-      <Snackbar open={Boolean(snack)} autoHideDuration={2500} onClose={() => setSnack(null)} message={snack} />
+      <ConfirmDialog
+        open={Boolean(deleteForeverTarget)}
+        title="Удалить навсегда?"
+        description={`«${deleteForeverTarget?.name ?? ''}» будет удалён без возможности восстановления.`}
+        confirmLabel="Удалить навсегда"
+        busy={deleteForever.isPending}
+        onConfirm={() => deleteForeverTarget && deleteForever.mutate(deleteForeverTarget.id)}
+        onClose={() => setDeleteForeverTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={emptyTrashOpen}
+        title="Очистить корзину?"
+        description={`Все объекты в корзине (${items.length}) будут удалены безвозвратно.`}
+        confirmLabel="Очистить"
+        busy={emptyTrash.isPending}
+        onConfirm={() => emptyTrash.mutate(items.map((i) => i.id))}
+        onClose={() => setEmptyTrashOpen(false)}
+      />
     </Box>
   )
 }
@@ -1066,8 +1686,6 @@ function MoveNodeDialog({
   onClose: () => void
   onMove: (targetParentId: number | null, targetLabel: string) => void
 }) {
-  const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
   const [path, setPath] = useState<Crumb[]>([{ id: null, name: projectName }])
   const browseFolderId = path[path.length - 1].id
   const browseLabel = path.length === 1 ? 'корень проекта' : path[path.length - 1].name
@@ -1085,33 +1703,30 @@ function MoveNodeDialog({
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Переместить {node.name}</DialogTitle>
+      <DialogTitle>Переместить «{node.name}»</DialogTitle>
       <DialogContent sx={{ pt: '8px !important' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.25, mb: 1.5 }}>
           {path.map((crumb, i) => {
             const isLast = i === path.length - 1
             return (
               <Box key={`${crumb.id ?? 'root'}-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                {i > 0 && <ChevronRightIcon sx={{ fontSize: 16, color: 'text.secondary' }} />}
-                <Box
-                  component="button"
+                {i > 0 && <ChevronRightIcon sx={{ fontSize: 16, color: 'var(--md-on-surface-muted)' }} />}
+                <ButtonBase
+                  disabled={isLast}
                   onClick={() => !isLast && setPath((prev) => prev.slice(0, i + 1))}
                   sx={{
-                    border: 'none',
-                    bgcolor: 'transparent',
                     px: 1,
                     py: 0.4,
-                    borderRadius: 9999,
-                    font: 'inherit',
+                    borderRadius: '14px',
                     fontSize: '0.84rem',
                     fontWeight: isLast ? 600 : 500,
-                    color: isLast ? 'text.primary' : 'text.secondary',
+                    color: isLast ? 'var(--md-on-surface)' : 'var(--md-on-surface-variant)',
                     cursor: isLast ? 'default' : 'pointer',
-                    '&:hover': isLast ? undefined : { bgcolor: s.surfaceContainer },
+                    '&:hover': isLast ? undefined : { bgcolor: 'var(--md-surface-container)' },
                   }}
                 >
                   {i === 0 ? 'Корень проекта' : crumb.name}
-                </Box>
+                </ButtonBase>
               </Box>
             )
           })}
@@ -1120,7 +1735,8 @@ function MoveNodeDialog({
         <Box
           sx={{
             borderRadius: '14px',
-            bgcolor: s.surfaceDim,
+            bgcolor: 'var(--md-surface-dim)',
+            border: '1px solid var(--md-outline-variant)',
             minHeight: 160,
             maxHeight: 280,
             overflowY: 'auto',
@@ -1129,7 +1745,7 @@ function MoveNodeDialog({
         >
           {foldersQuery.isLoading ? (
             <Box sx={{ py: 5, display: 'grid', placeItems: 'center' }}>
-              <CircularProgress size={22} />
+              <M3MorphLoader size={22} contained />
             </Box>
           ) : subfolders.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 5 }}>
@@ -1144,10 +1760,10 @@ function MoveNodeDialog({
                   sx={{ borderRadius: '10px', py: 0.75 }}
                 >
                   <ListItemIcon sx={{ minWidth: 34 }}>
-                    <FolderOutlinedIcon sx={{ fontSize: 20, color: 'primary.main' }} />
+                    <FolderOutlinedIcon sx={{ fontSize: 20, color: 'var(--md-primary)' }} />
                   </ListItemIcon>
                   <ListItemText primary={folder.name} primaryTypographyProps={{ variant: 'body2', noWrap: true }} />
-                  <ChevronRightIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                  <ChevronRightIcon sx={{ fontSize: 18, color: 'var(--md-on-surface-muted)' }} />
                 </ListItemButton>
               ))}
             </List>

@@ -96,9 +96,20 @@ func (h *SearchHandler) SearchFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	exact := false
+	if rawExact := strings.TrimSpace(query.Get("exact")); rawExact != "" {
+		parsed, err := strconv.ParseBool(rawExact)
+		if err != nil {
+			WriteError(w, &shared.ValidationError{Field: "exact", Message: "must be a boolean"})
+			return
+		}
+		exact = parsed
+	}
+
 	actor := shared.ActorFromContext(r.Context())
 	results, err := h.service.SearchFiles(r.Context(), actor, appindexing.SearchInput{
 		Query:     query.Get("q"),
+		Exact:     exact,
 		FileKind:  fileKind,
 		TakenFrom: takenFrom,
 		TakenTo:   takenTo,

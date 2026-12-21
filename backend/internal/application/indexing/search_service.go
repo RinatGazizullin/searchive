@@ -20,6 +20,7 @@ const (
 
 type SearchInput struct {
 	Query     string
+	Exact     bool
 	FileKind  *domainindexing.FileKind
 	TakenFrom *time.Time
 	TakenTo   *time.Time
@@ -78,6 +79,7 @@ func (s *SearchService) SearchFiles(ctx context.Context, actor shared.Actor, inp
 	results, err := s.repo.SearchAccessibleFiles(ctx, domainindexing.SearchQuery{
 		UserID:    actor.UserID,
 		Query:     trimmedQuery,
+		Exact:     input.Exact,
 		FileKind:  input.FileKind,
 		TakenFrom: input.TakenFrom,
 		TakenTo:   input.TakenTo,
