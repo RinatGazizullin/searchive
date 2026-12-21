@@ -1,58 +1,62 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
+  Drawer,
   IconButton,
-  List,
-  ListItem,
-  ListItemText,
+  Menu,
   MenuItem,
-  Snackbar,
   Stack,
-  Tab,
-  Tabs,
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import { useNavigate, useParams } from 'react-router'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import CloseIcon from '@mui/icons-material/Close'
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import RestoreIcon from '@mui/icons-material/Restore'
-import SendIcon from '@mui/icons-material/Send'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
+import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import { filesApi, nodesApi, collabApi, activityApi, moderationApi, uploadsApi } from '@/shared/api/endpoints'
 import { ApiError, errorMessage } from '@/shared/api/client'
 import { ErrorState, LoadingState } from '@/shared/ui/states'
 import { FileIcon } from '@/shared/ui/FileIcon'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
-import { UserAvatar } from '@/shared/ui/users'
+import { CommentsThread } from '@/shared/ui/CommentsThread'
+import { TagsSection } from '@/shared/ui/TagsSection'
+import { M3MorphLoader, useTabGlide } from '@/shared/ui/expressive'
+import { toast } from '@/shared/ui/toast'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore } from '@/app/store/ui'
-import { getSurfaceTokens } from '@/app/theme'
-import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
-import { KIND_LABELS, PROCESSING_LABELS, REASON_LABELS, actionLabel } from '@/shared/lib/labels'
+import { formatBytes, formatDateTime } from '@/shared/lib/format'
+import { KIND_LABELS, PROCESSING_LABELS, REASON_LABELS, ROLE_LABELS, actionLabel } from '@/shared/lib/labels'
 import type { FileKind, ReasonType } from '@/shared/api/types'
 
 const REASONS: ReasonType[] = ['spam', 'harassment', 'inappropriate', 'illegal', 'violence', 'other']
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif'])
+
+type StageMode = 'preview' | 'text'
+type PanelTab = 'details' | 'versions' | 'comments' | 'activity'
 
 function isImageFile(name: string, kind?: FileKind | null): boolean {
   if (kind === 'image') return true
@@ -66,37 +70,59 @@ function isPdfFile(name: string, mime?: string | null): boolean {
 }
 
 export default function FilePage() {
-  const theme = useTheme()
-  const s = getSurfaceTokens(theme.palette.mode)
+  const isCompactViewport = useMediaQuery('(max-width:1260px)')
   const { fileId: fileIdParam } = useParams()
   const fileId = Number(fileIdParam)
   const me = useAuthStore((st) => st.user)
   const selectNode = useUiStore((st) => st.selectNode)
+  const inspectorOpen = useUiStore((st) => st.inspectorOpen)
+  const setInspectorOpen = useUiStore((st) => st.setInspectorOpen)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const versionInputRef = useRef<HTMLInputElement>(null)
 
-  const [tab, setTab] = useState<'view' | 'versions' | 'comments' | 'activity'>('view')
-  const [commentText, setCommentText] = useState('')
-  const [editingComment, setEditingComment] = useState<{ id: number; content: string } | null>(null)
+  const [stageMode, setStageMode] = useState<StageMode>('preview')
+  const [panelTab, setPanelTab] = useState<PanelTab>('comments')
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState<ReasonType>('other')
   const [restoreSnapshotId, setRestoreSnapshotId] = useState<number | null>(null)
-  const [snack, setSnack] = useState<string | null>(null)
-  const [lockBusy, setLockBusy] = useState(false)
+  const [forceUnlockOpen, setForceUnlockOpen] = useState(false)
+  const [trashConfirmOpen, setTrashConfirmOpen] = useState(false)
+
+  const stageGlideRef = useTabGlide(stageMode, 'pill')
+  const panelGlideRef = useTabGlide(panelTab, 'underline')
 
   useEffect(() => {
     if (!Number.isNaN(fileId)) selectNode(fileId)
+    setStageMode('preview')
   }, [fileId, selectNode])
 
   const nodeQuery = useQuery({ queryKey: ['node', fileId], queryFn: () => nodesApi.getNode(fileId) })
-  const versionsQuery = useQuery({ queryKey: ['versions', fileId], queryFn: () => filesApi.listVersions(fileId), enabled: tab === 'versions' })
-  const commentsQuery = useQuery({ queryKey: ['comments', fileId], queryFn: () => collabApi.listFileComments(fileId) })
-  const activityQuery = useQuery({ queryKey: ['file-activity', fileId], queryFn: () => activityApi.listFileActivity(fileId), enabled: tab === 'activity' })
+  const versionsQuery = useQuery({
+    queryKey: ['versions', fileId],
+    queryFn: () => filesApi.listVersions(fileId),
+    enabled: Boolean(fileId),
+  })
+  const commentsQuery = useQuery({
+    queryKey: ['comments', fileId],
+    queryFn: () => collabApi.listFileComments(fileId),
+    enabled: Boolean(fileId),
+  })
+  const activityQuery = useQuery({
+    queryKey: ['file-activity', fileId],
+    queryFn: () => activityApi.listFileActivity(fileId),
+    enabled: panelTab === 'activity',
+  })
 
   const node = nodeQuery.data
   const snapshotId = node?.latest_snapshot?.id
   const canEdit = node ? ['redactor', 'admin'].includes(node.effective_role) : false
-  const canComment = node ? ['comment', 'redactor', 'admin'].includes(node.effective_role) : false
+  const isAdmin = node?.effective_role === 'admin'
   const lock = node?.active_lock ?? null
   const myLock = Boolean(lock && me && lock.locked_by === me.id)
 
@@ -112,19 +138,20 @@ export default function FilePage() {
       const res = await filesApi.getDownloadUrl(fileId, snapshotId)
       window.open(res.url, '_blank')
     },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
   })
 
   const lockMutation = useMutation({
-    mutationFn: async (release: boolean) => {
-      if (release) return filesApi.releaseLock(fileId)
+    mutationFn: async ({ release, force }: { release: boolean; force?: boolean }) => {
+      if (release) return filesApi.releaseLock(fileId, Boolean(force))
       return filesApi.acquireLock(fileId)
     },
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
       invalidateAll()
-      setSnack(lock ? 'Блокировка снята' : 'Файл заблокирован для редактирования')
+      setForceUnlockOpen(false)
+      toast(vars.release ? 'Блокировка снята' : 'Файл заблокирован для редактирования')
     },
-    onError: (e) => setSnack(errorMessage(e)),
-    onSettled: () => setLockBusy(false),
+    onError: (err) => toast(errorMessage(err), { warn: true }),
   })
 
   const restoreMutation = useMutation({
@@ -132,8 +159,30 @@ export default function FilePage() {
     onSuccess: () => {
       invalidateAll()
       setRestoreSnapshotId(null)
-      setSnack('Восстановлена предыдущая версия')
+      toast('Восстановлена предыдущая версия')
     },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
+  })
+
+  const renameMutation = useMutation({
+    mutationFn: (name: string) => nodesApi.updateNode(fileId, { name }),
+    onSuccess: (_, name) => {
+      invalidateAll()
+      setRenameOpen(false)
+      setRenameError(null)
+      toast('Файл переименован', { description: name })
+    },
+  })
+
+  const trashMutation = useMutation({
+    mutationFn: () => nodesApi.trash(fileId),
+    onSuccess: () => {
+      setTrashConfirmOpen(false)
+      toast('Файл перемещён в корзину')
+      if (node) navigate(`/projects/${node.project_id}`)
+      else navigate('/')
+    },
+    onError: (err) => toast(errorMessage(err), { warn: true }),
   })
 
   const newVersionMutation = useMutation({
@@ -152,29 +201,15 @@ export default function FilePage() {
     },
     onSuccess: () => {
       invalidateAll()
-      setSnack('Новая версия загружена')
+      toast('Новая версия загружена')
     },
-  })
-
-  const addComment = useMutation({
-    mutationFn: (content: string) => collabApi.createComment(snapshotId!, content),
-    onSuccess: () => {
-      setCommentText('')
-      void queryClient.invalidateQueries({ queryKey: ['comments', fileId] })
+    onError: (err) => {
+      const msg =
+        err instanceof ApiError && err.code === 'FILE_LOCKED'
+          ? 'Файл заблокирован другим пользователем'
+          : errorMessage(err)
+      toast(msg, { warn: true })
     },
-  })
-
-  const updateComment = useMutation({
-    mutationFn: ({ id, content }: { id: number; content: string }) => collabApi.updateComment(id, content),
-    onSuccess: () => {
-      setEditingComment(null)
-      void queryClient.invalidateQueries({ queryKey: ['comments', fileId] })
-    },
-  })
-
-  const deleteComment = useMutation({
-    mutationFn: (id: number) => collabApi.deleteComment(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['comments', fileId] }),
   })
 
   const reportMutation = useMutation({
@@ -186,192 +221,609 @@ export default function FilePage() {
       }),
     onSuccess: () => {
       setReportOpen(false)
-      setSnack('Жалоба отправлена модераторам')
+      toast('Жалоба отправлена модераторам')
     },
   })
 
-  if (nodeQuery.isLoading) return <LoadingState />
-  if (nodeQuery.isError || !node) return <ErrorState message={errorMessage(nodeQuery.error)} onRetry={() => void nodeQuery.refetch()} />
+  if (nodeQuery.isLoading) {
+    return (
+      <Box sx={{ p: 4 }}>
+        <LoadingState />
+      </Box>
+    )
+  }
+  if (nodeQuery.isError || !node) {
+    return (
+      <Box sx={{ p: 4 }}>
+        <ErrorState message={errorMessage(nodeQuery.error)} onRetry={() => void nodeQuery.refetch()} />
+      </Box>
+    )
+  }
 
-  const pathParts = node.path ? node.path.split('/').filter(Boolean) : []
   const commentCount = commentsQuery.data?.length ?? 0
   const isImage = isImageFile(node.name, node.file_kind)
   const isPdf = isPdfFile(node.name, node.mime_type)
+  const isProcessing = node.processing_status === 'pending' || node.processing_status === 'acquired'
+  const metaParts = [
+    node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл',
+    node.latest_snapshot ? `v${node.latest_snapshot.version}` : null,
+    node.latest_snapshot?.size ? formatBytes(node.latest_snapshot.size) : null,
+  ].filter(Boolean)
 
-  return (
-    <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {/* Breadcrumb bar */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-        <Button
-          size="small"
-          color="inherit"
-          startIcon={<ArrowBackIcon sx={{ fontSize: 16 }} />}
-          onClick={() => navigate(`/projects/${node.project_id}`)}
-          sx={{ px: 1.25, height: 30, color: 'text.secondary' }}
+  const submitRename = () => {
+    const trimmed = renameValue.trim()
+    if (!trimmed) {
+      setRenameError('Введите название файла')
+      return
+    }
+    setRenameError(null)
+    renameMutation.mutate(trimmed)
+  }
+
+  const panelTabs: Array<{ id: PanelTab; label: string }> = [
+    { id: 'details', label: 'Сведения' },
+    { id: 'versions', label: 'Версии' },
+    { id: 'comments', label: commentCount > 0 ? `Комменты (${commentCount})` : 'Комменты' },
+    { id: 'activity', label: 'История' },
+  ]
+
+  const rightPanelContent = (
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: 'var(--md-surface)' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          borderBottom: '1px solid var(--md-outline-variant)',
+          pr: 0.75,
+          flexShrink: 0,
+        }}
+      >
+        <Box
+          ref={panelGlideRef}
+          sx={{
+            position: 'relative',
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
+            px: 1,
+          }}
         >
-          К проекту
-        </Button>
-        {pathParts.map((part, i) => (
-          <Box key={`${part}-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <ChevronRightIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-            <Typography
-              variant="body2"
-              sx={{
-                color: i === pathParts.length - 1 ? 'text.primary' : 'text.secondary',
-                fontWeight: i === pathParts.length - 1 ? 500 : 400,
-              }}
-            >
-              {part}
-            </Typography>
-          </Box>
-        ))}
+          {panelTabs.map((item) => {
+            const active = panelTab === item.id
+            return (
+              <ButtonBase
+                key={item.id}
+                data-glide-active={active ? 'true' : undefined}
+                onClick={() => setPanelTab(item.id)}
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                  py: 1.45,
+                  px: 0.6,
+                  borderBottom: '3px solid',
+                  borderBottomColor: active ? 'var(--md-primary)' : 'transparent',
+                  color: active ? 'var(--md-primary)' : 'var(--md-on-surface-variant)',
+                  fontSize: '0.775rem',
+                  fontWeight: active ? 600 : 500,
+                  whiteSpace: 'nowrap',
+                  transition: 'color 160ms ease',
+                  '&:hover': { color: 'var(--md-on-surface)' },
+                }}
+              >
+                {item.label}
+              </ButtonBase>
+            )
+          })}
+        </Box>
+        {isCompactViewport && (
+          <IconButton size="small" onClick={() => setInspectorOpen(false)} aria-label="Закрыть панель">
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        )}
       </Box>
 
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75, minWidth: 0, flex: 1 }}>
+      {panelTab === 'comments' && (
+        <CommentsThread
+          fileId={fileId}
+          snapshotId={snapshotId}
+          effectiveRole={node.effective_role}
+          versions={versionsQuery.data}
+        />
+      )}
+
+      {panelTab === 'details' && (
+        <Box sx={{ flex: 1, overflowY: 'auto', p: 2.25, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600 }}>Блокировка</Typography>
+              {lock ? (
+                myLock ? (
+                  <ButtonBase
+                    disabled={lockMutation.isPending}
+                    onClick={() => lockMutation.mutate({ release: true })}
+                    sx={{
+                      px: 1,
+                      py: 0.35,
+                      borderRadius: '10px',
+                      fontSize: '0.78rem',
+                      fontWeight: 500,
+                      color: 'var(--md-primary)',
+                      '&:hover': { bgcolor: 'var(--md-surface-container)' },
+                    }}
+                  >
+                    Снять
+                  </ButtonBase>
+                ) : isAdmin ? (
+                  <ButtonBase
+                    disabled={lockMutation.isPending}
+                    onClick={() => setForceUnlockOpen(true)}
+                    sx={{
+                      px: 1,
+                      py: 0.35,
+                      borderRadius: '10px',
+                      fontSize: '0.78rem',
+                      fontWeight: 500,
+                      color: 'var(--md-primary)',
+                      '&:hover': { bgcolor: 'var(--md-surface-container)' },
+                    }}
+                  >
+                    Снять принудительно
+                  </ButtonBase>
+                ) : null
+              ) : canEdit ? (
+                <ButtonBase
+                  disabled={lockMutation.isPending}
+                  onClick={() => lockMutation.mutate({ release: false })}
+                  sx={{
+                    px: 1,
+                    py: 0.35,
+                    borderRadius: '10px',
+                    fontSize: '0.78rem',
+                    fontWeight: 500,
+                    color: 'var(--md-primary)',
+                    '&:hover': { bgcolor: 'var(--md-surface-container)' },
+                  }}
+                >
+                  Заблокировать
+                </ButtonBase>
+              ) : null}
+            </Box>
+
+            {lock ? (
+              <Chip
+                size="small"
+                icon={<LockOutlinedIcon sx={{ fontSize: '14px !important' }} />}
+                label={
+                  myLock
+                    ? `Заблокировано вами до ${formatDateTime(lock.expires_at)}`
+                    : `@${lock.locked_by_username ?? lock.locked_by} до ${formatDateTime(lock.expires_at)}`
+                }
+                sx={{
+                  alignSelf: 'flex-start',
+                  height: 26,
+                  borderRadius: '13px',
+                  fontSize: '0.74rem',
+                  bgcolor: myLock ? 'var(--md-primary-container)' : 'var(--md-warn-container)',
+                  color: myLock ? 'var(--md-on-primary-container)' : 'var(--md-on-warn-container)',
+                  '& .MuiChip-icon': { color: 'inherit' },
+                }}
+              />
+            ) : (
+              <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-muted)' }}>
+                Свободен для редактирования
+              </Typography>
+            )}
+          </Box>
+
+          <Divider />
+
+          <TagsSection
+            nodeId={node.id}
+            isFile
+            canWrite={canEdit}
+            userTags={node.user_tags}
+            autoTags={node.content?.auto_tags ?? []}
+          />
+
+          <Divider />
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600 }}>Свойства</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <DetailCell label="Тип" value={node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл'} />
+              {node.latest_snapshot && <DetailCell label="Версия" value={`v${node.latest_snapshot.version}`} mono />}
+              {node.latest_snapshot && <DetailCell label="Размер" value={formatBytes(node.latest_snapshot.size)} />}
+              <DetailCell label="Права" value={ROLE_LABELS[node.effective_role]} />
+              <DetailCell label="Создан" value={formatDateTime(node.created_at)} />
+              <DetailCell label="Изменён" value={formatDateTime(node.updated_at)} />
+            </Box>
+            {node.mime_type && <DetailCell label="MIME-тип" value={node.mime_type} mono />}
+            {node.path && <DetailCell label="Путь" value={node.path} mono />}
+            {node.content?.taken_at && <DetailCell label="Дата съёмки" value={formatDateTime(node.content.taken_at)} />}
+            {node.content?.camera_model && <DetailCell label="Камера" value={node.content.camera_model} />}
+            {node.content?.latitude != null && node.content?.longitude != null && (
+              <DetailCell
+                label="Координаты"
+                value={`${node.content.latitude.toFixed(5)}, ${node.content.longitude.toFixed(5)}`}
+                mono
+              />
+            )}
+          </Box>
+        </Box>
+      )}
+
+      {panelTab === 'versions' && (
+        <Box sx={{ flex: 1, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+          {canEdit && !lock && (
+            <Button
+              variant="outlined"
+              size="small"
+              fullWidth
+              startIcon={<UploadFileOutlinedIcon sx={{ fontSize: 16 }} />}
+              disabled={newVersionMutation.isPending}
+              onClick={() => versionInputRef.current?.click()}
+            >
+              Загрузить новую версию
+            </Button>
+          )}
+          {versionsQuery.isLoading ? (
+            <Box sx={{ py: 5, display: 'grid', placeItems: 'center' }}>
+              <M3MorphLoader size={22} contained />
+            </Box>
+          ) : (
+            <Stack spacing={1}>
+              {(versionsQuery.data ?? []).map((snap) => {
+                const isCurrent = snap.id === snapshotId
+                return (
+                  <Box
+                    key={snap.id}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: '14px',
+                      bgcolor: isCurrent ? 'var(--md-surface-container-low)' : 'var(--md-surface-dim)',
+                      border: '1px solid',
+                      borderColor: isCurrent ? 'var(--md-outline)' : 'var(--md-outline-variant)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Typography
+                          sx={{ fontWeight: 600, fontSize: '0.84rem', fontFamily: '"JetBrains Mono", monospace' }}
+                        >
+                          v{snap.version}
+                        </Typography>
+                        {isCurrent && (
+                          <Box
+                            component="span"
+                            sx={{
+                              px: 0.85,
+                              py: 0.15,
+                              borderRadius: '10px',
+                              bgcolor: 'var(--md-secondary-container)',
+                              color: 'var(--md-on-secondary-container)',
+                              fontSize: '0.68rem',
+                              fontWeight: 600,
+                            }}
+                          >
+                            Текущая
+                          </Box>
+                        )}
+                      </Box>
+                      <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-variant)', mt: 0.35 }}>
+                        {formatDateTime(snap.modified_at)}
+                        {snap.modified_by_username ? ` · @${snap.modified_by_username}` : ''}
+                        {snap.size ? ` · ${formatBytes(snap.size)}` : ''}
+                      </Typography>
+                    </Box>
+                    {!isCurrent && canEdit && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<RestoreIcon sx={{ fontSize: 15 }} />}
+                        onClick={() => setRestoreSnapshotId(snap.id)}
+                        sx={{ flexShrink: 0, height: 30, px: 1.25, fontSize: '0.75rem' }}
+                      >
+                        Вернуть
+                      </Button>
+                    )}
+                  </Box>
+                )
+              })}
+            </Stack>
+          )}
+        </Box>
+      )}
+
+      {panelTab === 'activity' && (
+        <Box sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
+          {activityQuery.isLoading ? (
+            <Box sx={{ py: 5, display: 'grid', placeItems: 'center' }}>
+              <M3MorphLoader size={22} contained />
+            </Box>
+          ) : (activityQuery.data?.length ?? 0) === 0 ? (
+            <Box
+              sx={{
+                py: 6,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 0.75,
+                color: 'var(--md-on-surface-muted)',
+              }}
+            >
+              <HistoryOutlinedIcon sx={{ fontSize: 28, opacity: 0.7 }} />
+              <Typography sx={{ fontSize: '0.84rem' }}>Событий пока нет</Typography>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {(activityQuery.data ?? []).map((ev) => (
+                <Box key={ev.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25 }}>
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      bgcolor: 'var(--md-primary)',
+                      mt: '6px',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ fontSize: '0.82rem', fontWeight: 500, lineHeight: 1.35 }}>
+                      {actionLabel(ev.action)}
+                    </Typography>
+                    <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)', mt: 0.2 }}>
+                      {formatDateTime(ev.created_at)}
+                      {ev.actor_username ? ` · @${ev.actor_username}` : ''}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+      )}
+    </Box>
+  )
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <Box
+        sx={{
+          minHeight: 56,
+          px: 2,
+          py: 0.75,
+          borderBottom: '1px solid var(--md-outline-variant)',
+          bgcolor: 'var(--md-surface)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          flexWrap: 'wrap',
+          flexShrink: 0,
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
+          <Tooltip title="К проекту">
+            <IconButton size="small" onClick={() => navigate(`/projects/${node.project_id}`)} aria-label="Назад к проекту">
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <Box
             sx={{
-              width: 46,
-              height: 46,
-              borderRadius: '14px',
-              bgcolor: isImage ? s.tertiaryContainer : s.primaryContainer,
+              width: 30,
+              height: 30,
+              borderRadius: '9px',
+              bgcolor: isImage ? 'var(--md-tertiary-container)' : 'var(--md-primary-container)',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
             }}
           >
-            <FileIcon node={node} size={24} color={isImage ? s.onTertiaryContainer : s.onPrimaryContainer} />
+            <FileIcon
+              node={node}
+              size={17}
+              color={isImage ? 'var(--md-on-tertiary-container)' : 'var(--md-on-primary-container)'}
+            />
           </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="h5" noWrap>
-                {node.name}
-              </Typography>
-              {node.processing_status && node.processing_status !== 'done' && (
-                <Chip
-                  size="small"
-                  label={PROCESSING_LABELS[node.processing_status]}
-                  sx={{
-                    borderRadius: 9999,
-                    bgcolor: s.tertiaryContainer,
-                    color: s.onTertiaryContainer,
-                  }}
-                />
-              )}
-              {lock && (
-                <Tooltip title={`Заблокирован: @${lock.locked_by_username ?? lock.locked_by} до ${formatDateTime(lock.expires_at)}`}>
-                  <Chip
-                    size="small"
-                    icon={<LockOutlinedIcon />}
-                    label={myLock ? 'Заблокировано вами' : `@${lock.locked_by_username ?? lock.locked_by}`}
-                    sx={{
-                      borderRadius: 9999,
-                      bgcolor: myLock ? s.primaryContainer : s.warnContainer,
-                      color: myLock ? s.onPrimaryContainer : s.onWarnContainer,
-                      '& .MuiChip-icon': { color: 'inherit' },
-                    }}
-                  />
-                </Tooltip>
-              )}
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              {node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл'}
-              {node.latest_snapshot ? ` · v${node.latest_snapshot.version}` : ''}
-              {node.latest_snapshot?.size ? ` · ${formatBytes(node.latest_snapshot.size)}` : ''}
+          <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
+            <Typography sx={{ fontSize: '0.92rem', fontWeight: 600 }} noWrap title={node.name}>
+              {node.name}
+            </Typography>
+            <Typography sx={{ fontSize: '0.76rem', color: 'var(--md-on-surface-muted)' }} noWrap>
+              {metaParts.join(' · ')}
             </Typography>
           </Box>
-        </Box>
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          {canEdit && !lock && (
-            <Button
-              variant="outlined"
-              startIcon={<LockOutlinedIcon fontSize="small" />}
-              disabled={lockBusy}
-              onClick={() => {
-                setLockBusy(true)
-                lockMutation.mutate(false)
-              }}
-            >
-              Заблокировать
-            </Button>
-          )}
-          {myLock && (
-            <Button
-              variant="outlined"
-              startIcon={<LockOpenOutlinedIcon fontSize="small" />}
-              disabled={lockBusy}
-              onClick={() => {
-                setLockBusy(true)
-                lockMutation.mutate(true)
-              }}
-            >
-              Снять блокировку
-            </Button>
-          )}
-          {canEdit && !lock && (
-            <Button variant="outlined" component="label" startIcon={<UploadFileOutlinedIcon fontSize="small" />}>
-              Новая версия
-              <input
-                type="file"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) newVersionMutation.mutate(f)
-                  e.target.value = ''
+          {lock && (
+            <Tooltip title={`Заблокирован: @${lock.locked_by_username ?? lock.locked_by}`}>
+              <Chip
+                size="small"
+                icon={<LockOutlinedIcon sx={{ fontSize: '13px !important' }} />}
+                label={myLock ? 'Ваш блок' : `@${lock.locked_by_username ?? lock.locked_by}`}
+                sx={{
+                  height: 24,
+                  borderRadius: '12px',
+                  fontSize: '0.72rem',
+                  bgcolor: myLock ? 'var(--md-primary-container)' : 'var(--md-warn-container)',
+                  color: myLock ? 'var(--md-on-primary-container)' : 'var(--md-on-warn-container)',
+                  '& .MuiChip-icon': { color: 'inherit' },
                 }}
               />
-            </Button>
+            </Tooltip>
           )}
+          {isProcessing && (
+            <Chip
+              size="small"
+              icon={<M3MorphLoader size={12} />}
+              label={PROCESSING_LABELS[node.processing_status!]}
+              sx={{
+                height: 24,
+                borderRadius: '12px',
+                fontSize: '0.72rem',
+                bgcolor: 'var(--md-tertiary-container)',
+                color: 'var(--md-on-tertiary-container)',
+              }}
+            />
+          )}
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+          <Box
+            ref={stageGlideRef}
+            sx={{
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              p: '3px',
+              borderRadius: '18px',
+              bgcolor: 'var(--md-surface-container-low)',
+              border: '1px solid var(--md-outline-variant)',
+            }}
+          >
+            {(
+              [
+                { id: 'preview', label: 'Превью' },
+                { id: 'text', label: 'Текст' },
+              ] as const
+            ).map((opt) => {
+              const active = stageMode === opt.id
+              return (
+                <ButtonBase
+                  key={opt.id}
+                  data-glide-active={active ? 'true' : undefined}
+                  onClick={() => setStageMode(opt.id)}
+                  sx={{
+                    position: 'relative',
+                    zIndex: 1,
+                    height: 28,
+                    px: 1.5,
+                    borderRadius: '14px',
+                    fontSize: '0.78rem',
+                    fontWeight: 500,
+                    bgcolor: active ? 'var(--md-secondary-container)' : 'transparent',
+                    color: active ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
+                    transition: 'color 150ms ease, background-color 150ms ease',
+                  }}
+                >
+                  {opt.label}
+                </ButtonBase>
+              )
+            })}
+          </Box>
+
           <Button
+            size="small"
+            variant="outlined"
+            startIcon={<PersonAddAlt1OutlinedIcon sx={{ fontSize: 16 }} />}
+            onClick={() => setShareOpen(true)}
+            sx={{ height: 34 }}
+          >
+            Доступ
+          </Button>
+          <Button
+            size="small"
             variant="contained"
-            startIcon={<DownloadOutlinedIcon fontSize="small" />}
+            startIcon={<DownloadOutlinedIcon sx={{ fontSize: 16 }} />}
             disabled={downloadMutation.isPending}
             onClick={() => downloadMutation.mutate()}
+            sx={{ height: 34 }}
           >
             Скачать
           </Button>
-          <Tooltip title="Пожаловаться на файл">
-            <IconButton onClick={() => setReportOpen(true)} sx={{ color: 'text.secondary' }}>
-              <FlagOutlinedIcon fontSize="small" />
+          <Tooltip title="Ещё действия">
+            <IconButton
+              size="small"
+              aria-label="Ещё действия"
+              onClick={(e) => setMenuAnchor(e.currentTarget)}
+              sx={{ width: 34, height: 34 }}
+            >
+              <MoreVertIcon fontSize="small" />
             </IconButton>
           </Tooltip>
         </Box>
       </Box>
 
-      {newVersionMutation.isError && (
-        <Alert severity="error">
-          {newVersionMutation.error instanceof ApiError && newVersionMutation.error.code === 'FILE_LOCKED'
-            ? 'Файл заблокирован другим пользователем'
-            : errorMessage(newVersionMutation.error)}
-        </Alert>
-      )}
-
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tab value="view" label="Просмотр" />
-        <Tab value="versions" label={`Версии (${node.latest_snapshot?.version ?? 1})`} />
-        <Tab value="comments" label={commentCount > 0 ? `Комментарии (${commentCount})` : 'Комментарии'} />
-        <Tab value="activity" label="Активность" />
-      </Tabs>
-
-      {tab === 'view' && (
+      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
         <Box
           sx={{
-            width: '100%',
-            minHeight: 420,
-            p: 3,
-            borderRadius: '16px',
-            bgcolor: s.surfaceDim,
-            border: '1px solid',
-            borderColor: 'divider',
+            flex: 1,
+            minWidth: 0,
+            minHeight: 0,
+            bgcolor: 'var(--md-surface-dim)',
+            overflowY: 'auto',
+            p: 2.5,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: stageMode === 'text' ? 'flex-start' : 'center',
           }}
         >
-          {isImage && snapshotId ? (
+          {stageMode === 'text' ? (
+            node.content?.snippet_text ? (
+              <Box
+                sx={{
+                  width: '100%',
+                  maxWidth: 760,
+                  bgcolor: 'var(--md-surface)',
+                  border: '1px solid var(--md-outline-variant)',
+                  borderRadius: '16px',
+                  p: 3,
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                  <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>
+                    Извлечённый текст
+                  </Typography>
+                  <Button
+                    size="small"
+                    startIcon={<ContentCopyOutlinedIcon sx={{ fontSize: 14 }} />}
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(node.content?.snippet_text ?? '')
+                      toast('Текст скопирован')
+                    }}
+                  >
+                    Копировать
+                  </Button>
+                </Box>
+                <Typography
+                  component="pre"
+                  sx={{
+                    whiteSpace: 'pre-wrap',
+                    fontFamily: 'inherit',
+                    fontSize: '0.88rem',
+                    lineHeight: 1.65,
+                    color: 'var(--md-on-surface)',
+                    m: 0,
+                  }}
+                >
+                  {node.content.snippet_text}
+                </Typography>
+              </Box>
+            ) : (
+              <Box
+                sx={{
+                  my: 'auto',
+                  textAlign: 'center',
+                  maxWidth: 320,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1,
+                }}
+              >
+                <DescriptionOutlinedIcon sx={{ fontSize: 34, color: 'var(--md-on-surface-muted)' }} />
+                <Typography sx={{ fontSize: '0.9rem', fontWeight: 500 }}>Текст не извлечён</Typography>
+                <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)' }}>
+                  Для этого файла пока нет распознанного текстового содержимого.
+                </Typography>
+              </Box>
+            )
+          ) : isImage && snapshotId ? (
             <ImageViewer
               fileId={fileId}
               snapshotId={snapshotId}
@@ -381,24 +833,25 @@ export default function FilePage() {
           ) : isPdf && snapshotId ? (
             <PdfViewer fileId={fileId} snapshotId={snapshotId} name={node.name} />
           ) : node.content?.snippet_text ? (
-            <Box sx={{ width: '100%', alignSelf: 'stretch' }}>
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
-                Извлечённый текст
-              </Typography>
+            <Box
+              sx={{
+                width: '100%',
+                maxWidth: 740,
+                bgcolor: 'var(--md-surface)',
+                border: '1px solid var(--md-outline-variant)',
+                borderRadius: '16px',
+                p: 3,
+                my: 'auto',
+              }}
+            >
               <Typography
                 component="pre"
                 sx={{
                   whiteSpace: 'pre-wrap',
                   fontFamily: 'inherit',
-                  fontSize: '0.9rem',
-                  lineHeight: 1.6,
-                  maxHeight: 520,
-                  overflowY: 'auto',
-                  bgcolor: 'background.paper',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  p: 2.5,
-                  borderRadius: '14px',
+                  fontSize: '0.88rem',
+                  lineHeight: 1.65,
+                  color: 'var(--md-on-surface)',
                   m: 0,
                 }}
               >
@@ -406,7 +859,7 @@ export default function FilePage() {
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ textAlign: 'center', maxWidth: 360 }}>
+            <Box sx={{ textAlign: 'center', maxWidth: 340 }}>
               <Box
                 sx={{
                   width: 72,
@@ -414,229 +867,292 @@ export default function FilePage() {
                   mx: 'auto',
                   mb: 2,
                   borderRadius: '20px',
-                  bgcolor: s.primaryContainer,
+                  bgcolor: 'var(--md-primary-container)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
               >
-                <FileIcon node={node} size={38} color={s.onPrimaryContainer} />
+                <FileIcon node={node} size={36} color="var(--md-on-primary-container)" />
               </Box>
-              <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
-                {node.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+              <Typography sx={{ fontSize: '0.96rem', fontWeight: 600, mb: 0.5 }}>{node.name}</Typography>
+              <Typography sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)', mb: 2.5 }}>
                 Предпросмотр для этого формата недоступен. Вы можете скачать файл на устройство.
               </Typography>
-              <Button variant="contained" startIcon={<DownloadOutlinedIcon fontSize="small" />} onClick={() => downloadMutation.mutate()}>
+              <Button
+                variant="contained"
+                startIcon={<DownloadOutlinedIcon fontSize="small" />}
+                onClick={() => downloadMutation.mutate()}
+              >
                 Скачать файл
               </Button>
             </Box>
           )}
         </Box>
-      )}
 
-      {tab === 'versions' && (
-        <Box sx={{ borderRadius: '16px', bgcolor: s.surfaceDim, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
-          {versionsQuery.isLoading ? (
-            <Box sx={{ p: 4, display: 'grid', placeItems: 'center' }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : (
-            <List dense disablePadding>
-              {(versionsQuery.data ?? []).map((snap, idx, arr) => {
-                const isCurrent = snap.id === snapshotId
-                return (
-                  <ListItem
-                    key={snap.id}
-                    divider={idx < arr.length - 1}
-                    sx={{ px: 2.5, py: 1.5 }}
-                    secondaryAction={
-                      !isCurrent && canEdit ? (
-                        <Button size="small" variant="outlined" startIcon={<RestoreIcon fontSize="small" />} onClick={() => setRestoreSnapshotId(snap.id)}>
-                          Восстановить
-                        </Button>
-                      ) : undefined
-                    }
-                  >
-                    <ListItemText
-                      primary={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography variant="body2" fontWeight={600}>
-                            Версия {snap.version}
-                          </Typography>
-                          {isCurrent && (
-                            <Chip
-                              size="small"
-                              label="Текущая"
-                              sx={{ borderRadius: 9999, bgcolor: s.secondaryContainer, color: s.onSecondaryContainer }}
-                            />
-                          )}
-                        </Box>
-                      }
-                      secondary={`${formatDateTime(snap.modified_at)}${snap.modified_by_username ? ` · @${snap.modified_by_username}` : ''}${snap.size ? ` · ${formatBytes(snap.size)}` : ''}`}
-                    />
-                  </ListItem>
-                )
-              })}
-            </List>
-          )}
-        </Box>
-      )}
-
-      {tab === 'comments' && (
-        <Stack spacing={2} sx={{ width: '100%' }}>
-          <Box sx={{ p: 2.5, borderRadius: '16px', bgcolor: s.surfaceDim, border: '1px solid', borderColor: 'divider' }}>
-            {commentCount === 0 && (
-              <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                <ChatBubbleOutlineIcon sx={{ fontSize: 36, opacity: 0.5, mb: 1 }} />
-                <Typography variant="body2">Комментариев пока нет</Typography>
-              </Box>
-            )}
-            <Stack spacing={1.5}>
-              {(commentsQuery.data ?? []).map((c) => {
-                const canManage = Boolean(me && (c.author_id === me.id || node.effective_role === 'admin'))
-                return (
-                  <Box
-                    key={c.id}
-                    sx={{
-                      p: 2,
-                      borderRadius: '14px',
-                      bgcolor: 'background.paper',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', gap: 1.5 }}>
-                      <UserAvatar user={{ username: c.author_username ?? '?', first_name: null, second_name: null }} size={32} />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography variant="subtitle2">@{c.author_username ?? '—'}</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {formatRelative(c.created_at)}
-                            {c.snapshot_version ? ` · v${c.snapshot_version}` : ''}
-                          </Typography>
-                        </Box>
-                        {editingComment?.id === c.id ? (
-                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-                            <TextField
-                              size="small"
-                              fullWidth
-                              multiline
-                              minRows={2}
-                              value={editingComment.content}
-                              onChange={(e) => setEditingComment({ ...editingComment, content: e.target.value })}
-                            />
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                              <Button size="small" color="inherit" onClick={() => setEditingComment(null)}>
-                                Отмена
-                              </Button>
-                              <Button
-                                size="small"
-                                variant="contained"
-                                disabled={!editingComment.content.trim() || updateComment.isPending}
-                                onClick={() => updateComment.mutate({ id: c.id, content: editingComment.content.trim() })}
-                              >
-                                Сохранить
-                              </Button>
-                            </Box>
-                          </Box>
-                        ) : (
-                          <Typography variant="body2" sx={{ mt: 0.75, whiteSpace: 'pre-wrap' }}>
-                            {c.content}
-                          </Typography>
-                        )}
-                      </Box>
-                      {canManage && editingComment?.id !== c.id && (
-                        <Box>
-                          <IconButton size="small" onClick={() => setEditingComment({ id: c.id, content: c.content })}>
-                            <EditOutlinedIcon fontSize="small" />
-                          </IconButton>
-                          <IconButton size="small" color="error" onClick={() => deleteComment.mutate(c.id)}>
-                            <DeleteOutlineIcon fontSize="small" />
-                          </IconButton>
-                        </Box>
-                      )}
-                    </Box>
-                  </Box>
-                )
-              })}
-            </Stack>
-          </Box>
-
-          {canComment && snapshotId && (
-            <Box
-              component="form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (commentText.trim()) addComment.mutate(commentText.trim())
+        {inspectorOpen &&
+          (isCompactViewport ? (
+            <Drawer
+              anchor="right"
+              open
+              onClose={() => setInspectorOpen(false)}
+              slotProps={{
+                paper: {
+                  sx: {
+                    width: 368,
+                    maxWidth: '92vw',
+                    bgcolor: 'var(--md-surface)',
+                    borderLeft: '1px solid var(--md-outline-variant)',
+                  },
+                },
               }}
-              sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-end' }}
             >
-              <TextField
-                fullWidth
-                size="small"
-                multiline
-                minRows={2}
-                placeholder="Написать комментарий…"
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="contained"
-                endIcon={<SendIcon fontSize="small" />}
-                disabled={!commentText.trim() || addComment.isPending}
-              >
-                Отправить
-              </Button>
-            </Box>
-          )}
-        </Stack>
-      )}
-
-      {tab === 'activity' && (
-        <Box sx={{ borderRadius: '16px', bgcolor: s.surfaceDim, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
-          {activityQuery.isLoading ? (
-            <Box sx={{ p: 4, display: 'grid', placeItems: 'center' }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : (activityQuery.data?.length ?? 0) === 0 ? (
-            <Box sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
-              <HistoryOutlinedIcon sx={{ fontSize: 36, opacity: 0.5, mb: 1 }} />
-              <Typography variant="body2">Событий пока нет</Typography>
-            </Box>
+              {rightPanelContent}
+            </Drawer>
           ) : (
-            <List dense disablePadding>
-              {(activityQuery.data ?? []).map((ev, idx, arr) => (
-                <ListItem key={ev.id} divider={idx < arr.length - 1} sx={{ px: 2.5, py: 1.25 }}>
-                  <ListItemText
-                    primary={actionLabel(ev.action)}
-                    secondary={`${formatDateTime(ev.created_at)}${ev.actor_username ? ` · @${ev.actor_username}` : ''}`}
-                    primaryTypographyProps={{ variant: 'body2', fontWeight: 500 }}
-                  />
-                </ListItem>
-              ))}
-            </List>
+            <Box
+              component="aside"
+              sx={{
+                width: 368,
+                flexShrink: 0,
+                borderLeft: '1px solid var(--md-outline-variant)',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              }}
+            >
+              {rightPanelContent}
+            </Box>
+          ))}
+      </Box>
+
+      <input
+        ref={versionInputRef}
+        type="file"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) newVersionMutation.mutate(f)
+          e.target.value = ''
+        }}
+      />
+
+      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+        {canEdit && !lock && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              versionInputRef.current?.click()
+            }}
+          >
+            <UploadFileOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Загрузить новую версию
+          </MenuItem>
+        )}
+        {canEdit && !lock && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              lockMutation.mutate({ release: false })
+            }}
+          >
+            <LockOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Заблокировать
+          </MenuItem>
+        )}
+        {myLock && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              lockMutation.mutate({ release: true })
+            }}
+          >
+            <LockOpenOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Снять блокировку
+          </MenuItem>
+        )}
+        {lock && !myLock && isAdmin && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              setForceUnlockOpen(true)
+            }}
+          >
+            <LockOpenOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Снять принудительно
+          </MenuItem>
+        )}
+        {canEdit && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              setRenameValue(node.name)
+              setRenameError(null)
+              setRenameOpen(true)
+            }}
+          >
+            <EditOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Переименовать
+          </MenuItem>
+        )}
+        <MenuItem
+          onClick={() => {
+            setMenuAnchor(null)
+            setReportOpen(true)
+          }}
+        >
+          <FlagOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Пожаловаться
+        </MenuItem>
+        {canEdit && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              setTrashConfirmOpen(true)
+            }}
+            sx={{ color: 'var(--md-error)' }}
+          >
+            <DeleteOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> В корзину
+          </MenuItem>
+        )}
+      </Menu>
+
+      <Dialog open={shareOpen} onClose={() => setShareOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Доступ к файлу</DialogTitle>
+        <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography sx={{ fontSize: '0.84rem', color: 'var(--md-on-surface-variant)' }}>
+            Скопируйте прямую ссылку на «{node.name}» или управляйте участниками проекта.
+          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              p: 1.25,
+              borderRadius: '12px',
+              bgcolor: 'var(--md-surface-dim)',
+              border: '1px solid var(--md-outline-variant)',
+            }}
+          >
+            <Typography sx={{ fontSize: '0.78rem', flex: 1, color: 'var(--md-on-surface-variant)' }} noWrap>
+              {window.location.href}
+            </Typography>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<ContentCopyOutlinedIcon sx={{ fontSize: 15 }} />}
+              onClick={() => {
+                void navigator.clipboard?.writeText(window.location.href)
+                toast('Ссылка скопирована')
+              }}
+            >
+              Копировать
+            </Button>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          {isAdmin && (
+            <Button
+              onClick={() => {
+                setShareOpen(false)
+                navigate(`/projects/${node.project_id}/settings`)
+              }}
+            >
+              Участники проекта
+            </Button>
           )}
-        </Box>
-      )}
+          <Button onClick={() => setShareOpen(false)} color="inherit">
+            Готово
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={renameOpen}
+        onClose={() => {
+          setRenameOpen(false)
+          setRenameError(null)
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Переименовать файл</DialogTitle>
+        <DialogContent sx={{ pt: '12px !important' }}>
+          {renameMutation.isError && (
+            <Alert severity="error" sx={{ mb: 1.5 }}>
+              {errorMessage(renameMutation.error)}
+            </Alert>
+          )}
+          <TextField
+            autoFocus
+            fullWidth
+            label="Название"
+            value={renameValue}
+            onChange={(e) => {
+              setRenameValue(e.target.value)
+              if (renameError) setRenameError(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                submitRename()
+              }
+            }}
+            error={Boolean(renameError)}
+            helperText={renameError ?? undefined}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => {
+              setRenameOpen(false)
+              setRenameError(null)
+            }}
+            color="inherit"
+          >
+            Отмена
+          </Button>
+          <Button variant="contained" disabled={renameMutation.isPending} onClick={submitRename}>
+            Сохранить
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <ConfirmDialog
         open={restoreSnapshotId !== null}
         title="Восстановить версию?"
-        description="Будет создана новая версия файла с содержимым выбранной."
+        description="Будет создана новая версия файла с содержимым выбранного снимка."
         confirmLabel="Восстановить"
         confirmColor="primary"
         busy={restoreMutation.isPending}
-        onConfirm={() => restoreSnapshotId && restoreMutation.mutate(restoreSnapshotId)}
+        onConfirm={() => restoreSnapshotId !== null && restoreMutation.mutate(restoreSnapshotId)}
         onClose={() => setRestoreSnapshotId(null)}
+      />
+
+      <ConfirmDialog
+        open={forceUnlockOpen}
+        title="Снять блокировку принудительно?"
+        description="Другой участник может редактировать файл прямо сейчас. Продолжить?"
+        confirmLabel="Снять блокировку"
+        confirmColor="warning"
+        busy={lockMutation.isPending}
+        onConfirm={() => lockMutation.mutate({ release: true, force: true })}
+        onClose={() => setForceUnlockOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={trashConfirmOpen}
+        title="Переместить в корзину?"
+        description={`Файл «${node.name}» будет перемещён в корзину проекта.`}
+        confirmLabel="В корзину"
+        busy={trashMutation.isPending}
+        onConfirm={() => trashMutation.mutate()}
+        onClose={() => setTrashConfirmOpen(false)}
       />
 
       <Dialog open={reportOpen} onClose={() => setReportOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Пожаловаться на файл</DialogTitle>
         <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {reportMutation.isError && <Alert severity="error">{errorMessage(reportMutation.error)}</Alert>}
-          <TextField select label="Причина" value={reportReason} onChange={(e) => setReportReason(e.target.value as ReasonType)}>
+          <TextField
+            select
+            label="Причина"
+            value={reportReason}
+            onChange={(e) => setReportReason(e.target.value as ReasonType)}
+          >
             {REASONS.map((r) => (
               <MenuItem key={r} value={r}>
                 {REASON_LABELS[r]}
@@ -648,13 +1164,35 @@ export default function FilePage() {
           <Button onClick={() => setReportOpen(false)} color="inherit">
             Отмена
           </Button>
-          <Button variant="contained" color="error" disabled={reportMutation.isPending} onClick={() => reportMutation.mutate()}>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={reportMutation.isPending}
+            onClick={() => reportMutation.mutate()}
+          >
             Отправить
           </Button>
         </DialogActions>
       </Dialog>
+    </Box>
+  )
+}
 
-      <Snackbar open={Boolean(snack)} autoHideDuration={3000} onClose={() => setSnack(null)} message={snack} />
+function DetailCell({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.2, minWidth: 0 }}>
+      <Typography sx={{ fontSize: '0.72rem', color: 'var(--md-on-surface-muted)' }}>{label}</Typography>
+      <Typography
+        sx={{
+          fontSize: '0.8125rem',
+          color: 'var(--md-on-surface)',
+          fontFamily: mono ? '"JetBrains Mono", monospace' : 'inherit',
+          wordBreak: 'break-word',
+          lineHeight: 1.35,
+        }}
+      >
+        {value}
+      </Typography>
     </Box>
   )
 }
@@ -683,9 +1221,10 @@ function ImageViewer({
       return filesApi.getDownloadUrl(fileId, snapshotId)
     },
     staleTime: 10 * 60 * 1000,
+    retry: false,
   })
 
-  if (isLoading) return <CircularProgress size={28} />
+  if (isLoading) return <M3MorphLoader size={28} contained />
   if (isError || !data) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -701,8 +1240,9 @@ function ImageViewer({
       alt={name}
       sx={{
         maxWidth: '100%',
-        maxHeight: '62vh',
-        borderRadius: '12px',
+        maxHeight: '100%',
+        borderRadius: '14px',
+        border: '1px solid var(--md-outline-variant)',
         objectFit: 'contain',
         display: 'block',
       }}
@@ -715,9 +1255,10 @@ function PdfViewer({ fileId, snapshotId, name }: { fileId: number; snapshotId: n
     queryKey: ['file-pdf-src', fileId, snapshotId],
     queryFn: () => filesApi.getDownloadUrl(fileId, snapshotId),
     staleTime: 10 * 60 * 1000,
+    retry: false,
   })
 
-  if (isLoading) return <CircularProgress size={28} />
+  if (isLoading) return <M3MorphLoader size={28} contained />
   if (isError || !data) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -733,10 +1274,11 @@ function PdfViewer({ fileId, snapshotId, name }: { fileId: number; snapshotId: n
       src={data.url}
       sx={{
         width: '100%',
-        height: '62vh',
-        border: 'none',
-        borderRadius: '12px',
-        bgcolor: 'background.paper',
+        height: '100%',
+        minHeight: 520,
+        border: '1px solid var(--md-outline-variant)',
+        borderRadius: '14px',
+        bgcolor: 'var(--md-surface)',
       }}
     />
   )
