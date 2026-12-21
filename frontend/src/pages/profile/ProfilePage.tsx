@@ -31,6 +31,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { UserAvatar } from '@/shared/ui/users'
 import {
   M3MorphLoader,
+  M3VectorShape,
   M3WavyProgress,
   bumpM3MorphPhase,
   useTabGlide,
@@ -288,13 +289,14 @@ export default function ProfilePage() {
                     top: -28,
                     width: 156,
                     height: 156,
-                    bgcolor: 'var(--md-primary-container)',
-                    clipPath: 'url(#m3-cookie-clip)',
+                    color: 'var(--md-primary-container)',
                     opacity: isDark ? 0.35 : 0.72,
                     animation: 'm3SlowSpin 38s linear infinite',
                     pointerEvents: 'none',
                   }}
-                />
+                >
+                  <M3VectorShape kind="cookie" />
+                </Box>
                 <Box
                   aria-hidden="true"
                   sx={{
@@ -303,13 +305,14 @@ export default function ProfilePage() {
                     bottom: -22,
                     width: 82,
                     height: 82,
-                    bgcolor: 'var(--md-tertiary-container)',
-                    clipPath: 'url(#m3-clover-clip)',
+                    color: 'var(--md-tertiary-container)',
                     opacity: isDark ? 0.32 : 0.75,
                     animation: 'm3FloatSpin 9s ease-in-out infinite',
                     pointerEvents: 'none',
                   }}
-                />
+                >
+                  <M3VectorShape kind="clover" />
+                </Box>
 
                 <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
                   <M3MorphLoader
@@ -467,11 +470,12 @@ export default function ProfilePage() {
                             sx={{
                               position: 'absolute',
                               inset: 0,
-                              bgcolor: modeColors.primary,
-                              clipPath: 'url(#m3-cookie-clip)',
+                              color: modeColors.primary,
                               animation: active ? 'm3SlowSpin 22s linear infinite' : 'none',
                             }}
-                          />
+                          >
+                            <M3VectorShape kind="cookie" />
+                          </Box>
                           {active ? (
                             <CheckRoundedIcon
                               sx={{

@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { getSurfaceTokens } from '@/app/theme'
 import { useUiStore } from '@/app/store/ui'
-import { M3CookieBrand, M3MorphLoader, bumpM3MorphPhase } from '@/shared/ui/expressive'
+import { M3CookieBrand, M3MorphLoader, M3VectorShape, bumpM3MorphPhase } from '@/shared/ui/expressive'
 
 export default function AuthLayout() {
   const theme = useTheme()
@@ -90,12 +90,13 @@ export default function AuthLayout() {
             sx={{
               width: '100%',
               height: '100%',
-              bgcolor: s.tertiaryContainer,
+              color: s.tertiaryContainer,
               opacity: isDark ? 0.36 : 0.78,
-              clipPath: 'url(#m3-cookie-clip)',
               animation: 'm3SlowSpinRev 115s linear infinite',
             }}
-          />
+          >
+            <M3VectorShape kind="cookie" />
+          </Box>
         </Box>
 
         <Box
@@ -116,22 +117,24 @@ export default function AuthLayout() {
             sx={{
               position: 'absolute',
               inset: 0,
-              bgcolor: isDark ? s.primaryContainer : s.secondaryContainer,
+              color: isDark ? s.primaryContainer : s.secondaryContainer,
               opacity: isDark ? 0.44 : 0.92,
-              clipPath: 'url(#m3-cookie-clip)',
               animation: 'm3SlowSpin 92s linear infinite',
             }}
-          />
+          >
+            <M3VectorShape kind="cookie" />
+          </Box>
           <Box
             sx={{
               width: 320,
               height: 320,
-              bgcolor: isDark ? s.secondaryContainer : s.surface,
+              color: isDark ? s.secondaryContainer : s.surface,
               opacity: isDark ? 0.55 : 0.65,
-              clipPath: 'url(#m3-cookie-clip)',
               animation: 'm3SlowSpinRev 136s linear infinite',
             }}
-          />
+          >
+            <M3VectorShape kind="cookie" />
+          </Box>
         </Box>
 
         <Box
@@ -141,12 +144,13 @@ export default function AuthLayout() {
             bottom: 84,
             width: 82,
             height: 82,
-            bgcolor: isDark ? s.primaryContainer : s.surface,
+            color: isDark ? s.primaryContainer : s.surface,
             opacity: isDark ? 0.52 : 0.72,
-            clipPath: 'url(#m3-clover-clip)',
             animation: 'm3FloatSpin 18s ease-in-out infinite',
           }}
-        />
+        >
+          <M3VectorShape kind="clover" />
+        </Box>
       </Box>
 
       <Box
@@ -172,11 +176,11 @@ export default function AuthLayout() {
             '& .m3-brand-cookie': {
               color: isDark ? s.onPrimaryContainer : theme.palette.primary.main,
             },
-            '& .m3-brand-cookie::before': {
-              bgcolor: isDark ? s.primaryContainer : s.surface,
+            '& .m3-brand-cookie-shape': {
+              color: isDark ? s.primaryContainer : s.surface,
             },
-            '&:hover .m3-brand-cookie::before': { transform: 'rotate(22.5deg) scale(1.08)' },
-            '&:active .m3-brand-cookie::before': { transform: 'rotate(45deg) scale(0.94)' },
+            '&:hover .m3-brand-cookie-shape': { transform: 'rotate(22.5deg) scale(1.08)' },
+            '&:active .m3-brand-cookie-shape': { transform: 'rotate(45deg) scale(0.94)' },
           }}
         >
           <M3CookieBrand size={42} />

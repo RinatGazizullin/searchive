@@ -115,8 +115,8 @@ export default function Topbar() {
           width: 'fit-content',
           userSelect: 'none',
           pl: { md: 0.5 },
-          '&:hover .m3-brand-cookie::before': { transform: 'rotate(22.5deg) scale(1.08)' },
-          '&:active .m3-brand-cookie::before': { transform: 'rotate(45deg) scale(0.94)' },
+          '&:hover .m3-brand-cookie-shape': { transform: 'rotate(22.5deg) scale(1.08)' },
+          '&:active .m3-brand-cookie-shape': { transform: 'rotate(45deg) scale(0.94)' },
         }}
       >
         <M3CookieBrand size={38} />
