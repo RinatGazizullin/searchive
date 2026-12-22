@@ -80,6 +80,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     headers,
     body: payload,
     credentials: 'include',
+    cache: 'no-store',
   })
   if (response.status === 401 && !path.startsWith('/api/auth/')) {
     emitUnauthorized()

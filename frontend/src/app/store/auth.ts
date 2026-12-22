@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { authApi, meApi } from '@/shared/api/endpoints'
 import { getToken, setToken } from '@/shared/api/token'
+import { queryClient } from '@/app/queryClient'
 import { useUiStore } from '@/app/store/ui'
 import type { User } from '@/shared/api/types'
 
@@ -11,6 +12,14 @@ async function syncAppearanceFromServer(): Promise<void> {
   } catch {
     void 0
   }
+}
+
+async function clearUserSessionCaches(): Promise<void> {
+  await queryClient.cancelQueries()
+  queryClient.clear()
+  const ui = useUiStore.getState()
+  ui.selectNode(null, null)
+  ui.setSearchFiltersOpen(false)
 }
 
 interface AuthState {
@@ -28,7 +37,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   status: 'idle',
   bootstrap: async () => {
     if (!getToken()) {
-      set({ status: 'anonymous' })
+      await clearUserSessionCaches()
+      set({ user: null, status: 'anonymous' })
       return
     }
     set({ status: 'loading' })
@@ -38,17 +48,20 @@ export const useAuthStore = create<AuthState>((set) => ({
       void syncAppearanceFromServer()
     } catch {
       setToken(null)
+      await clearUserSessionCaches()
       set({ user: null, status: 'anonymous' })
     }
   },
   login: async (username, password) => {
     const res = await authApi.login({ username, password })
+    await clearUserSessionCaches()
     setToken(res.token)
     set({ user: res.user, status: 'authenticated' })
     void syncAppearanceFromServer()
   },
   register: async (values) => {
     const res = await authApi.register(values)
+    await clearUserSessionCaches()
     setToken(res.token)
     set({ user: res.user, status: 'authenticated' })
     void syncAppearanceFromServer()
@@ -60,6 +73,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       void 0
     }
     setToken(null)
+    await clearUserSessionCaches()
     set({ user: null, status: 'anonymous' })
   },
   setUser: (user) => set({ user }),

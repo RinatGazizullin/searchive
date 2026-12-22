@@ -33,6 +33,7 @@ function FullscreenLoader() {
 
 export default function App() {
   const status = useAuthStore((s) => s.status)
+  const userId = useAuthStore((s) => s.user?.id)
   const bootstrap = useAuthStore((s) => s.bootstrap)
   const logout = useAuthStore((s) => s.logout)
   const location = useLocation()
@@ -57,7 +58,7 @@ export default function App() {
         <Route
           element={
             isAuthenticated ? (
-              <AppShell />
+              <AppShell key={userId ?? 'anon'} />
             ) : (
               <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
             )
