@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	appmod "github.com/ProtosKey/searchive/backend/internal/application/moderation"
-	domainmod "github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	appmod "github.com/RinatGazizullin/searchive/backend/internal/application/moderation"
+	domainmod "github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type ModerationService interface {

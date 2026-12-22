@@ -1,11 +1,11 @@
-module github.com/ProtosKey/searchive/worker
+module github.com/RinatGazizullin/searchive/worker
 
 go 1.26.0
 
-replace github.com/ProtosKey/searchive/gen/go => ../gen/go
+replace github.com/RinatGazizullin/searchive/gen/go => ../gen/go
 
 require (
-	github.com/ProtosKey/searchive/gen/go v0.0.0-00010101000000-000000000000
+	github.com/RinatGazizullin/searchive/gen/go v0.0.0-00010101000000-000000000000
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )

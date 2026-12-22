@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 func MapError(err error) error {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 func TestRoleHierarchyAndManagement(t *testing.T) {

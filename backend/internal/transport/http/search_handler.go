@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appindexing "github.com/ProtosKey/searchive/backend/internal/application/indexing"
-	domainindexing "github.com/ProtosKey/searchive/backend/internal/domain/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	appindexing "github.com/RinatGazizullin/searchive/backend/internal/application/indexing"
+	domainindexing "github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type SearchService interface {

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	appindexing "github.com/ProtosKey/searchive/backend/internal/application/indexing"
+	appindexing "github.com/RinatGazizullin/searchive/backend/internal/application/indexing"
 )
 
 func TestNotifierBroadcastAndUnsubscribe(t *testing.T) {

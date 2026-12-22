@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type Event struct {

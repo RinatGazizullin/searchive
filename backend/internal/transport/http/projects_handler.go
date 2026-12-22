@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appworkspace "github.com/ProtosKey/searchive/backend/internal/application/workspace"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/workspace"
+	appworkspace "github.com/RinatGazizullin/searchive/backend/internal/application/workspace"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/workspace"
 )
 
 type ProjectService interface {

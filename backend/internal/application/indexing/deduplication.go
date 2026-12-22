@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	domainindexing "github.com/ProtosKey/searchive/backend/internal/domain/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	domainindexing "github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type DeduplicationService struct {

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	workerpb "github.com/ProtosKey/searchive/gen/go/worker/v1"
+	workerpb "github.com/RinatGazizullin/searchive/gen/go/worker/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"

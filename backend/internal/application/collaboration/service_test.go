@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appcollab "github.com/ProtosKey/searchive/backend/internal/application/collaboration"
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appcollab "github.com/RinatGazizullin/searchive/backend/internal/application/collaboration"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type fakeTxManager struct {

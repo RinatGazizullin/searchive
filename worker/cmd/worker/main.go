@@ -7,10 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/ProtosKey/searchive/worker/internal/client"
-	"github.com/ProtosKey/searchive/worker/internal/config"
-	"github.com/ProtosKey/searchive/worker/internal/pipeline"
-	"github.com/ProtosKey/searchive/worker/internal/runner"
+	"github.com/RinatGazizullin/searchive/worker/internal/client"
+	"github.com/RinatGazizullin/searchive/worker/internal/config"
+	"github.com/RinatGazizullin/searchive/worker/internal/pipeline"
+	"github.com/RinatGazizullin/searchive/worker/internal/runner"
 )
 
 func main() {

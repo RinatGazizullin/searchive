@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ProtosKey/searchive/backend/internal/infrastructure/config"
+	"github.com/RinatGazizullin/searchive/backend/internal/infrastructure/config"
 )
 
 func TestLoadFromDotEnv(t *testing.T) {

@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 const latestDeclinedAccessRequestQuery = `

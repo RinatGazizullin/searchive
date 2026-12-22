@@ -7,9 +7,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/storage"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type StorageRepository struct {

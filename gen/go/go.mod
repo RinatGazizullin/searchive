@@ -1,4 +1,4 @@
-module github.com/ProtosKey/searchive/gen/go
+module github.com/RinatGazizullin/searchive/gen/go
 
 go 1.26.0
 

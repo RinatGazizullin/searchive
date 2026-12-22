@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appactivity "github.com/ProtosKey/searchive/backend/internal/application/activity"
-	domainactivity "github.com/ProtosKey/searchive/backend/internal/domain/activity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appactivity "github.com/RinatGazizullin/searchive/backend/internal/application/activity"
+	domainactivity "github.com/RinatGazizullin/searchive/backend/internal/domain/activity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type fakeActivityRepo struct {

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
 )
 
 const (

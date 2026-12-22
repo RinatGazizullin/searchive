@@ -584,7 +584,7 @@ const file_worker_v1_worker_proto_rawDesc = "" +
 	"\x0fFILE_KIND_OTHER\x10\x032\xaf\x01\n" +
 	"\x14ContentWorkerService\x12C\n" +
 	"\bFetchJob\x12\x1a.worker.v1.FetchJobRequest\x1a\x1b.worker.v1.FetchJobResponse\x12R\n" +
-	"\rPublishResult\x12\x1f.worker.v1.PublishResultRequest\x1a .worker.v1.PublishResultResponseB:Z8github.com/ProtosKey/searchive/gen/go/worker/v1;workerpbb\x06proto3"
+	"\rPublishResult\x12\x1f.worker.v1.PublishResultRequest\x1a .worker.v1.PublishResultResponseB@Z>github.com/RinatGazizullin/searchive/gen/go/worker/v1;workerpbb\x06proto3"
 
 var (
 	file_worker_v1_worker_proto_rawDescOnce sync.Once

@@ -10,10 +10,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appstorage "github.com/ProtosKey/searchive/backend/internal/application/storage"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appstorage "github.com/RinatGazizullin/searchive/backend/internal/application/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 var _ VersionsService = (*appstorage.Service)(nil)

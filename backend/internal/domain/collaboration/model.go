@@ -3,7 +3,7 @@ package collaboration
 import (
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const AccessRequestCooldown = 24 * time.Hour

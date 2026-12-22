@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type txContextKey struct{}

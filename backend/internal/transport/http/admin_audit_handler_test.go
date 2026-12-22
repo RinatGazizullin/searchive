@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	domainactivity "github.com/ProtosKey/searchive/backend/internal/domain/activity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
+	domainactivity "github.com/RinatGazizullin/searchive/backend/internal/domain/activity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	httptransport "github.com/RinatGazizullin/searchive/backend/internal/transport/http"
 )
 
 type stubAdminAuditService struct {

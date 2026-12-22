@@ -6,9 +6,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 func (s *Service) AcquireLock(ctx context.Context, actor shared.Actor, fileID int64, ttl time.Duration) (domain.FileLock, error) {

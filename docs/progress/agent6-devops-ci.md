@@ -12,7 +12,7 @@
   - `deploy/helios/push-local.sh` (резервная кросс-компиляция `CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64`, сборка `frontend` при наличии, `rsync` на `se.ifmo.ru:2222` и запуск удалённого `deploy.sh`)
   - `deploy/helios/.env.example` (все переменные окружения из `backend/internal/infrastructure/config/config.go`)
 - [x] 6.2. Инфраструктура узла хранения и обработки (`deploy/worker-node/`):
-  - `deploy/worker-node/compose.prod.yaml` (`minio` с healthcheck, `minio-init` для бакета/доступа/CORS, `caddy`, `ssh-tunnel`, `worker` из `ghcr.io/protoskey/searchive-worker:latest`)
+  - `deploy/worker-node/compose.prod.yaml` (`minio` с healthcheck, `minio-init` для бакета/доступа/CORS, `caddy`, `ssh-tunnel`, `worker` из `ghcr.io/rinatgazizullin/searchive-worker:latest`)
   - `deploy/worker-node/Caddyfile` (HTTPS Let's Encrypt, CORS для `GET`/`PUT`/`HEAD`/`OPTIONS` presigned URLs, сохранение оригинального `Host` для AWS SigV4)
   - `deploy/worker-node/tunnel/Dockerfile` (Alpine + `autossh` + `openssh-client`, `StrictHostKeyChecking=yes`, форвардинг локального gRPC-порта на `127.0.0.1:<HELIOS_GRPC_PORT>` через `se.ifmo.ru:2222`)
   - `deploy/worker-node/.env.example` (настройки MinIO, Caddy, Worker, SSH-туннеля)

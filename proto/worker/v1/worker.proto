@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package worker.v1;
 
-option go_package = "github.com/ProtosKey/searchive/gen/go/worker/v1;workerpb";
+option go_package = "github.com/RinatGazizullin/searchive/gen/go/worker/v1;workerpb";
 
 import "google/protobuf/timestamp.proto";
 

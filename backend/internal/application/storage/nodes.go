@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 type CreateFolderInput struct {

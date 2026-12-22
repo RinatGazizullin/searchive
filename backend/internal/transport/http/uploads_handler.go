@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	appstorage "github.com/ProtosKey/searchive/backend/internal/application/storage"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	appstorage "github.com/RinatGazizullin/searchive/backend/internal/application/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 type UploadsService interface {
