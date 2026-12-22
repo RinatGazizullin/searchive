@@ -314,6 +314,29 @@ func (r *fakeWorkspaceRepo) ListNodeRoles(_ context.Context, nodeID int64) ([]wo
 	return out, nil
 }
 
+func (r *fakeWorkspaceRepo) ListUserSharedNodes(_ context.Context, userID int64) ([]workspace.SharedNode, error) {
+	out := make([]workspace.SharedNode, 0)
+	for k, nr := range r.nodeRoles {
+		if k.userID != userID {
+			continue
+		}
+		node := r.nodes[k.nodeID]
+		proj := r.projects[node.ProjectID]
+		owner := r.users[proj.OwnerID]
+		out = append(out, workspace.SharedNode{
+			NodeID:        k.nodeID,
+			ProjectID:     node.ProjectID,
+			ProjectName:   proj.Name,
+			OwnerUsername: owner.Username,
+			NodeName:      node.Name,
+			NodeType:      "file",
+			RoleType:      nr.RoleType,
+			JoinedAt:      nr.JoinedAt,
+		})
+	}
+	return out, nil
+}
+
 func (r *fakeWorkspaceRepo) GetNodeRole(_ context.Context, nodeID, userID int64) (workspace.NodeRole, error) {
 	nr, ok := r.nodeRoles[nodeRoleKey{nodeID: nodeID, userID: userID}]
 	if !ok {

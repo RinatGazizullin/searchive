@@ -48,19 +48,20 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined'
-import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
 import { filesApi, nodesApi, projectsApi } from '@/shared/api/endpoints'
 import { ApiError, errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { FileIcon } from '@/shared/ui/FileIcon'
+import { NodeShareDialog } from '@/shared/ui/NodeShareDialog'
+import { AccessRequestCard } from '@/shared/ui/AccessRequestCard'
 import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
 import UploadManager, { type UploadItem } from '@/widgets/uploads/UploadManager'
-import type { FileKind, FileNode, FileNodeDetails } from '@/shared/api/types'
+import type { FileKind, FileNode, FileNodeDetails, NodeType } from '@/shared/api/types'
 
 interface Crumb {
   id: number | null
@@ -70,7 +71,7 @@ interface Crumb {
 interface ContextMenuState {
   anchorEl?: HTMLElement
   position?: { top: number; left: number }
-  node: { id: number; name: string; node_type: string }
+  node: { id: number; name: string; node_type: NodeType }
 }
 
 let uploadSeq = 0
@@ -128,7 +129,11 @@ export default function ProjectPage() {
   const density = useUiStore((st) => st.density)
 
   const isTrash = searchParams.get('view') === 'trash'
-  const [crumbs, setCrumbs] = useState<Crumb[]>([{ id: null, name: '' }])
+  const rawFolderParam = searchParams.get('folder')
+  const initialFolderId = !isTrash && rawFolderParam && /^\d+$/.test(rawFolderParam) ? Number(rawFolderParam) : null
+  const [crumbs, setCrumbs] = useState<Crumb[]>(() =>
+    initialFolderId ? [{ id: initialFolderId, name: '' }] : [{ id: null, name: '' }],
+  )
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [kindFilter, setKindFilter] = useState<'all' | FileKind>('all')
   const [uploads, setUploads] = useState<UploadItem[]>([])
@@ -141,7 +146,7 @@ export default function ProjectPage() {
   const [tagsTarget, setTagsTarget] = useState<{ id: number; name: string } | null>(null)
   const [tagInput, setTagInput] = useState('')
   const [tagError, setTagError] = useState<string | null>(null)
-  const [shareTarget, setShareTarget] = useState<{ id: number; name: string; node_type: string } | null>(null)
+  const [shareTarget, setShareTarget] = useState<{ id: number; name: string; node_type: NodeType } | null>(null)
   const [deleteForeverTarget, setDeleteForeverTarget] = useState<{ id: number; name: string } | null>(null)
   const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
@@ -152,19 +157,52 @@ export default function ProjectPage() {
   const chipsGlideRef = useTabGlide(kindFilter, 'pill')
   const viewGlideRef = useTabGlide(view, 'pill')
 
+  const projectQuery = useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => projectsApi.get(projectId),
+    retry: (count, err) => !(err instanceof ApiError && (err.status === 403 || err.status === 404)) && count < 2,
+  })
+  const entryFolderQuery = useQuery({
+    queryKey: ['node', initialFolderId],
+    queryFn: () => nodesApi.getNode(initialFolderId!),
+    enabled: Boolean(initialFolderId),
+    retry: (count, err) => !(err instanceof ApiError && (err.status === 403 || err.status === 404)) && count < 2,
+  })
+
+  const isSharedFolderOnly = Boolean(initialFolderId && entryFolderQuery.data && !projectQuery.data && projectQuery.isError)
+
   useEffect(() => {
-    setCrumbs([{ id: null, name: '' }])
     setKindFilter('all')
     selectNode(null, projectId)
-  }, [projectId, selectNode])
+    if (!initialFolderId) {
+      setCrumbs([{ id: null, name: '' }])
+      return
+    }
+    if (entryFolderQuery.data) {
+      if (projectQuery.data) {
+        setCrumbs([
+          { id: null, name: projectQuery.data.name },
+          { id: entryFolderQuery.data.id, name: entryFolderQuery.data.name },
+        ])
+      } else {
+        setCrumbs([{ id: entryFolderQuery.data.id, name: entryFolderQuery.data.name }])
+      }
+    } else {
+      setCrumbs([{ id: initialFolderId, name: '' }])
+    }
+  }, [projectId, initialFolderId, entryFolderQuery.data?.id, entryFolderQuery.data?.name, projectQuery.data?.id, projectQuery.data?.name, selectNode])
 
-  const parentId = crumbs[crumbs.length - 1].id
+  const parentId = crumbs[crumbs.length - 1]?.id ?? initialFolderId
+  const canQueryChildren =
+    !isTrash &&
+    (initialFolderId
+      ? Boolean(entryFolderQuery.data) && (parentId !== null || Boolean(projectQuery.data))
+      : Boolean(projectQuery.data))
 
-  const projectQuery = useQuery({ queryKey: ['project', projectId], queryFn: () => projectsApi.get(projectId) })
   const nodesQuery = useQuery({
     queryKey: ['nodes', projectId, parentId],
     queryFn: () => nodesApi.listChildren(projectId, parentId),
-    enabled: !isTrash,
+    enabled: canQueryChildren,
     refetchInterval: (query) => {
       const list = query.state.data ?? []
       return list.some((n) => n.processing_status === 'pending' || n.processing_status === 'acquired') ? 2000 : false
@@ -173,7 +211,7 @@ export default function ProjectPage() {
   const trashQuery = useQuery({
     queryKey: ['trash', projectId],
     queryFn: () => nodesApi.listTrash(projectId),
-    enabled: isTrash,
+    enabled: isTrash && Boolean(projectQuery.data),
   })
   const nodeDetailsQuery = useQuery({
     queryKey: ['node', tagsTarget?.id],
@@ -337,7 +375,8 @@ export default function ProjectPage() {
     [navigate, nodesQuery.data],
   )
 
-  const canWrite = projectQuery.data ? ['redactor', 'admin'].includes(projectQuery.data.effective_role) : false
+  const effectiveRole = projectQuery.data?.effective_role ?? entryFolderQuery.data?.effective_role
+  const canWrite = effectiveRole ? ['redactor', 'admin'].includes(effectiveRole) : false
   const isProjectAdmin = projectQuery.data?.effective_role === 'admin'
   const accessDenied = projectQuery.error instanceof ApiError && projectQuery.error.code === 'FORBIDDEN'
 
@@ -396,7 +435,7 @@ export default function ProjectPage() {
     selectNode(nodeId, projectId)
   }
 
-  const handleContextMenu = (e: React.MouseEvent, node: { id: number; name: string; node_type: string }) => {
+  const handleContextMenu = (e: React.MouseEvent, node: { id: number; name: string; node_type: NodeType }) => {
     e.preventDefault()
     e.stopPropagation()
     selectNode(node.id, projectId)
@@ -506,39 +545,100 @@ export default function ProjectPage() {
     return { size, activeLock, processingStatus }
   }
 
-  if (projectQuery.isLoading) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <LoadingState />
-      </Box>
-    )
-  }
-  if (projectQuery.isError) {
-    return (
-      <Box sx={{ p: 3 }}>
-        {accessDenied ? (
-          <EmptyState
-            icon={<LockOutlinedIcon sx={{ fontSize: 28 }} />}
-            title="Нет доступа к проекту"
-            description="Этот проект приватный. Попросите администратора проекта пригласить вас."
+  if (initialFolderId) {
+    if (entryFolderQuery.isLoading || (projectQuery.isLoading && !entryFolderQuery.data)) {
+      return (
+        <Box sx={{ p: 3 }}>
+          <LoadingState />
+        </Box>
+      )
+    }
+    if (entryFolderQuery.isError) {
+      const err = entryFolderQuery.error
+      if (err instanceof ApiError && err.code === 'ACCESS_DENIED_REQUESTABLE') {
+        const reqProjectId = typeof err.details?.project_id === 'number' ? err.details.project_id : projectId
+        return (
+          <AccessRequestCard
+            resourceType="folder"
+            projectId={reqProjectId}
+            nodeId={initialFolderId}
+            onRetryAccess={() => {
+              void entryFolderQuery.refetch()
+              void projectQuery.refetch()
+            }}
           />
-        ) : (
-          <ErrorState message={errorMessage(projectQuery.error)} onRetry={() => void projectQuery.refetch()} />
-        )}
-      </Box>
-    )
-  }
-  if (!projectQuery.data) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <LoadingState />
-      </Box>
-    )
+        )
+      }
+      if (err instanceof ApiError && err.code === 'FORBIDDEN') {
+        return (
+          <Box sx={{ p: 3 }}>
+            <EmptyState
+              icon={<LockOutlinedIcon sx={{ fontSize: 28 }} />}
+              title="Нет доступа к папке"
+              description="Эта папка находится в приватном проекте."
+            />
+          </Box>
+        )
+      }
+      return (
+        <Box sx={{ p: 3 }}>
+          <ErrorState message={errorMessage(err)} onRetry={() => void entryFolderQuery.refetch()} />
+        </Box>
+      )
+    }
+    if (!entryFolderQuery.data) {
+      return (
+        <Box sx={{ p: 3 }}>
+          <LoadingState />
+        </Box>
+      )
+    }
+  } else {
+    if (projectQuery.isLoading) {
+      return (
+        <Box sx={{ p: 3 }}>
+          <LoadingState />
+        </Box>
+      )
+    }
+    if (projectQuery.isError) {
+      const err = projectQuery.error
+      if (err instanceof ApiError && err.code === 'ACCESS_DENIED_REQUESTABLE') {
+        return (
+          <AccessRequestCard
+            resourceType="project"
+            projectId={projectId}
+            onRetryAccess={() => void projectQuery.refetch()}
+          />
+        )
+      }
+      return (
+        <Box sx={{ p: 3 }}>
+          {accessDenied ? (
+            <EmptyState
+              icon={<LockOutlinedIcon sx={{ fontSize: 28 }} />}
+              title="Нет доступа к проекту"
+              description="Этот проект приватный. Попросите администратора проекта пригласить вас."
+            />
+          ) : (
+            <ErrorState message={errorMessage(err)} onRetry={() => void projectQuery.refetch()} />
+          )}
+        </Box>
+      )
+    }
+    if (!projectQuery.data) {
+      return (
+        <Box sx={{ p: 3 }}>
+          <LoadingState />
+        </Box>
+      )
+    }
   }
 
+  const rootTitle = projectQuery.data?.name ?? entryFolderQuery.data?.name ?? ''
   const rowHeight = density === 'compact' ? 42 : 52
   const iconBoxSize = density === 'compact' ? 28 : 32
-  const currentLocationLabel = crumbs.length === 1 ? projectQuery.data.name : crumbs[crumbs.length - 1].name
+  const currentLocationLabel = crumbs.length === 1 ? rootTitle : crumbs[crumbs.length - 1].name
 
   return (
     <Box
@@ -584,7 +684,7 @@ export default function ProjectPage() {
                   '&:hover': { bgcolor: 'var(--md-surface-container)', color: 'var(--md-on-surface)' },
                 }}
               >
-                {projectQuery.data.name}
+                {rootTitle}
               </ButtonBase>
               <ChevronRightIcon sx={{ fontSize: 18, color: 'var(--md-on-surface-muted)' }} />
               <Typography
@@ -603,7 +703,7 @@ export default function ProjectPage() {
           ) : (
             crumbs.map((crumb, i) => {
               const isCurrent = i === crumbs.length - 1
-              const label = i === 0 ? projectQuery.data.name : crumb.name
+              const label = i === 0 ? (crumb.id === null ? rootTitle : crumb.name || rootTitle) : crumb.name
               const crumbDropKey = `crumb:${crumb.id ?? 'root'}`
               const isDropActive = dropTargetKey === crumbDropKey
               return (
@@ -611,7 +711,13 @@ export default function ProjectPage() {
                   {i > 0 && <ChevronRightIcon sx={{ fontSize: 18, color: 'var(--md-on-surface-muted)' }} />}
                   <ButtonBase
                     disabled={isCurrent}
-                    onClick={() => !isCurrent && setCrumbs((prev) => prev.slice(0, i + 1))}
+                    onClick={() => {
+                      if (isCurrent) return
+                      if (crumb.id === null && initialFolderId) {
+                        setSearchParams({}, { replace: true })
+                      }
+                      setCrumbs((prev) => prev.slice(0, i + 1))
+                    }}
                     onDragOver={(e) => {
                       if (!isCurrent && canDropOnFolder(crumb.id)) {
                         e.preventDefault()
@@ -623,7 +729,7 @@ export default function ProjectPage() {
                       if (dropTargetKey === crumbDropKey) setDropTargetKey(null)
                     }}
                     onDrop={(e) => {
-                      if (!isCurrent) handleDropOnTarget(e, crumb.id, i === 0 ? 'корень проекта' : crumb.name)
+                      if (!isCurrent) handleDropOnTarget(e, crumb.id, i === 0 ? (crumb.id === null ? 'корень проекта' : rootTitle) : crumb.name)
                     }}
                     sx={{
                       border: isDropActive ? '1.5px dashed var(--md-primary)' : '1.5px solid transparent',
@@ -1438,63 +1544,14 @@ export default function ProjectPage() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(shareTarget)} onClose={() => setShareTarget(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Доступ — {shareTarget?.name}</DialogTitle>
-        <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography sx={{ fontSize: '0.84rem', color: 'var(--md-on-surface-variant)' }}>
-            {projectQuery.data.project_type === 'public'
-              ? 'Проект публичный — ссылка открыта всем пользователям на чтение.'
-              : 'Проект приватный — ссылка откроется только приглашённым участникам.'}
-          </Typography>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              p: 1.25,
-              borderRadius: '12px',
-              bgcolor: 'var(--md-surface-dim)',
-              border: '1px solid var(--md-outline-variant)',
-            }}
-          >
-            <Typography sx={{ fontSize: '0.78rem', flex: 1, color: 'var(--md-on-surface-variant)' }} noWrap>
-              {shareTarget?.node_type === 'file'
-                ? `${window.location.origin}/files/${shareTarget.id}`
-                : `${window.location.origin}/projects/${projectId}`}
-            </Typography>
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<ContentCopyOutlinedIcon sx={{ fontSize: 15 }} />}
-              onClick={() => {
-                const url =
-                  shareTarget?.node_type === 'file'
-                    ? `${window.location.origin}/files/${shareTarget.id}`
-                    : `${window.location.origin}/projects/${projectId}`
-                void navigator.clipboard?.writeText(url)
-                toast('Ссылка скопирована')
-              }}
-            >
-              Копировать
-            </Button>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          {isProjectAdmin && (
-            <Button
-              onClick={() => {
-                setShareTarget(null)
-                navigate(`/projects/${projectId}/settings`)
-              }}
-            >
-              Участники и роли
-            </Button>
-          )}
-          <Button onClick={() => setShareTarget(null)} color="inherit">
-            Готово
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <NodeShareDialog
+        open={Boolean(shareTarget)}
+        onClose={() => setShareTarget(null)}
+        projectId={projectId}
+        projectType={projectQuery.data?.project_type}
+        node={shareTarget}
+        canManageAccess={isProjectAdmin}
+      />
 
       <Menu
         open={Boolean(menu)}
@@ -1521,6 +1578,17 @@ export default function ProjectPage() {
             }}
           >
             <DownloadOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Скачать
+          </MenuItem>
+        )}
+        {!isTrash && menu && (
+          <MenuItem
+            onClick={() => {
+              selectNode(menu.node.id, projectId)
+              setShareTarget(menu.node)
+              setMenu(null)
+            }}
+          >
+            <PersonAddAlt1OutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Доступ
           </MenuItem>
         )}
         {menu && (
@@ -1582,7 +1650,8 @@ export default function ProjectPage() {
       {moveTarget && (
         <MoveNodeDialog
           projectId={projectId}
-          projectName={projectQuery.data.name}
+          rootParentId={isSharedFolderOnly ? initialFolderId : null}
+          projectName={rootTitle}
           currentParentId={parentId}
           node={moveTarget}
           busy={moveMutation.isPending}
@@ -1671,6 +1740,7 @@ export default function ProjectPage() {
 
 function MoveNodeDialog({
   projectId,
+  rootParentId,
   projectName,
   currentParentId,
   node,
@@ -1679,6 +1749,7 @@ function MoveNodeDialog({
   onMove,
 }: {
   projectId: number
+  rootParentId: number | null
   projectName: string
   currentParentId: number | null
   node: { id: number; name: string; node_type: string }
@@ -1686,9 +1757,9 @@ function MoveNodeDialog({
   onClose: () => void
   onMove: (targetParentId: number | null, targetLabel: string) => void
 }) {
-  const [path, setPath] = useState<Crumb[]>([{ id: null, name: projectName }])
+  const [path, setPath] = useState<Crumb[]>([{ id: rootParentId, name: projectName }])
   const browseFolderId = path[path.length - 1].id
-  const browseLabel = path.length === 1 ? 'корень проекта' : path[path.length - 1].name
+  const browseLabel = path.length === 1 ? (rootParentId === null ? 'корень проекта' : projectName) : path[path.length - 1].name
 
   const foldersQuery = useQuery({
     queryKey: ['move-folders', projectId, browseFolderId],

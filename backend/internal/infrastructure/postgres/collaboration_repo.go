@@ -182,6 +182,7 @@ func (r *CollaborationRepository) ListIncomingInvitations(ctx context.Context, i
 			ProjectName:     row.ProjectName,
 			NodeID:          collabFromPgInt8(row.NodeID),
 			NodeName:        collabFromPgText(row.NodeName),
+			NodeType:        collabFromNullNodeType(row.NodeType),
 			InviterID:       collabFromPgInt8(row.InviterID),
 			InviterUsername: collabFromPgText(row.InviterUsername),
 			InviteeID:       row.InviteeID,
@@ -219,6 +220,7 @@ func (r *CollaborationRepository) ListProjectInvitations(ctx context.Context, pr
 			ProjectID:       row.ProjectID,
 			NodeID:          collabFromPgInt8(row.NodeID),
 			NodeName:        collabFromPgText(row.NodeName),
+			NodeType:        collabFromNullNodeType(row.NodeType),
 			InviterID:       collabFromPgInt8(row.InviterID),
 			InviteeID:       row.InviteeID,
 			InviteeUsername: row.InviteeUsername,
@@ -341,6 +343,7 @@ func (r *CollaborationRepository) ListProjectAccessRequests(ctx context.Context,
 			ProjectID:         row.ProjectID,
 			NodeID:            collabFromPgInt8(row.NodeID),
 			NodeName:          collabFromPgText(row.NodeName),
+			NodeType:          collabFromNullNodeType(row.NodeType),
 			RequesterID:       row.RequesterID,
 			RequesterUsername: row.RequesterUsername,
 			Message:           collabFromPgText(row.Message),
@@ -372,6 +375,7 @@ func (r *CollaborationRepository) ListRequesterAccessRequests(ctx context.Contex
 			ProjectName: row.ProjectName,
 			NodeID:      collabFromPgInt8(row.NodeID),
 			NodeName:    collabFromPgText(row.NodeName),
+			NodeType:    collabFromNullNodeType(row.NodeType),
 			RequesterID: row.RequesterID,
 			Message:     collabFromPgText(row.Message),
 			Status:      domaincollab.RequestStatus(row.Status),
@@ -562,4 +566,12 @@ func collabFromNullRole(v db.NullRoleType) *shared.Role {
 	}
 	role := shared.Role(v.RoleType)
 	return &role
+}
+
+func collabFromNullNodeType(v db.NullNodeType) *string {
+	if !v.Valid {
+		return nil
+	}
+	nt := string(v.NodeType)
+	return &nt
 }

@@ -24,15 +24,18 @@ import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import MailOutlineIcon from '@mui/icons-material/MailOutline'
 import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined'
+import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined'
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
-import { projectsApi, collabApi } from '@/shared/api/endpoints'
+import { projectsApi, collabApi, nodesApi } from '@/shared/api/endpoints'
 import { errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
+import { FileIcon } from '@/shared/ui/FileIcon'
 import { ProjectAccessSelector } from '@/shared/ui/ProjectAccessSelector'
 import { useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
-import { ROLE_LABELS } from '@/shared/lib/labels'
-import { formatRelative } from '@/shared/lib/format'
+import { REQUEST_STATUS_LABELS, ROLE_LABELS } from '@/shared/lib/labels'
+import { formatDateTime, formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
 import { useAuthStore } from '@/app/store/auth'
 import type { CreateProjectRequest, ProjectType } from '@/shared/api/types'
@@ -113,6 +116,8 @@ export default function ProjectsPage() {
     },
   })
   const invitationsQuery = useQuery({ queryKey: ['invitations'], queryFn: collabApi.listInvitations })
+  const sharedNodesQuery = useQuery({ queryKey: ['shared-nodes'], queryFn: nodesApi.listSharedWithMe })
+  const myRequestsQuery = useQuery({ queryKey: ['my-access-requests'], queryFn: collabApi.listMyAccessRequests })
   const transfersQuery = useQuery({
     queryKey: ['transfers-incoming'],
     queryFn: () => projectsApi.listIncomingTransfers('pending'),
@@ -134,6 +139,7 @@ export default function ProjectsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       void queryClient.invalidateQueries({ queryKey: ['invitations'] })
+      void queryClient.invalidateQueries({ queryKey: ['shared-nodes'] })
       toast('Приглашение принято')
     },
   })
@@ -165,7 +171,10 @@ export default function ProjectsPage() {
 
   const pendingInvitations = (invitationsQuery.data ?? []).filter((i) => i.status === 'pending')
   const pendingTransfers = (transfersQuery.data ?? []).filter((t) => t.status === 'pending')
+  const sharedNodes = sharedNodesQuery.data ?? []
+  const myRequests = myRequestsQuery.data ?? []
   const projects = projectsQuery.data ?? []
+  const showSharedExtras = filter === 'all' || filter === 'shared'
 
   const submitCreate = () => {
     const trimmed = form.name.trim()
@@ -340,7 +349,7 @@ export default function ProjectsPage() {
                 {inv.node_name && (
                   <Typography component="span" sx={{ color: 'var(--md-on-surface-variant)', fontSize: '0.82rem' }}>
                     {' '}
-                    · папка {inv.node_name}
+                    · {inv.node_type === 'folder' ? 'папка' : 'файл'} «{inv.node_name}»
                   </Typography>
                 )}
               </Typography>
@@ -422,7 +431,10 @@ export default function ProjectsPage() {
         <ErrorState message={errorMessage(projectsQuery.error)} onRetry={() => void projectsQuery.refetch()} />
       )}
 
-      {!projectsQuery.isLoading && !projectsQuery.isError && projects.length === 0 && (
+      {!projectsQuery.isLoading &&
+        !projectsQuery.isError &&
+        projects.length === 0 &&
+        !(showSharedExtras && sharedNodes.length > 0) && (
         <EmptyState
           icon={
             filter === 'public' ? (
@@ -593,6 +605,234 @@ export default function ProjectsPage() {
                       <SettingsOutlinedIcon sx={{ fontSize: 17 }} />
                     </IconButton>
                   </Tooltip>
+                )}
+              </Box>
+            )
+          })}
+        </Box>
+      )}
+
+      {showSharedExtras && sharedNodes.length > 0 && (
+        <Box sx={{ mt: projects.length > 0 ? 3.5 : 0 }}>
+          <Box sx={{ mb: 1.5 }}>
+            <Typography
+              sx={{
+                fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+                fontSize: '1.05rem',
+                fontWeight: 500,
+                letterSpacing: '-0.015em',
+              }}
+            >
+              Отдельные файлы и папки
+            </Typography>
+            <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-muted)', mt: 0.2 }}>
+              Элементы, к которым вам выдан индивидуальный доступ
+            </Typography>
+          </Box>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+              gap: 2,
+            }}
+          >
+            {sharedNodes.map((item) => {
+              const targetUrl =
+                item.node_type === 'file'
+                  ? `/files/${item.node_id}`
+                  : `/projects/${item.project_id}?folder=${item.node_id}`
+              return (
+                <Box
+                  key={item.node_id}
+                  sx={{
+                    minHeight: 122,
+                    borderRadius: '18px',
+                    bgcolor: 'var(--md-surface-container-low)',
+                    border: '1px solid var(--md-outline-variant)',
+                    overflow: 'hidden',
+                    transition: 'background-color 160ms ease, border-color 160ms ease',
+                    '&:hover': {
+                      bgcolor: 'var(--md-surface-container)',
+                      borderColor: 'var(--md-outline)',
+                    },
+                  }}
+                >
+                  <ButtonBase
+                    component={RouterLink}
+                    to={targetUrl}
+                    sx={{
+                      width: '100%',
+                      height: '100%',
+                      p: 2.25,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      justifyContent: 'space-between',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                      <Box
+                        sx={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: '13px',
+                          bgcolor:
+                            item.node_type === 'folder'
+                              ? 'var(--md-primary-container)'
+                              : item.file_kind === 'image'
+                                ? 'var(--md-tertiary-container)'
+                                : 'var(--md-secondary-container)',
+                          display: 'grid',
+                          placeItems: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <FileIcon
+                          node={{ node_type: item.node_type, file_kind: item.file_kind, name: item.node_name }}
+                          size={20}
+                          color={
+                            item.node_type === 'folder'
+                              ? 'var(--md-on-primary-container)'
+                              : item.file_kind === 'image'
+                                ? 'var(--md-on-tertiary-container)'
+                                : 'var(--md-on-secondary-container)'
+                          }
+                        />
+                      </Box>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography sx={{ fontSize: '0.94rem', fontWeight: 600 }} noWrap title={item.node_name}>
+                          {item.node_name}
+                        </Typography>
+                        <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)', mt: 0.35 }} noWrap>
+                          Проект «{item.project_name}»
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 2, flexWrap: 'wrap' }}>
+                      <Chip
+                        size="small"
+                        label={item.node_type === 'folder' ? 'Папка' : 'Файл'}
+                        sx={{
+                          height: 24,
+                          borderRadius: '12px',
+                          fontSize: '0.73rem',
+                          bgcolor: 'var(--md-surface)',
+                          color: 'var(--md-on-surface-variant)',
+                          border: '1px solid var(--md-outline-variant)',
+                        }}
+                      />
+                      <Chip
+                        size="small"
+                        label={ROLE_LABELS[item.role_type]}
+                        sx={{
+                          height: 24,
+                          borderRadius: '12px',
+                          fontSize: '0.73rem',
+                          bgcolor: 'var(--md-tertiary-container)',
+                          color: 'var(--md-on-tertiary-container)',
+                        }}
+                      />
+                      <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)', ml: 'auto' }} noWrap>
+                        @{item.owner_username}
+                      </Typography>
+                    </Box>
+                  </ButtonBase>
+                </Box>
+              )
+            })}
+          </Box>
+        </Box>
+      )}
+
+      {showSharedExtras && myRequests.length > 0 && (
+        <Box
+          sx={{
+            mt: 3.5,
+            p: 2,
+            borderRadius: '18px',
+            bgcolor: 'var(--md-surface-container-low)',
+            border: '1px solid var(--md-outline-variant)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.25 }}>
+            <VpnKeyOutlinedIcon sx={{ fontSize: 18, color: 'var(--md-primary)' }} />
+            <Typography sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Мои заявки на доступ</Typography>
+          </Box>
+          {myRequests.slice(0, 10).map((req) => {
+            const openUrl = req.node_id
+              ? req.node_type === 'folder'
+                ? `/projects/${req.project_id}?folder=${req.node_id}`
+                : `/files/${req.node_id}`
+              : `/projects/${req.project_id}`
+            const statusBg =
+              req.status === 'approved'
+                ? 'var(--md-ok-container)'
+                : req.status === 'declined'
+                  ? 'var(--md-error-container)'
+                  : 'var(--md-secondary-container)'
+            const statusFg =
+              req.status === 'approved'
+                ? 'var(--md-on-ok-container)'
+                : req.status === 'declined'
+                  ? 'var(--md-on-error-container)'
+                  : 'var(--md-on-secondary-container)'
+            return (
+              <Box
+                key={req.id}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  py: 1,
+                  flexWrap: 'wrap',
+                  borderTop: '1px solid var(--md-outline-variant)',
+                  '&:first-of-type': { borderTop: 'none', pt: 0.25 },
+                }}
+              >
+                <Box sx={{ flex: 1, minWidth: 220 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.85, flexWrap: 'wrap' }}>
+                    <Typography sx={{ fontSize: '0.85rem', fontWeight: 600 }}>
+                      {req.project_name ?? `Проект #${req.project_id}`}
+                    </Typography>
+                    {req.node_name && (
+                      <Typography component="span" sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)' }}>
+                        · {req.node_type === 'folder' ? 'папка' : 'файл'} «{req.node_name}»
+                      </Typography>
+                    )}
+                    <Chip
+                      size="small"
+                      label={REQUEST_STATUS_LABELS[req.status]}
+                      sx={{ height: 22, fontSize: '0.72rem', bgcolor: statusBg, color: statusFg }}
+                    />
+                    {req.granted_role && (
+                      <Chip
+                        size="small"
+                        label={ROLE_LABELS[req.granted_role]}
+                        sx={{
+                          height: 22,
+                          fontSize: '0.72rem',
+                          bgcolor: 'var(--md-tertiary-container)',
+                          color: 'var(--md-on-tertiary-container)',
+                        }}
+                      />
+                    )}
+                  </Box>
+                  <Typography sx={{ fontSize: '0.74rem', color: 'var(--md-on-surface-muted)', mt: 0.25 }}>
+                    {formatDateTime(req.created_at)}
+                    {req.message ? ` · «${req.message}»` : ''}
+                  </Typography>
+                </Box>
+                {req.status === 'approved' && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 15 }} />}
+                    onClick={() => navigate(openUrl)}
+                  >
+                    Открыть
+                  </Button>
                 )}
               </Box>
             )

@@ -576,6 +576,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/FileNode'
 
+  /api/shared-nodes:
+    get:
+      operationId: listMySharedNodes
+      responses:
+        '200':
+          description: Files and folders shared directly with the current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SharedNode'
+
   /api/nodes/{nodeId}/roles:
     get:
       operationId: listNodeRoles
@@ -2215,6 +2228,38 @@ components:
           format: int64
         username:
           type: string
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+        role_type:
+          $ref: '#/components/schemas/RoleType'
+        joined_at:
+          type: string
+          format: date-time
+
+    SharedNode:
+      type: object
+      required: [node_id, project_id, project_name, owner_username, node_name, node_type, role_type, joined_at]
+      properties:
+        node_id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        project_name:
+          type: string
+        owner_username:
+          type: string
+        node_name:
+          type: string
+        node_type:
+          $ref: '#/components/schemas/NodeType'
+        file_kind:
+          oneOf:
+            - $ref: '#/components/schemas/FileKind'
+            - type: 'null'
         role_type:
           $ref: '#/components/schemas/RoleType'
         joined_at:
@@ -2441,6 +2486,10 @@ components:
           format: int64
         node_name:
           type: [string, 'null']
+        node_type:
+          oneOf:
+            - $ref: '#/components/schemas/NodeType'
+            - type: 'null'
         inviter_id:
           type: [integer, 'null']
           format: int64
@@ -2479,6 +2528,10 @@ components:
           format: int64
         node_name:
           type: [string, 'null']
+        node_type:
+          oneOf:
+            - $ref: '#/components/schemas/NodeType'
+            - type: 'null'
         requester_id:
           type: integer
           format: int64

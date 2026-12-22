@@ -97,3 +97,16 @@ func (e *CooldownError) Error() string {
 func (e *CooldownError) Unwrap() error {
 	return ErrCooldownActive
 }
+
+type AccessDeniedRequestableError struct {
+	ProjectID int64
+	NodeID    *int64
+}
+
+func (e *AccessDeniedRequestableError) Error() string {
+	return ErrAccessDeniedRequestable.Error()
+}
+
+func (e *AccessDeniedRequestableError) Unwrap() error {
+	return ErrAccessDeniedRequestable
+}

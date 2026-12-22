@@ -61,6 +61,7 @@ type Invitation struct {
 	ProjectName     string
 	NodeID          *int64
 	NodeName        *string
+	NodeType        *string
 	InviterID       *int64
 	InviterUsername *string
 	InviteeID       int64
@@ -81,6 +82,7 @@ type AccessRequest struct {
 	ProjectName       string
 	NodeID            *int64
 	NodeName          *string
+	NodeType          *string
 	RequesterID       int64
 	RequesterUsername string
 	Message           *string

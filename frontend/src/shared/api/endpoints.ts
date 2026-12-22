@@ -35,6 +35,7 @@ import type {
   ResolveAbuseReportRequest,
   SearchResult,
   Settings,
+  SharedNode,
   Snapshot,
   SyncFeedResponse,
   UpdateProfileRequest,
@@ -122,6 +123,7 @@ export const nodesApi = {
   deletePermanently: (nodeId: number) => api.del<void>(`/api/nodes/${nodeId}`),
   trash: (nodeId: number) => api.post<FileNode>(`/api/nodes/${nodeId}/trash`),
   restore: (nodeId: number) => api.post<FileNode>(`/api/nodes/${nodeId}/restore`),
+  listSharedWithMe: () => api.get<SharedNode[]>('/api/shared-nodes'),
   listRoles: (nodeId: number) => api.get<NodeRole[]>(`/api/nodes/${nodeId}/roles`),
   upsertRole: (nodeId: number, userId: number, roleType: string) =>
     api.put<NodeRole>(`/api/nodes/${nodeId}/roles/${userId}`, { role_type: roleType }),

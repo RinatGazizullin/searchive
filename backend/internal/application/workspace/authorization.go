@@ -42,7 +42,7 @@ func (a *AuthorizationService) EffectiveProjectRole(ctx context.Context, actor s
 			if project.ProjectType == workspace.ProjectTypePublic {
 				return shared.RoleViewer, nil
 			}
-			return "", shared.ErrAccessDeniedRequestable
+			return "", &shared.AccessDeniedRequestableError{ProjectID: projectID}
 		}
 		return "", err
 	}
@@ -76,7 +76,8 @@ func (a *AuthorizationService) EffectiveNodeRole(ctx context.Context, actor shar
 			if project.ProjectType == workspace.ProjectTypePublic {
 				return shared.RoleViewer, nil
 			}
-			return "", shared.ErrAccessDeniedRequestable
+			nid := nodeID
+			return "", &shared.AccessDeniedRequestableError{ProjectID: node.ProjectID, NodeID: &nid}
 		}
 		return "", err
 	}
