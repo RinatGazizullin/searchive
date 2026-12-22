@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appidentity "github.com/ProtosKey/searchive/backend/internal/application/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/transport/http/middleware"
+	appidentity "github.com/RinatGazizullin/searchive/backend/internal/application/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/transport/http/middleware"
 )
 
 type stubUsersService struct {
@@ -52,11 +52,19 @@ func (s *stubUsersService) ChangePassword(_ context.Context, _ shared.Actor, _ a
 }
 
 func (s *stubUsersService) GetSettings(_ context.Context, _ shared.Actor) (identity.Settings, error) {
-	return identity.Settings{ID: 1, Theme: identity.ThemeDark, CreatedAt: s.now}, nil
+	return identity.Settings{ID: 1, Theme: identity.ThemeDark, Palette: identity.PaletteSapphire, CreatedAt: s.now}, nil
 }
 
-func (s *stubUsersService) UpdateSettings(_ context.Context, _ shared.Actor, theme identity.Theme) (identity.Settings, error) {
-	return identity.Settings{ID: 1, Theme: theme, CreatedAt: s.now}, nil
+func (s *stubUsersService) UpdateSettings(_ context.Context, _ shared.Actor, cmd appidentity.UpdateSettingsCommand) (identity.Settings, error) {
+	theme := identity.ThemeDark
+	if cmd.Theme != nil {
+		theme = *cmd.Theme
+	}
+	palette := identity.PaletteSapphire
+	if cmd.Palette != nil {
+		palette = *cmd.Palette
+	}
+	return identity.Settings{ID: 1, Theme: theme, Palette: palette, CreatedAt: s.now}, nil
 }
 
 func (s *stubUsersService) ListSessions(_ context.Context, actor shared.Actor) ([]identity.Session, error) {

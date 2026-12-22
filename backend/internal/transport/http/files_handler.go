@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appstorage "github.com/ProtosKey/searchive/backend/internal/application/storage"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	appstorage "github.com/RinatGazizullin/searchive/backend/internal/application/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 type FilesService interface {

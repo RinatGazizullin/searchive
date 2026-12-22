@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	domainindexing "github.com/ProtosKey/searchive/backend/internal/domain/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/infrastructure/scheduler"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	domainindexing "github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/infrastructure/scheduler"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type IndexingRepository struct {

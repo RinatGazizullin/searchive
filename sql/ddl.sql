@@ -1,4 +1,5 @@
 CREATE TYPE theme_type AS ENUM ('system', 'light', 'dark');
+CREATE TYPE palette_type AS ENUM ('sapphire', 'indigo', 'amethyst', 'teal', 'emerald', 'terracotta', 'graphite');
 CREATE TYPE system_role_type AS ENUM ('user', 'admin', 'moderator');
 CREATE TYPE role_type AS ENUM ('viewer', 'comment', 'redactor', 'admin');
 CREATE TYPE invitation_status AS ENUM ('pending', 'accepted', 'declined', 'revoked', 'expired');
@@ -19,6 +20,7 @@ CREATE TYPE job_status AS ENUM ('pending', 'acquired', 'done', 'failed');
 CREATE TABLE settings (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     theme theme_type NOT NULL DEFAULT 'system',
+    palette palette_type NOT NULL DEFAULT 'sapphire',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

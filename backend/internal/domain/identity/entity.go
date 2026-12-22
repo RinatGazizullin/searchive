@@ -3,7 +3,7 @@ package identity
 import (
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type Theme string
@@ -17,6 +17,33 @@ const (
 func (t Theme) Valid() bool {
 	switch t {
 	case ThemeSystem, ThemeLight, ThemeDark:
+		return true
+	default:
+		return false
+	}
+}
+
+type Palette string
+
+const (
+	PaletteSapphire   Palette = "sapphire"
+	PaletteIndigo     Palette = "indigo"
+	PaletteAmethyst   Palette = "amethyst"
+	PaletteTeal       Palette = "teal"
+	PaletteEmerald    Palette = "emerald"
+	PaletteTerracotta Palette = "terracotta"
+	PaletteGraphite   Palette = "graphite"
+)
+
+func (p Palette) Valid() bool {
+	switch p {
+	case PaletteSapphire,
+		PaletteIndigo,
+		PaletteAmethyst,
+		PaletteTeal,
+		PaletteEmerald,
+		PaletteTerracotta,
+		PaletteGraphite:
 		return true
 	default:
 		return false
@@ -39,6 +66,7 @@ type User struct {
 type Settings struct {
 	ID        int64
 	Theme     Theme
+	Palette   Palette
 	CreatedAt time.Time
 }
 

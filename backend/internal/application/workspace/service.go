@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/workspace"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/workspace"
 )
 
 type ProjectScope string

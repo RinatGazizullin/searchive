@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
-	"github.com/ProtosKey/searchive/backend/internal/transport/http/middleware"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	httptransport "github.com/RinatGazizullin/searchive/backend/internal/transport/http"
+	"github.com/RinatGazizullin/searchive/backend/internal/transport/http/middleware"
 )
 
 func TestTokenBucketRateLimiterPerIPAndRefill(t *testing.T) {

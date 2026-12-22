@@ -16,12 +16,12 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appindexing "github.com/ProtosKey/searchive/backend/internal/application/indexing"
-	domainindexing "github.com/ProtosKey/searchive/backend/internal/domain/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	grpctransport "github.com/ProtosKey/searchive/backend/internal/transport/grpc"
-	workerpb "github.com/ProtosKey/searchive/gen/go/worker/v1"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appindexing "github.com/RinatGazizullin/searchive/backend/internal/application/indexing"
+	domainindexing "github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	grpctransport "github.com/RinatGazizullin/searchive/backend/internal/transport/grpc"
+	workerpb "github.com/RinatGazizullin/searchive/gen/go/worker/v1"
 )
 
 type grpcTestTxManager struct{}

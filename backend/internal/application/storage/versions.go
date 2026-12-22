@@ -3,8 +3,8 @@ package storage
 import (
 	"context"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	domain "github.com/ProtosKey/searchive/backend/internal/domain/storage"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	domain "github.com/RinatGazizullin/searchive/backend/internal/domain/storage"
 )
 
 func (s *Service) ListVersions(ctx context.Context, actor shared.Actor, fileID int64) ([]domain.Snapshot, error) {

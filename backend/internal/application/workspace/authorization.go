@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/workspace"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/workspace"
 )
 
 type AuthorizationService struct {
@@ -42,6 +42,11 @@ func (a *AuthorizationService) EffectiveProjectRole(ctx context.Context, actor s
 			if project.ProjectType == workspace.ProjectTypePublic {
 				return shared.RoleViewer, nil
 			}
+			if actor.IsModeratorOrAdmin() {
+				if hasReport, rErr := a.repo.HasAbuseReportForProject(ctx, projectID); rErr == nil && hasReport {
+					return shared.RoleViewer, nil
+				}
+			}
 			return "", &shared.AccessDeniedRequestableError{ProjectID: projectID}
 		}
 		return "", err
@@ -75,6 +80,11 @@ func (a *AuthorizationService) EffectiveNodeRole(ctx context.Context, actor shar
 		if errors.Is(err, shared.ErrNotFound) {
 			if project.ProjectType == workspace.ProjectTypePublic {
 				return shared.RoleViewer, nil
+			}
+			if actor.IsModeratorOrAdmin() {
+				if hasReport, rErr := a.repo.HasAbuseReportForProject(ctx, node.ProjectID); rErr == nil && hasReport {
+					return shared.RoleViewer, nil
+				}
 			}
 			nid := nodeID
 			return "", &shared.AccessDeniedRequestableError{ProjectID: node.ProjectID, NodeID: &nid}

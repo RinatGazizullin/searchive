@@ -7,9 +7,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	domainmod "github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	domainmod "github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type ModerationRepository struct {
@@ -189,6 +189,15 @@ func (r *ModerationRepository) RestoreFile(ctx context.Context, fileID int64) er
 	q := QueriesFromContext(ctx, r.pool)
 	_, err := q.RestoreFileNode(ctx, fileID)
 	return MapError(err)
+}
+
+func (r *ModerationRepository) GetUserSystemRole(ctx context.Context, userID int64) (shared.SystemRole, error) {
+	q := QueriesFromContext(ctx, r.pool)
+	u, err := q.GetUserByID(ctx, userID)
+	if err != nil {
+		return "", MapError(err)
+	}
+	return shared.SystemRole(u.SystemRole), nil
 }
 
 func (r *ModerationRepository) DisableUserAndRevokeSessions(ctx context.Context, userID int64) error {

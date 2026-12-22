@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/ProtosKey/searchive/migrations"
+	"github.com/RinatGazizullin/searchive/migrations"
 )
 
 var validSchemaPattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
@@ -42,6 +42,15 @@ func NewPool(ctx context.Context, dsn, schema string, maxConns int32) (*pgxpool.
 		cfg.ConnConfig.RuntimeParams = make(map[string]string)
 	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = fmt.Sprintf("%s,public", schema)
+	cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+		for _, typeName := range []string{"moderation_action", "_moderation_action"} {
+			t, loadErr := conn.LoadType(ctx, typeName)
+			if loadErr == nil {
+				conn.TypeMap().RegisterType(t)
+			}
+		}
+		return nil
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -72,7 +81,7 @@ func RunMigrations(ctx context.Context, dsn, schema, command string) error {
 	cfg.RuntimeParams["search_path"] = fmt.Sprintf("%s,public", schema)
 
 	db := stdlib.OpenDB(*cfg)
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", schema)); err != nil {
 		return fmt.Errorf("create schema %s: %w", schema, err)

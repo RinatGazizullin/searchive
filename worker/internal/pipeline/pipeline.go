@@ -12,10 +12,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	workerpb "github.com/ProtosKey/searchive/gen/go/worker/v1"
-	"github.com/ProtosKey/searchive/worker/internal/client"
-	"github.com/ProtosKey/searchive/worker/internal/config"
-	"github.com/ProtosKey/searchive/worker/internal/runner"
+	workerpb "github.com/RinatGazizullin/searchive/gen/go/worker/v1"
+	"github.com/RinatGazizullin/searchive/worker/internal/client"
+	"github.com/RinatGazizullin/searchive/worker/internal/config"
+	"github.com/RinatGazizullin/searchive/worker/internal/runner"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

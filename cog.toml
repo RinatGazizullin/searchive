@@ -44,7 +44,7 @@ style = { changelog_title = "Style", omit_from_changelog = true }
 path = "CHANGELOG.md"
 template = "remote"
 remote = "github.com"
-owner = "ProtosKey"
+owner = "RinatGazizullin"
 repository = "searchive"
 authors = [
     { signature = "Rinat Gazizullin", username = "RinatGazizullin" },

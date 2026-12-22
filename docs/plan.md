@@ -461,7 +461,7 @@ Workspace    MinIO ACL    gRPC, Search & Activity   (Go + C++)   CI/CD
   - `deploy/helios/deploy.sh`: `migrate up` → бэкап в `.prev` → атомарный `mv .new` → `service.sh restart` → healthcheck `curl -sf http://127.0.0.1:$HTTP_PORT/healthz` → автооткат на `.prev` при сбое.
   - `deploy/helios/push-local.sh`: резервный скрипт ручной выкатки с ноутбука на случай, если GitHub Runner ограничен по сети к `se.ifmo.ru:2222`.
 - [ ] **6.2. Инфраструктура узла хранения и обработки (`deploy/worker-node/`):**
-  - `compose.prod.yaml`: `minio` (healthcheck + init bucket + CORS-конфиг), `caddy` (HTTPS Let's Encrypt), `worker` (`ghcr.io/protoskey/searchive-worker`), `ssh-tunnel` (`autossh` на `se.ifmo.ru:2222` с инструкцией по `restrict,port-forwarding,permitopen` в `authorized_keys`).
+  - `compose.prod.yaml`: `minio` (healthcheck + init bucket + CORS-конфиг), `caddy` (HTTPS Let's Encrypt), `worker` (`ghcr.io/rinatgazizullin/searchive-worker`), `ssh-tunnel` (`autossh` на `se.ifmo.ru:2222` с инструкцией по `restrict,port-forwarding,permitopen` в `authorized_keys`).
   - `Caddyfile` с корректными CORS-заголовками для `PUT`/`GET` presigned URLs.
 - [ ] **6.3. GitHub Actions CI (`ci.yml`):**
   - Триггеры (Git Flow): `push` в `develop`, `main`, `release/**`, `hotfix/**` и `pull_request` в `develop` и `main`.

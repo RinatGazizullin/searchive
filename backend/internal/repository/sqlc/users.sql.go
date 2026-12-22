@@ -326,6 +326,7 @@ const getUserSettings = `-- name: GetUserSettings :one
 SELECT
     s.id,
     s.theme,
+    s.palette,
     s.created_at
 FROM settings s
 JOIN app_user u ON u.settings_id = s.id
@@ -335,7 +336,12 @@ WHERE u.id = $1
 func (q *Queries) GetUserSettings(ctx context.Context, userID int64) (Settings, error) {
 	row := q.db.QueryRow(ctx, getUserSettings, userID)
 	var i Settings
-	err := row.Scan(&i.ID, &i.Theme, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Theme,
+		&i.Palette,
+		&i.CreatedAt,
+	)
 	return i, err
 }
 
@@ -713,25 +719,34 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 
 const updateUserSettings = `-- name: UpdateUserSettings :one
 UPDATE settings s
-SET theme = $1
+SET
+    theme   = COALESCE($1::theme_type, s.theme),
+    palette = COALESCE($2::palette_type, s.palette)
 FROM app_user u
 WHERE u.settings_id = s.id
-  AND u.id = $2
+  AND u.id = $3
 RETURNING
     s.id,
     s.theme,
+    s.palette,
     s.created_at
 `
 
 type UpdateUserSettingsParams struct {
-	Theme  ThemeType `json:"theme"`
-	UserID int64     `json:"user_id"`
+	Theme   NullThemeType   `json:"theme"`
+	Palette NullPaletteType `json:"palette"`
+	UserID  int64           `json:"user_id"`
 }
 
 func (q *Queries) UpdateUserSettings(ctx context.Context, arg UpdateUserSettingsParams) (Settings, error) {
-	row := q.db.QueryRow(ctx, updateUserSettings, arg.Theme, arg.UserID)
+	row := q.db.QueryRow(ctx, updateUserSettings, arg.Theme, arg.Palette, arg.UserID)
 	var i Settings
-	err := row.Scan(&i.ID, &i.Theme, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Theme,
+		&i.Palette,
+		&i.CreatedAt,
+	)
 	return i, err
 }
 

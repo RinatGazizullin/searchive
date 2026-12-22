@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type CommentService interface {

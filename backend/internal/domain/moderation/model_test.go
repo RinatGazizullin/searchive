@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 func TestValidateResolutionInvariants(t *testing.T) {

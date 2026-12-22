@@ -6,9 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/workspace"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/workspace"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type WorkspaceRepository struct {
@@ -72,6 +72,19 @@ func (r *WorkspaceRepository) UpdateProject(ctx context.Context, input workspace
 
 func (r *WorkspaceRepository) DeleteProject(ctx context.Context, id int64) error {
 	return MapError(QueriesFromContext(ctx, r.pool).DeleteProject(ctx, id))
+}
+
+func (r *WorkspaceRepository) HasAbuseReportForProject(ctx context.Context, projectID int64) (bool, error) {
+	var exists bool
+	err := ExecutorFromContext(ctx, r.pool).QueryRow(
+		ctx,
+		`SELECT EXISTS (SELECT 1 FROM abuse_report WHERE project_id = $1)`,
+		projectID,
+	).Scan(&exists)
+	if err != nil {
+		return false, MapError(err)
+	}
+	return exists, nil
 }
 
 func (r *WorkspaceRepository) ListUserOwnedProjects(ctx context.Context, ownerID int64, page shared.Page) ([]workspace.ProjectListItem, error) {

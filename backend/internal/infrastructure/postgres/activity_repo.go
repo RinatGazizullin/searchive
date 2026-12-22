@@ -8,9 +8,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	domainactivity "github.com/ProtosKey/searchive/backend/internal/domain/activity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	domainactivity "github.com/RinatGazizullin/searchive/backend/internal/domain/activity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 const countUnreadNotificationsQuery = `

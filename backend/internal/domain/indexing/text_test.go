@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
 )
 
 func TestTruncateUTF8Bytes(t *testing.T) {

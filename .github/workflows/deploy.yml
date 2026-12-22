@@ -173,7 +173,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/protoskey/searchive-worker
+          images: ghcr.io/rinatgazizullin/searchive-worker
           tags: |
             type=semver,pattern={{version}}
             type=sha

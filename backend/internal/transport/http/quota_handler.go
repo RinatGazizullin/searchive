@@ -7,10 +7,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appidentity "github.com/ProtosKey/searchive/backend/internal/application/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appidentity "github.com/RinatGazizullin/searchive/backend/internal/application/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type QuotaService interface {

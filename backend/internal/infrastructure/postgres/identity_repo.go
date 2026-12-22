@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	db "github.com/ProtosKey/searchive/backend/internal/repository/sqlc"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	db "github.com/RinatGazizullin/searchive/backend/internal/repository/sqlc"
 )
 
 type IdentityRepository struct {
@@ -195,21 +195,29 @@ func (r *IdentityRepository) GetUserSettings(ctx context.Context, userID int64) 
 	return identity.Settings{
 		ID:        row.ID,
 		Theme:     identity.Theme(row.Theme),
+		Palette:   identity.Palette(row.Palette),
 		CreatedAt: row.CreatedAt.Time,
 	}, nil
 }
 
-func (r *IdentityRepository) UpdateUserSettings(ctx context.Context, userID int64, theme identity.Theme) (identity.Settings, error) {
-	row, err := QueriesFromContext(ctx, r.pool).UpdateUserSettings(ctx, db.UpdateUserSettingsParams{
-		Theme:  db.ThemeType(theme),
+func (r *IdentityRepository) UpdateUserSettings(ctx context.Context, userID int64, theme *identity.Theme, palette *identity.Palette) (identity.Settings, error) {
+	params := db.UpdateUserSettingsParams{
 		UserID: userID,
-	})
+	}
+	if theme != nil {
+		params.Theme = db.NullThemeType{ThemeType: db.ThemeType(*theme), Valid: true}
+	}
+	if palette != nil {
+		params.Palette = db.NullPaletteType{PaletteType: db.PaletteType(*palette), Valid: true}
+	}
+	row, err := QueriesFromContext(ctx, r.pool).UpdateUserSettings(ctx, params)
 	if err != nil {
 		return identity.Settings{}, MapError(err)
 	}
 	return identity.Settings{
 		ID:        row.ID,
 		Theme:     identity.Theme(row.Theme),
+		Palette:   identity.Palette(row.Palette),
 		CreatedAt: row.CreatedAt.Time,
 	}, nil
 }

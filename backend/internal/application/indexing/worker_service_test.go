@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appindexing "github.com/ProtosKey/searchive/backend/internal/application/indexing"
-	domainindexing "github.com/ProtosKey/searchive/backend/internal/domain/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appindexing "github.com/RinatGazizullin/searchive/backend/internal/application/indexing"
+	domainindexing "github.com/RinatGazizullin/searchive/backend/internal/domain/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type stubTxManager struct{}

@@ -9,9 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	domainactivity "github.com/ProtosKey/searchive/backend/internal/domain/activity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	domainactivity "github.com/RinatGazizullin/searchive/backend/internal/domain/activity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type AdminAuditService interface {

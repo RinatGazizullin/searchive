@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	domainactivity "github.com/ProtosKey/searchive/backend/internal/domain/activity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	domainactivity "github.com/RinatGazizullin/searchive/backend/internal/domain/activity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const (

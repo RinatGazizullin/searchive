@@ -16,8 +16,8 @@
 - Следующий шаг: параллельный запуск агентов Phase 1 (`agent1-identity-workspace`, `agent2-storage-core`, `agent3-indexing-search`, `agent4-collab-mod-activity`, `agent5-worker-cpp`, `agent6-devops-ci`) от ветки `develop`.
 
 ## Принятые решения и важные детали
-- `migrations/embed.go` (`github.com/ProtosKey/searchive/migrations`) экспортирует `FS embed.FS` для встраивания `migrations/*.sql` без дублирования.
-- `gen/go/go.mod` (`github.com/ProtosKey/searchive/gen/go`) переиспользуется в `backend/` и `worker/` через `replace`.
+- `migrations/embed.go` (`github.com/RinatGazizullin/searchive/migrations`) экспортирует `FS embed.FS` для встраивания `migrations/*.sql` без дублирования.
+- `gen/go/go.mod` (`github.com/RinatGazizullin/searchive/gen/go`) переиспользуется в `backend/` и `worker/` через `replace`.
 - Все зависимости Phase 1 для `backend/` уже добавлены в `backend/go.mod` и `backend/go.sum`, чтобы исключить конфликты между агентами 1–4.
 - `backend/internal/domain/` (плоские сущности от предыдущего этапа) сохранён и компилируется без конфликтов с `backend/internal/domain/shared/`.
 

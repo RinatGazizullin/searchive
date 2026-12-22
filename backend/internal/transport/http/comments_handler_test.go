@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	httptransport "github.com/RinatGazizullin/searchive/backend/internal/transport/http"
 )
 
 type stubCommentService struct {

@@ -38,6 +38,7 @@ interface UiState {
   selectedProjectId: number | null
   setTheme: (theme: ThemeType) => void
   setPalette: (palette: PaletteId) => void
+  hydrateAppearance: (theme: ThemeType, palette?: string | null) => void
   setDensity: (density: ListDensity) => void
   toggleInspector: () => void
   setInspectorOpen: (open: boolean) => void
@@ -67,6 +68,12 @@ export const useUiStore = create<UiState>((set) => ({
     const normalized = normalizePaletteId(palette)
     localStorage.setItem('searchive_palette', normalized)
     set({ palette: normalized })
+  },
+  hydrateAppearance: (theme, palette) => {
+    const normalized = normalizePaletteId(palette)
+    localStorage.setItem('searchive_theme', theme)
+    localStorage.setItem('searchive_palette', normalized)
+    set({ theme, palette: normalized })
   },
   setDensity: (density) => {
     localStorage.setItem('searchive_density', density)

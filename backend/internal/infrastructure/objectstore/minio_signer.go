@@ -13,8 +13,8 @@ import (
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const (
@@ -185,6 +185,31 @@ func (s *MinIOSigner) CopyObject(ctx context.Context, srcKey, dstKey string) err
 		return mapObjectStoreError(err)
 	}
 	return nil
+}
+
+func (s *MinIOSigner) PurgeBucket(ctx context.Context) (int, error) {
+	exists, err := s.client.BucketExists(ctx, s.bucket)
+	if err != nil {
+		return 0, mapObjectStoreError(err)
+	}
+	if !exists {
+		return 0, nil
+	}
+
+	deleted := 0
+	for obj := range s.client.ListObjects(ctx, s.bucket, minio.ListObjectsOptions{Recursive: true}) {
+		if obj.Err != nil {
+			return deleted, mapObjectStoreError(obj.Err)
+		}
+		if obj.Key == "" {
+			continue
+		}
+		if err := s.client.RemoveObject(ctx, s.bucket, obj.Key, minio.RemoveObjectOptions{}); err != nil {
+			return deleted, mapObjectStoreError(err)
+		}
+		deleted++
+	}
+	return deleted, nil
 }
 
 func (s *MinIOSigner) buildPresignedURL(u *url.URL, ttl time.Duration) application.PresignedURL {

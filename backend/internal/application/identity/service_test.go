@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type fakeTxManager struct {
@@ -95,7 +95,7 @@ func (r *fakeIdentityRepo) CreateUser(_ context.Context, input identity.CreateUs
 	}
 	now := time.Now().UTC()
 	settingsID := id
-	r.settings[id] = identity.Settings{ID: settingsID, Theme: identity.ThemeSystem, CreatedAt: now}
+	r.settings[id] = identity.Settings{ID: settingsID, Theme: identity.ThemeSystem, Palette: identity.PaletteSapphire, CreatedAt: now}
 	u := identity.User{
 		ID:                  id,
 		Username:            input.Username,
@@ -208,12 +208,17 @@ func (r *fakeIdentityRepo) GetUserSettings(_ context.Context, userID int64) (ide
 	return s, nil
 }
 
-func (r *fakeIdentityRepo) UpdateUserSettings(_ context.Context, userID int64, theme identity.Theme) (identity.Settings, error) {
+func (r *fakeIdentityRepo) UpdateUserSettings(_ context.Context, userID int64, theme *identity.Theme, palette *identity.Palette) (identity.Settings, error) {
 	s, ok := r.settings[userID]
 	if !ok {
 		return identity.Settings{}, shared.ErrNotFound
 	}
-	s.Theme = theme
+	if theme != nil {
+		s.Theme = *theme
+	}
+	if palette != nil {
+		s.Palette = *palette
+	}
 	r.settings[userID] = s
 	return s, nil
 }

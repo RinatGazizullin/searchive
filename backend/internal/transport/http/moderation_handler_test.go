@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appmod "github.com/ProtosKey/searchive/backend/internal/application/moderation"
-	domainmod "github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
+	appmod "github.com/RinatGazizullin/searchive/backend/internal/application/moderation"
+	domainmod "github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	httptransport "github.com/RinatGazizullin/searchive/backend/internal/transport/http"
 )
 
 type stubModerationService struct {

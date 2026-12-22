@@ -91,7 +91,7 @@ services:
       - searchive_net
 
   worker:
-    image: ${WORKER_IMAGE:-ghcr.io/protoskey/searchive-worker:latest}
+    image: ${WORKER_IMAGE:-ghcr.io/rinatgazizullin/searchive-worker:latest}
     restart: unless-stopped
     depends_on:
       minio:

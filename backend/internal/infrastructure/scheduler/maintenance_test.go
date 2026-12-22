@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	appindexing "github.com/ProtosKey/searchive/backend/internal/application/indexing"
-	"github.com/ProtosKey/searchive/backend/internal/infrastructure/scheduler"
+	appindexing "github.com/RinatGazizullin/searchive/backend/internal/application/indexing"
+	"github.com/RinatGazizullin/searchive/backend/internal/infrastructure/scheduler"
 )
 
 type fakeMaintenanceRepo struct {

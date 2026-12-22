@@ -9,8 +9,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/transport/http/middleware"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/transport/http/middleware"
 )
 
 type RouterDeps struct {
@@ -38,7 +38,6 @@ type RouterDeps struct {
 
 func NewRouter(deps RouterDeps) chi.Router {
 	r := chi.NewRouter()
-	r.Use(chimiddleware.RealIP)
 	r.Use(chimiddleware.Recoverer)
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {

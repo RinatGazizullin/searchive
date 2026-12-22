@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type countingFailTransport struct {
@@ -280,4 +280,50 @@ func TestMinIOSignerCopyObjectSuccessAndErrors(t *testing.T) {
 			t.Fatalf("expected ErrStorageUnavailable, got %v", err)
 		}
 	})
+}
+
+func TestMinIOSignerPurgeBucket(t *testing.T) {
+	var deleted []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodHead && r.URL.Path == "/searchive/":
+			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodGet && r.URL.Path == "/searchive/":
+			w.Header().Set("Content-Type", "application/xml")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+  <Name>searchive</Name>
+  <IsTruncated>false</IsTruncated>
+  <Contents><Key>blobs/1/a.bin</Key><Size>12</Size></Contents>
+  <Contents><Key>previews/1/a.jpg</Key><Size>34</Size></Contents>
+</ListBucketResult>`))
+		case r.Method == http.MethodDelete:
+			deleted = append(deleted, r.URL.Path)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	parsed, _ := url.Parse(srv.URL)
+	signer, err := NewMinIOSigner(Config{
+		Endpoint:  parsed.Host,
+		AccessKey: "key",
+		SecretKey: "secret",
+		Bucket:    "searchive",
+		Region:    "us-east-1",
+	})
+	if err != nil {
+		t.Fatalf("NewMinIOSigner failed: %v", err)
+	}
+
+	n, err := signer.PurgeBucket(context.Background())
+	if err != nil {
+		t.Fatalf("PurgeBucket failed: %v", err)
+	}
+	if n != 2 || len(deleted) != 2 {
+		t.Fatalf("expected 2 deleted objects, got n=%d deleted=%v", n, deleted)
+	}
 }

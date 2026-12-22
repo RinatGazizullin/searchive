@@ -3,7 +3,7 @@ package moderation
 import (
 	"context"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type CreateReportParams struct {
@@ -36,5 +36,6 @@ type Repository interface {
 	SetProjectPublic(ctx context.Context, projectID int64, isPublic bool) error
 	TrashFile(ctx context.Context, fileID int64) error
 	RestoreFile(ctx context.Context, fileID int64) error
+	GetUserSystemRole(ctx context.Context, userID int64) (shared.SystemRole, error)
 	DisableUserAndRevokeSessions(ctx context.Context, userID int64) error
 }

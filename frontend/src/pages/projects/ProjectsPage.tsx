@@ -853,7 +853,7 @@ export default function ProjectsPage() {
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
           {createMutation.isError && <Alert severity="error">{errorMessage(createMutation.error)}</Alert>}
           <TextField
-            label="Название проекта"
+            label="Название"
             value={form.name}
             onChange={(e) => {
               setForm((f) => ({ ...f, name: e.target.value }))
@@ -867,7 +867,6 @@ export default function ProjectsPage() {
             }}
             error={Boolean(nameError)}
             helperText={nameError ?? undefined}
-            required
             autoFocus
           />
           <TextField

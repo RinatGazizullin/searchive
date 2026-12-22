@@ -142,6 +142,7 @@ RETURNING notifications_read_at;
 SELECT
     s.id,
     s.theme,
+    s.palette,
     s.created_at
 FROM settings s
 JOIN app_user u ON u.settings_id = s.id
@@ -149,13 +150,16 @@ WHERE u.id = sqlc.arg('user_id');
 
 -- name: UpdateUserSettings :one
 UPDATE settings s
-SET theme = sqlc.arg('theme')
+SET
+    theme   = COALESCE(sqlc.narg('theme')::theme_type, s.theme),
+    palette = COALESCE(sqlc.narg('palette')::palette_type, s.palette)
 FROM app_user u
 WHERE u.settings_id = s.id
   AND u.id = sqlc.arg('user_id')
 RETURNING
     s.id,
     s.theme,
+    s.palette,
     s.created_at;
 
 -- name: CreateUserSession :one

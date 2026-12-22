@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appcollab "github.com/ProtosKey/searchive/backend/internal/application/collaboration"
-	domaincollab "github.com/ProtosKey/searchive/backend/internal/domain/collaboration"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	httptransport "github.com/ProtosKey/searchive/backend/internal/transport/http"
+	appcollab "github.com/RinatGazizullin/searchive/backend/internal/application/collaboration"
+	domaincollab "github.com/RinatGazizullin/searchive/backend/internal/domain/collaboration"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	httptransport "github.com/RinatGazizullin/searchive/backend/internal/transport/http"
 )
 
 type stubInvitationService struct {

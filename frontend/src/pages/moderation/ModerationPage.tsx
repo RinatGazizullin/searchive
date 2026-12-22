@@ -29,7 +29,7 @@ import { useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatDateTime } from '@/shared/lib/format'
 import { DECISION_LABELS, MODERATION_ACTION_LABELS, REASON_LABELS, REPORT_STATUS_LABELS } from '@/shared/lib/labels'
-import type { AbuseReport, ModerationAction, ReportDecision } from '@/shared/api/types'
+import type { AbuseReport, ModerationAction, ReasonType, ReportDecision } from '@/shared/api/types'
 
 const ALL_ACTIONS: ModerationAction[] = [
   'content_removed',
@@ -39,11 +39,21 @@ const ALL_ACTIONS: ModerationAction[] = [
   'reporter_warned',
 ]
 
+const ALL_REASONS: ReasonType[] = ['spam', 'harassment', 'inappropriate', 'illegal', 'violence', 'other']
+
+const EXCLUSIVE_ACTION_PAIR: Partial<Record<ModerationAction, ModerationAction>> = {
+  author_warned: 'author_banned',
+  author_banned: 'author_warned',
+  content_removed: 'content_restored',
+  content_restored: 'content_removed',
+}
+
 type ReportTab = 'pending' | 'reviewing' | 'closed'
 
 export default function ModerationPage() {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<ReportTab>('pending')
+  const [reasonFilter, setReasonFilter] = useState<ReasonType | ''>('')
   const [resolveTarget, setResolveTarget] = useState<AbuseReport | null>(null)
   const [decision, setDecision] = useState<ReportDecision>('dismissed')
   const [actions, setActions] = useState<ModerationAction[]>([])
@@ -51,8 +61,8 @@ export default function ModerationPage() {
   const tabGlideRef = useTabGlide(status, 'underline')
 
   const reportsQuery = useQuery({
-    queryKey: ['moderation-reports', status],
-    queryFn: () => moderationApi.listReports(status),
+    queryKey: ['moderation-reports', status, reasonFilter],
+    queryFn: () => moderationApi.listReports(status, reasonFilter || undefined),
   })
 
   const invalidate = () => {
@@ -64,6 +74,9 @@ export default function ModerationPage() {
     onSuccess: () => {
       invalidate()
       toast('Репорт взят в работу')
+    },
+    onError: (err) => {
+      toast(errorMessage(err), { warn: true })
     },
   })
 
@@ -82,12 +95,30 @@ export default function ModerationPage() {
   })
 
   const openResolve = (report: AbuseReport) => {
+    resolveMutation.reset()
     setResolveTarget(report)
     setDecision(report.reason === 'spam' ? 'action_taken' : 'dismissed')
     setActions([])
     setResolution('')
   }
 
+  const closeResolve = () => {
+    setResolveTarget(null)
+    resolveMutation.reset()
+  }
+
+  const toggleAction = (action: ModerationAction) => {
+    setActions((prev) => {
+      if (prev.includes(action)) {
+        return prev.filter((item) => item !== action)
+      }
+      const opposite = EXCLUSIVE_ACTION_PAIR[action]
+      const cleaned = opposite ? prev.filter((item) => item !== opposite) : prev
+      return [...cleaned, action]
+    })
+  }
+
+  const canConfirmResolve = decision === 'dismissed' || actions.length > 0
   const statusTabs: ReportTab[] = ['pending', 'reviewing', 'closed']
 
   return (
@@ -104,44 +135,70 @@ export default function ModerationPage() {
           Модерация
         </Typography>
         <Typography sx={{ fontSize: '0.8125rem', color: 'var(--md-on-surface-muted)', mt: 0.25 }}>
-          Очередь жалоб на публичные и общие файлы
+          Очередь жалоб на публичные и общие проекты и файлы
         </Typography>
       </Box>
 
       <Box
-        ref={tabGlideRef}
         sx={{
-          position: 'relative',
           display: 'flex',
           alignItems: 'center',
-          gap: 0.5,
+          justifyContent: 'space-between',
+          gap: 2,
+          flexWrap: 'wrap',
           borderBottom: '1px solid var(--md-outline-variant)',
           mb: 2.5,
         }}
       >
-        {statusTabs.map((item) => {
-          const active = status === item
-          return (
-            <ButtonBase
-              key={item}
-              data-glide-active={active ? 'true' : undefined}
-              onClick={() => setStatus(item)}
-              sx={{
-                px: 2,
-                py: 1.25,
-                borderBottom: '3px solid',
-                borderBottomColor: active ? 'var(--md-primary)' : 'transparent',
-                color: active ? 'var(--md-primary)' : 'var(--md-on-surface-variant)',
-                fontSize: '0.845rem',
-                fontWeight: active ? 600 : 500,
-                transition: 'color 160ms ease',
-                '&:hover': { color: 'var(--md-on-surface)' },
-              }}
-            >
-              {REPORT_STATUS_LABELS[item]}
-            </ButtonBase>
-          )
-        })}
+        <Box
+          ref={tabGlideRef}
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+          }}
+        >
+          {statusTabs.map((item) => {
+            const active = status === item
+            return (
+              <ButtonBase
+                key={item}
+                data-glide-active={active ? 'true' : undefined}
+                onClick={() => setStatus(item)}
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  borderBottom: '3px solid',
+                  borderBottomColor: active ? 'var(--md-primary)' : 'transparent',
+                  color: active ? 'var(--md-primary)' : 'var(--md-on-surface-variant)',
+                  fontSize: '0.845rem',
+                  fontWeight: active ? 600 : 500,
+                  transition: 'color 160ms ease',
+                  '&:hover': { color: 'var(--md-on-surface)' },
+                }}
+              >
+                {REPORT_STATUS_LABELS[item]}
+              </ButtonBase>
+            )
+          })}
+        </Box>
+
+        <TextField
+          select
+          size="small"
+          label="Причина"
+          value={reasonFilter}
+          onChange={(e) => setReasonFilter(e.target.value as ReasonType | '')}
+          sx={{ minWidth: 210, mb: 1 }}
+        >
+          <MenuItem value="">Все причины</MenuItem>
+          {ALL_REASONS.map((r) => (
+            <MenuItem key={r} value={r}>
+              {REASON_LABELS[r]}
+            </MenuItem>
+          ))}
+        </TextField>
       </Box>
 
       {reportsQuery.isLoading && <LoadingState />}
@@ -170,7 +227,7 @@ export default function ModerationPage() {
             <TableHead>
               <TableRow>
                 <TableCell>Причина</TableCell>
-                <TableCell>Файл</TableCell>
+                <TableCell>Объект</TableCell>
                 <TableCell>Заявитель</TableCell>
                 <TableCell>Создан</TableCell>
                 <TableCell>Статус</TableCell>
@@ -208,17 +265,28 @@ export default function ModerationPage() {
                       >
                         {report.file_name ?? `Файл #${report.file_id}`}
                       </Typography>
-                    ) : (
+                    ) : !report.project_id ? (
                       <Typography color="text.secondary">−</Typography>
-                    )}
+                    ) : null}
                     {report.project_id && (
-                      <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)' }} display="block">
+                      <Typography
+                        component={RouterLink}
+                        to={`/projects/${report.project_id}`}
+                        sx={{
+                          fontSize: report.file_id ? '0.74rem' : '0.845rem',
+                          fontWeight: report.file_id ? 400 : 500,
+                          color: report.file_id ? 'var(--md-on-surface-muted)' : 'var(--md-primary)',
+                          textDecoration: 'none',
+                          '&:hover': { textDecoration: 'underline', color: 'var(--md-primary)' },
+                        }}
+                        display="block"
+                      >
                         проект: {report.project_name ?? `#${report.project_id}`}
                       </Typography>
                     )}
                   </TableCell>
                   <TableCell sx={{ fontSize: '0.83rem' }}>
-                    {report.reporter_username ? `@${report.reporter_username}` : '−'}
+                    {report.reporter_username ? `@${report.reporter_username}` : 'Гость'}
                   </TableCell>
                   <TableCell sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)' }}>
                     {formatDateTime(report.created_at)}
@@ -245,11 +313,51 @@ export default function ModerationPage() {
                               : 'var(--md-on-surface-variant)',
                       }}
                     />
-                    {report.status === 'closed' && report.decision && (
+                    {report.status === 'reviewing' && report.moderator_username && (
                       <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)', mt: 0.35 }} display="block">
-                        {DECISION_LABELS[report.decision]}
-                        {report.moderator_username ? ` · @${report.moderator_username}` : ''}
+                        модератор: @{report.moderator_username}
                       </Typography>
+                    )}
+                    {report.status === 'closed' && (
+                      <Box sx={{ mt: 0.4, display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+                        {report.decision && (
+                          <Typography sx={{ fontSize: '0.73rem', color: 'var(--md-on-surface-muted)' }} display="block">
+                            {DECISION_LABELS[report.decision]}
+                            {report.moderator_username ? ` · @${report.moderator_username}` : ''}
+                          </Typography>
+                        )}
+                        {report.resolution_actions.length > 0 && (
+                          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                            {report.resolution_actions.map((action) => (
+                              <Chip
+                                key={action}
+                                size="small"
+                                label={MODERATION_ACTION_LABELS[action]}
+                                sx={{
+                                  height: 20,
+                                  fontSize: '0.68rem',
+                                  borderRadius: '10px',
+                                  bgcolor: 'var(--md-surface-container-high)',
+                                  color: 'var(--md-on-surface-variant)',
+                                }}
+                              />
+                            ))}
+                          </Stack>
+                        )}
+                        {report.resolution && (
+                          <Typography
+                            sx={{
+                              fontSize: '0.73rem',
+                              color: 'var(--md-on-surface-variant)',
+                              whiteSpace: 'pre-wrap',
+                              wordBreak: 'break-word',
+                            }}
+                            display="block"
+                          >
+                            {report.resolution}
+                          </Typography>
+                        )}
+                      </Box>
                     )}
                   </TableCell>
                   <TableCell align="right">
@@ -278,12 +386,13 @@ export default function ModerationPage() {
         </Box>
       )}
 
-      <Dialog open={Boolean(resolveTarget)} onClose={() => setResolveTarget(null)} maxWidth="sm" fullWidth>
+      <Dialog open={Boolean(resolveTarget)} onClose={closeResolve} maxWidth="sm" fullWidth>
         <DialogTitle>Закрыть репорт</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
           {resolveMutation.isError && <Alert severity="error">{errorMessage(resolveMutation.error)}</Alert>}
           <Typography variant="body2" color="text.secondary">
-            Причина: {REASON_LABELS[resolveTarget?.reason ?? 'other']} · заявитель @{resolveTarget?.reporter_username}
+            Причина: {REASON_LABELS[resolveTarget?.reason ?? 'other']} ·{' '}
+            {resolveTarget?.reporter_username ? `заявитель @${resolveTarget.reporter_username}` : 'заявитель: гость'}
           </Typography>
           <TextField
             select
@@ -304,9 +413,7 @@ export default function ModerationPage() {
                     <Chip
                       key={a}
                       label={MODERATION_ACTION_LABELS[a]}
-                      onClick={() =>
-                        setActions((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]))
-                      }
+                      onClick={() => toggleAction(a)}
                       sx={{
                         borderRadius: '14px',
                         bgcolor: active ? 'var(--md-secondary-container)' : 'var(--md-surface-container)',
@@ -316,6 +423,11 @@ export default function ModerationPage() {
                   )
                 })}
               </Stack>
+              {actions.length === 0 && (
+                <Typography sx={{ fontSize: '0.75rem', color: 'var(--md-on-surface-muted)', mt: 0.75 }}>
+                  Выберите хотя бы одну меру
+                </Typography>
+              )}
             </Box>
           )}
           <TextField
@@ -327,10 +439,14 @@ export default function ModerationPage() {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setResolveTarget(null)} color="inherit">
+          <Button onClick={closeResolve} color="inherit">
             Отмена
           </Button>
-          <Button variant="contained" disabled={resolveMutation.isPending} onClick={() => resolveMutation.mutate()}>
+          <Button
+            variant="contained"
+            disabled={resolveMutation.isPending || !canConfirmResolve}
+            onClick={() => resolveMutation.mutate()}
+          >
             Подтвердить
           </Button>
         </DialogActions>
