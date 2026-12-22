@@ -46,7 +46,7 @@ services:
       - searchive_net
 
   migrate:
-    image: ${BACKEND_IMAGE:-ghcr.io/protoskey/searchive-server:latest}
+    image: ${BACKEND_IMAGE:-ghcr.io/rinatgazizullin/searchive-server:latest}
     restart: "no"
     depends_on:
       postgres:
@@ -60,7 +60,7 @@ services:
       - searchive_net
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/protoskey/searchive-server:latest}
+    image: ${BACKEND_IMAGE:-ghcr.io/rinatgazizullin/searchive-server:latest}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -99,7 +99,7 @@ services:
       - searchive_net
 
   worker:
-    image: ${WORKER_IMAGE:-ghcr.io/protoskey/searchive-worker:latest}
+    image: ${WORKER_IMAGE:-ghcr.io/rinatgazizullin/searchive-worker:latest}
     restart: unless-stopped
     depends_on:
       backend:
