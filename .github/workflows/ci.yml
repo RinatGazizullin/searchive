@@ -25,9 +25,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: cocogitto/cocogitto-action@v4
-        with:
-          command: check
+      - name: Check conventional commits
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/cocogitto/cocogitto/releases/download/7.0.0/cocogitto-7.0.0-x86_64-unknown-linux-musl.tar.gz \
+            | tar -xz --strip-components=1 -C "$HOME/.local/bin" x86_64-unknown-linux-musl/cog
+          "$HOME/.local/bin/cog" check
 
   database:
     name: Database Migrations & sqlc

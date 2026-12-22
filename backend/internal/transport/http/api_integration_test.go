@@ -1379,6 +1379,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		"invitee_id": user2ID,
 		"role":       "viewer",
 	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create inv1 failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var inv1 struct {
 		ID int64 `json:"id"`
 	}
@@ -1400,6 +1403,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		"invitee_id": user2ID,
 		"role":       "viewer",
 	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create inv2 failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var inv2 struct {
 		ID int64 `json:"id"`
 	}
@@ -1413,6 +1419,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		"invitee_id": user2ID,
 		"role":       "viewer",
 	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create inv3 failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var inv3 struct {
 		ID int64 `json:"id"`
 	}
@@ -1438,6 +1447,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		"file_name": "cancel-me.txt",
 		"size":      100,
 	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("init cancel upload failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var cancelTicket struct {
 		TicketID int64 `json:"ticket_id"`
 	}
@@ -1501,6 +1513,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 	}
 
 	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/projects/%d/ownership-transfers", projID), ownerTok, map[string]any{"to_user_id": user2ID})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create transfer 1 failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var tr1 struct {
 		ID int64 `json:"id"`
 	}
@@ -1514,6 +1529,9 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		t.Fatalf("POST /api/ownership-transfers/{id}/decline failed: %d %s", resp.StatusCode, string(raw))
 	}
 	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/projects/%d/ownership-transfers", projID), ownerTok, map[string]any{"to_user_id": user2ID})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create transfer 2 failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var tr2 struct {
 		ID int64 `json:"id"`
 	}
