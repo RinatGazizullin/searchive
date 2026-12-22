@@ -509,6 +509,79 @@ func AllNodeTypeValues() []NodeType {
 	}
 }
 
+type PaletteType string
+
+const (
+	PaletteTypeSapphire   PaletteType = "sapphire"
+	PaletteTypeIndigo     PaletteType = "indigo"
+	PaletteTypeAmethyst   PaletteType = "amethyst"
+	PaletteTypeTeal       PaletteType = "teal"
+	PaletteTypeEmerald    PaletteType = "emerald"
+	PaletteTypeTerracotta PaletteType = "terracotta"
+	PaletteTypeGraphite   PaletteType = "graphite"
+)
+
+func (e *PaletteType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaletteType(s)
+	case string:
+		*e = PaletteType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaletteType: %T", src)
+	}
+	return nil
+}
+
+type NullPaletteType struct {
+	PaletteType PaletteType `json:"palette_type"`
+	Valid       bool        `json:"valid"` // Valid is true if PaletteType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaletteType) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaletteType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaletteType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaletteType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaletteType), nil
+}
+
+func (e PaletteType) Valid() bool {
+	switch e {
+	case PaletteTypeSapphire,
+		PaletteTypeIndigo,
+		PaletteTypeAmethyst,
+		PaletteTypeTeal,
+		PaletteTypeEmerald,
+		PaletteTypeTerracotta,
+		PaletteTypeGraphite:
+		return true
+	}
+	return false
+}
+
+func AllPaletteTypeValues() []PaletteType {
+	return []PaletteType{
+		PaletteTypeSapphire,
+		PaletteTypeIndigo,
+		PaletteTypeAmethyst,
+		PaletteTypeTeal,
+		PaletteTypeEmerald,
+		PaletteTypeTerracotta,
+		PaletteTypeGraphite,
+	}
+}
+
 type ProjectType string
 
 const (
@@ -1256,6 +1329,7 @@ type RolesInNode struct {
 type Settings struct {
 	ID        int64              `json:"id"`
 	Theme     ThemeType          `json:"theme"`
+	Palette   PaletteType        `json:"palette"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 

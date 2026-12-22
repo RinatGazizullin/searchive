@@ -11,9 +11,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	appidentity "github.com/ProtosKey/searchive/backend/internal/application/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	appidentity "github.com/RinatGazizullin/searchive/backend/internal/application/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type UsersService interface {
@@ -21,7 +21,7 @@ type UsersService interface {
 	UpdateProfile(ctx context.Context, actor shared.Actor, cmd appidentity.UpdateProfileCommand) (identity.User, error)
 	ChangePassword(ctx context.Context, actor shared.Actor, cmd appidentity.ChangePasswordCommand) error
 	GetSettings(ctx context.Context, actor shared.Actor) (identity.Settings, error)
-	UpdateSettings(ctx context.Context, actor shared.Actor, theme identity.Theme) (identity.Settings, error)
+	UpdateSettings(ctx context.Context, actor shared.Actor, cmd appidentity.UpdateSettingsCommand) (identity.Settings, error)
 	ListSessions(ctx context.Context, actor shared.Actor) ([]identity.Session, error)
 	RevokeSession(ctx context.Context, actor shared.Actor, sessionID int64) error
 	MarkNotificationsRead(ctx context.Context, actor shared.Actor, readAt *time.Time) (time.Time, error)
@@ -82,11 +82,13 @@ type changePasswordRequestDTO struct {
 type settingsDTO struct {
 	ID        int64  `json:"id"`
 	Theme     string `json:"theme"`
+	Palette   string `json:"palette"`
 	CreatedAt string `json:"created_at"`
 }
 
 type updateSettingsRequestDTO struct {
-	Theme string `json:"theme"`
+	Theme   *string `json:"theme"`
+	Palette *string `json:"palette"`
 }
 
 type userSessionDTO struct {
@@ -184,8 +186,17 @@ func (h *UsersHandler) UpdateMySettings(w http.ResponseWriter, r *http.Request) 
 		WriteError(w, err)
 		return
 	}
+	cmd := appidentity.UpdateSettingsCommand{}
+	if req.Theme != nil {
+		t := identity.Theme(*req.Theme)
+		cmd.Theme = &t
+	}
+	if req.Palette != nil {
+		p := identity.Palette(*req.Palette)
+		cmd.Palette = &p
+	}
 	actor := shared.ActorFromContext(r.Context())
-	settings, err := h.svc.UpdateSettings(r.Context(), actor, identity.Theme(req.Theme))
+	settings, err := h.svc.UpdateSettings(r.Context(), actor, cmd)
 	if err != nil {
 		WriteError(w, err)
 		return
@@ -363,6 +374,7 @@ func mapSettingsDTO(s identity.Settings) settingsDTO {
 	return settingsDTO{
 		ID:        s.ID,
 		Theme:     string(s.Theme),
+		Palette:   string(s.Palette),
 		CreatedAt: s.CreatedAt.UTC().Format(time.RFC3339),
 	}
 }

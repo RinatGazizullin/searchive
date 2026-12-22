@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type Repository interface {
@@ -18,7 +18,7 @@ type Repository interface {
 	SetUserDisabled(ctx context.Context, userID int64, disabled bool) (User, error)
 	MarkNotificationsRead(ctx context.Context, userID int64, readAt *time.Time) (time.Time, error)
 	GetUserSettings(ctx context.Context, userID int64) (Settings, error)
-	UpdateUserSettings(ctx context.Context, userID int64, theme Theme) (Settings, error)
+	UpdateUserSettings(ctx context.Context, userID int64, theme *Theme, palette *Palette) (Settings, error)
 	CreateUserSession(ctx context.Context, input CreateSessionInput) (Session, error)
 	GetActiveSessionByTokenHash(ctx context.Context, tokenHash string) (ActiveSession, error)
 	ListActiveUserSessions(ctx context.Context, userID int64) ([]Session, error)

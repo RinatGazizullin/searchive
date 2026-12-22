@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/identity"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/identity"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const (
@@ -92,6 +92,11 @@ type UpdateProfileCommand struct {
 type ChangePasswordCommand struct {
 	CurrentPassword string
 	NewPassword     string
+}
+
+type UpdateSettingsCommand struct {
+	Theme   *identity.Theme
+	Palette *identity.Palette
 }
 
 type AdminUserQuotasResult struct {
@@ -393,14 +398,20 @@ func (s *Service) GetSettings(ctx context.Context, actor shared.Actor) (identity
 	return s.repo.GetUserSettings(ctx, actor.UserID)
 }
 
-func (s *Service) UpdateSettings(ctx context.Context, actor shared.Actor, theme identity.Theme) (identity.Settings, error) {
+func (s *Service) UpdateSettings(ctx context.Context, actor shared.Actor, cmd UpdateSettingsCommand) (identity.Settings, error) {
 	if !actor.Authenticated {
 		return identity.Settings{}, shared.ErrUnauthorized
 	}
-	if !theme.Valid() {
+	if cmd.Theme == nil && cmd.Palette == nil {
+		return identity.Settings{}, &shared.ValidationError{Message: "at least one of theme or palette must be provided"}
+	}
+	if cmd.Theme != nil && !cmd.Theme.Valid() {
 		return identity.Settings{}, &shared.ValidationError{Field: "theme", Message: "must be system, light, or dark"}
 	}
-	return s.repo.UpdateUserSettings(ctx, actor.UserID, theme)
+	if cmd.Palette != nil && !cmd.Palette.Valid() {
+		return identity.Settings{}, &shared.ValidationError{Field: "palette", Message: "invalid color palette"}
+	}
+	return s.repo.UpdateUserSettings(ctx, actor.UserID, cmd.Theme, cmd.Palette)
 }
 
 func (s *Service) ListSessions(ctx context.Context, actor shared.Actor) ([]identity.Session, error) {
@@ -468,7 +479,7 @@ func (s *Service) ListMyQuotas(ctx context.Context, actor shared.Actor) ([]ident
 
 type GambleSlotResult struct {
 	Reels            [3]int
-	Outcome          string // "win", "bomb", "miss"
+	Outcome          string
 	Won              bool
 	Multiplier       float64
 	PreviousCapacity int64
@@ -483,16 +494,16 @@ type GambleRouletteResult struct {
 }
 
 var gambleSymbolMultipliers = [7]float64{
-	1.2,  // 0: cherry
-	1.3,  // 1: lemon
-	1.5,  // 2: clover
-	1.75, // 3: bell
-	2.0,  // 4: diamond
-	3.0,  // 5: seven
-	0.5,  // 6: bomb
+	1.2,
+	1.3,
+	1.5,
+	1.75,
+	2.0,
+	3.0,
+	0.5,
 }
 
-const minGambleBaseQuotaBytes int64 = 1024 * 1024 // 1 MiB minimum to satisfy capacity > 0
+const minGambleBaseQuotaBytes int64 = 1024 * 1024
 
 func cryptoRandInt(max int) int {
 	if max <= 1 {
@@ -509,17 +520,17 @@ func pickWeightedWinSymbol() int {
 	r := cryptoRandInt(100)
 	switch {
 	case r < 28:
-		return 0 // cherry 1.2x
+		return 0
 	case r < 52:
-		return 1 // lemon 1.3x
+		return 1
 	case r < 72:
-		return 2 // clover 1.5x
+		return 2
 	case r < 86:
-		return 3 // bell 1.75x
+		return 3
 	case r < 96:
-		return 4 // diamond 2x
+		return 4
 	default:
-		return 5 // seven 3x
+		return 5
 	}
 }
 
@@ -634,7 +645,6 @@ func (s *Service) GambleRoulette(ctx context.Context, actor shared.Actor, number
 		chosen[n] = struct{}{}
 	}
 
-	// Exact 1/3 chance to lose (hit one of the 5 chosen numbers), 2/3 chance to survive (safe pocket in 0..36)
 	hit := cryptoRandInt(3) == 0
 	var ball int
 	if hit {
