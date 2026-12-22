@@ -451,7 +451,7 @@ export default function ProjectSettingsPage() {
                   }
                 >
                   <ListItemText
-                    primary={`@${inv.invitee_username} — ${ROLE_LABELS[inv.role]}`}
+                    primary={`@${inv.invitee_username} · ${ROLE_LABELS[inv.role]}`}
                     secondary={`${inv.node_name ? `${inv.node_type === 'folder' ? 'Папка' : 'Файл'} «${inv.node_name}»` : 'Весь проект'} · создано ${formatDateTime(inv.created_at)} · действует до ${formatDateTime(inv.expires_at)}`}
                   />
                 </ListItem>
@@ -467,7 +467,7 @@ export default function ProjectSettingsPage() {
               {otherInvitations.map((inv) => (
                 <ListItem key={inv.id} divider sx={{ py: 1.15, px: 2, opacity: 0.65 }}>
                   <ListItemText
-                    primary={`@${inv.invitee_username} — ${ROLE_LABELS[inv.role]}`}
+                    primary={`@${inv.invitee_username} · ${ROLE_LABELS[inv.role]}`}
                     secondary={`${inv.node_name ? `${inv.node_type === 'folder' ? 'Папка' : 'Файл'} «${inv.node_name}» · ` : ''}${INVITATION_STATUS_LABELS[inv.status]} · ${formatDateTime(inv.created_at)}`}
                   />
                 </ListItem>

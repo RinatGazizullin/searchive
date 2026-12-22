@@ -122,9 +122,9 @@ const CONSTRAINT_ERROR_MESSAGES: Record<string, string> = {
   project_member_pkey: 'Пользователь уже является участником этого проекта',
   node_role_pkey: 'Роль для этого пользователя на этом элементе уже назначена',
   user_tag_pkey: 'Такой тег уже добавлен к файлу',
-  user_session_token_hash_key: 'Конфликт токена сессии — попробуйте ещё раз',
-  blob_object_key_key: 'Конфликт ключа объекта в хранилище — попробуйте ещё раз',
-  ticket_object_key_key: 'Конфликт ключа загрузки в хранилище — попробуйте ещё раз',
+  user_session_token_hash_key: 'Конфликт токена сессии, попробуйте ещё раз',
+  blob_object_key_key: 'Конфликт ключа объекта в хранилище, попробуйте ещё раз',
+  ticket_object_key_key: 'Конфликт ключа загрузки в хранилище, попробуйте ещё раз',
 }
 
 const KNOWN_ERROR_MESSAGES: Record<string, string> = {
@@ -134,12 +134,12 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   'user already has access to this project': 'У вас уже есть доступ к этому проекту',
   'user account is disabled': 'Учётная запись заблокирована',
   'access forbidden': 'Недостаточно прав для выполнения действия',
-  'access denied, requestable': 'Нет доступа к этому ресурсу — вы можете запросить доступ',
+  'access denied, requestable': 'Нет доступа к этому ресурсу, вы можете запросить доступ',
   'resource not found': 'Ресурс не найден',
   'storage quota exceeded': 'Превышена квота хранилища',
   'file is locked by another user': 'Файл заблокирован другим пользователем',
   'invalid state transition': 'Операция недоступна для текущего состояния',
-  'rate limit exceeded': 'Слишком много запросов — попробуйте чуть позже',
+  'rate limit exceeded': 'Слишком много запросов, попробуйте чуть позже',
   'cooldown active': 'Подождите немного перед повторной попыткой',
   'object storage unavailable': 'Хранилище временно недоступно',
   'folder hierarchy cycle detected': 'Нельзя переместить папку внутрь самой себя',
@@ -219,7 +219,7 @@ function formatApiError(error: ApiError): string {
     case 'FORBIDDEN':
       return 'Недостаточно прав для выполнения действия'
     case 'ACCESS_DENIED_REQUESTABLE':
-      return 'Нет доступа к этому ресурсу — вы можете запросить доступ'
+      return 'Нет доступа к этому ресурсу, вы можете запросить доступ'
     case 'NOT_FOUND':
       return 'Ресурс не найден'
     case 'QUOTA_EXCEEDED':
@@ -227,9 +227,9 @@ function formatApiError(error: ApiError): string {
     case 'FILE_LOCKED':
       return 'Файл заблокирован другим пользователем'
     case 'COOLDOWN_ACTIVE':
-      return 'Слишком частые запросы — повторите чуть позже'
+      return 'Слишком частые запросы, повторите чуть позже'
     case 'RATE_LIMITED':
-      return 'Превышен лимит запросов — повторите чуть позже'
+      return 'Превышен лимит запросов, повторите чуть позже'
     case 'STORAGE_UNAVAILABLE':
       return 'Хранилище временно недоступно'
     case 'CONFLICT':

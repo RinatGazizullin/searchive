@@ -1765,7 +1765,7 @@ export default function ProjectPage() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle>Теги — {tagsTarget?.name}</DialogTitle>
+        <DialogTitle>Теги: {tagsTarget?.name}</DialogTitle>
         <DialogContent sx={{ pt: '12px !important' }}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 2 }}>
             <TextField

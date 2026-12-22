@@ -829,8 +829,8 @@ export default function StorageCasinoModal({ open, onClose }: { open: boolean; o
                 </Typography>
                 <Typography sx={{ fontSize: '0.8rem', color: 'var(--md-on-surface-variant)' }}>
                   {showRoulette
-                    ? 'Выбери 5 чисел из 36 (шанс проигрыша 1/3, выживания 2/3) — при попадании аккаунт блокируется'
-                    : 'Выбей 3 одинаковых символа для множителя квоты — но берегись трёх бомб (0.5×)'}
+                    ? 'Выбери 5 чисел из 36 (шанс проигрыша 1/3, выживания 2/3), при попадании аккаунт блокируется'
+                    : 'Выбей 3 одинаковых символа для множителя квоты, но берегись трёх бомб (0.5×)'}
                 </Typography>
               </Box>
             </Box>
@@ -1043,7 +1043,7 @@ export default function StorageCasinoModal({ open, onClose }: { open: boolean; o
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', justifyContent: 'center' }}>
                   <Chip
                     size="small"
-                    label="0 — Зеро (сейв)"
+                    label="0: Зеро (сейв)"
                     sx={{
                       height: 24,
                       borderRadius: '12px',
@@ -1078,7 +1078,7 @@ export default function StorageCasinoModal({ open, onClose }: { open: boolean; o
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
                   <Typography sx={{ fontSize: '0.86rem', fontWeight: 600 }}>
-                    Выбери 5 роковых чисел (1–36):
+                    Выбери 5 роковых чисел (от 1 до 36):
                   </Typography>
                   {stage === 'roulette-pick' && (
                     <Box sx={{ display: 'flex', gap: 0.75 }}>
@@ -1185,7 +1185,7 @@ export default function StorageCasinoModal({ open, onClose }: { open: boolean; o
                     <M3DoneCookie size={30} />
                     <Box>
                       <Typography sx={{ fontSize: '0.94rem', fontWeight: 700 }}>
-                        Пронесло! Выпало {rouletteBall} — продолжаешь жить
+                        Пронесло! Выпало {rouletteBall}, продолжаешь жить
                       </Typography>
                       <Typography sx={{ fontSize: '0.78rem', opacity: 0.9 }}>
                         Шарик прошёл мимо твоих чисел ({selectedNumbers.join(', ')}). Аккаунт цел!

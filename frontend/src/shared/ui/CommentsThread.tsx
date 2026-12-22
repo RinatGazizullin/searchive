@@ -464,7 +464,7 @@ export function CommentsThread({ fileId, snapshotId, effectiveRole, versions }: 
             </Typography>
           ) : (
             <Typography sx={{ fontSize: '0.68rem', color: 'var(--md-on-surface-muted)', mt: 0.5, px: 1 }}>
-              Enter — отправить · Shift+Enter — новая строка
+              Enter: отправить · Shift+Enter: новая строка
             </Typography>
           )}
         </Box>
