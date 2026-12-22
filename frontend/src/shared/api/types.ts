@@ -399,7 +399,10 @@ export interface SyncFeedResponse {
 export interface ActivityLog {
   id: number
   project_id?: number | null
+  project_name?: string | null
   file_id?: number | null
+  file_name?: string | null
+  node_type?: NodeType | null
   user_id?: number | null
   actor_username?: string | null
   target_user_ids: number[]

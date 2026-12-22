@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Box, Button, Chip, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, IconButton, TextField, Tooltip, Typography } from '@mui/material'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
@@ -25,9 +26,9 @@ const DEFAULT_TITLES: Record<AccessRequestCardProps['resourceType'], string> = {
 }
 
 const DEFAULT_DESCRIPTIONS: Record<AccessRequestCardProps['resourceType'], string> = {
-  project: 'Этот проект приватный. Отправьте заявку — администратор проекта сможет выдать вам доступ.',
-  file: 'Этот файл находится в приватном проекте. Отправьте заявку, чтобы получить доступ именно к нему.',
-  folder: 'Эта папка находится в приватном проекте. Отправьте заявку, чтобы получить доступ к ней и её содержимому.',
+  project: 'Этот проект приватный. Отправьте заявку, чтобы администратор смог выдать вам доступ.',
+  file: 'Этот файл в приватном проекте. Отправьте заявку, чтобы получить доступ к нему.',
+  folder: 'Эта папка в приватном проекте. Отправьте заявку, чтобы получить доступ к её содержимому.',
 }
 
 export function AccessRequestCard({
@@ -84,166 +85,209 @@ export function AccessRequestCard({
     return errorMessage(err)
   }
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1)
+    } else {
+      navigate('/')
+    }
+  }
+
+  const isApproved = Boolean(approvedRequest && onRetryAccess)
+  const isPending = Boolean(pendingRequest)
+
+  const title = isApproved
+    ? 'Доступ одобрен'
+    : isPending
+      ? 'Заявка на рассмотрении'
+      : DEFAULT_TITLES[resourceType]
+
+  const subtitle = isApproved
+    ? 'Администратор одобрил вашу заявку, теперь можно открыть этот ресурс.'
+    : isPending
+      ? `Отправлена ${formatDateTime(pendingRequest!.created_at)}. Как только администратор одобрит заявку, вы получите уведомление.`
+      : DEFAULT_DESCRIPTIONS[resourceType]
+
   return (
     <Box
       sx={{
-        minHeight: '55vh',
+        position: 'relative',
+        flex: 1,
+        width: '100%',
+        minHeight: '100%',
+        overflow: 'auto',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        p: 2,
+        flexDirection: 'column',
+        p: { xs: 2, md: 3 },
       }}
     >
+      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Tooltip title="Назад">
+          <IconButton
+            onClick={handleBack}
+            aria-label="Назад"
+            sx={{
+              color: 'var(--md-on-surface-variant)',
+              '&:hover': { bgcolor: 'var(--md-surface-container)' },
+            }}
+          >
+            <ArrowBackIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
       <Box
         sx={{
-          width: '100%',
-          maxWidth: 460,
-          p: 3.5,
-          borderRadius: '20px',
-          bgcolor: 'var(--md-surface-container-low)',
-          border: '1px solid var(--md-outline-variant)',
+          flex: 1,
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
-          textAlign: 'center',
-          gap: 1.75,
+          justifyContent: 'center',
+          px: 1,
+          pb: { xs: 4, md: 8 },
         }}
       >
         <Box
           sx={{
-            width: 56,
-            height: 56,
-            borderRadius: '18px',
-            bgcolor: 'var(--md-primary-container)',
-            color: 'var(--md-on-primary-container)',
-            display: 'grid',
-            placeItems: 'center',
+            width: '100%',
+            maxWidth: 460,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
           }}
         >
-          <LockOutlinedIcon sx={{ fontSize: 27 }} />
-        </Box>
+          <Box
+            sx={{
+              width: 52,
+              height: 52,
+              borderRadius: '50%',
+              border: '1px solid var(--md-outline-variant)',
+              bgcolor: isApproved ? 'var(--md-ok-container)' : 'transparent',
+              color: isApproved ? 'var(--md-on-ok-container)' : 'var(--md-on-surface-variant)',
+              display: 'grid',
+              placeItems: 'center',
+              mb: 2.5,
+            }}
+          >
+            {isApproved ? (
+              <CheckCircleOutlineIcon sx={{ fontSize: 24 }} />
+            ) : isPending ? (
+              <ScheduleOutlinedIcon sx={{ fontSize: 24 }} />
+            ) : (
+              <LockOutlinedIcon sx={{ fontSize: 22 }} />
+            )}
+          </Box>
 
-        <Box>
           <Typography
             sx={{
               fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-              fontSize: '1.15rem',
+              fontSize: { xs: '1.4rem', sm: '1.6rem' },
               fontWeight: 600,
-              letterSpacing: '-0.015em',
+              letterSpacing: '-0.025em',
+              lineHeight: 1.25,
+              color: 'var(--md-on-surface)',
             }}
           >
-            {DEFAULT_TITLES[resourceType]}
+            {title}
           </Typography>
-          <Typography sx={{ fontSize: '0.845rem', color: 'var(--md-on-surface-variant)', mt: 0.75, lineHeight: 1.5 }}>
-            {DEFAULT_DESCRIPTIONS[resourceType]}
-          </Typography>
-        </Box>
 
-        {pendingRequest ? (
-          <Box
+          <Typography
             sx={{
-              width: '100%',
-              p: 2,
-              borderRadius: '14px',
-              bgcolor: 'var(--md-surface)',
-              border: '1px solid var(--md-outline-variant)',
-              textAlign: 'left',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0.85,
+              fontSize: '0.9rem',
+              color: 'var(--md-on-surface-muted)',
+              lineHeight: 1.55,
+              mt: 1,
+              maxWidth: 400,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-              <Chip
-                size="small"
-                icon={<ScheduleOutlinedIcon sx={{ fontSize: '15px !important' }} />}
-                label="Заявка на рассмотрении"
-                sx={{
-                  bgcolor: 'var(--md-secondary-container)',
-                  color: 'var(--md-on-secondary-container)',
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
-                }}
-              />
-              <Typography sx={{ fontSize: '0.74rem', color: 'var(--md-on-surface-muted)' }}>
-                {formatDateTime(pendingRequest.created_at)}
-              </Typography>
+            {subtitle}
+          </Typography>
+
+          {isPending ? (
+            <Box
+              sx={{
+                mt: 3,
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 2,
+              }}
+            >
+              {pendingRequest?.message && (
+                <Typography
+                  sx={{
+                    width: '100%',
+                    px: 2,
+                    py: 1.5,
+                    borderRadius: '14px',
+                    border: '1px solid var(--md-outline-variant)',
+                    fontSize: '0.85rem',
+                    color: 'var(--md-on-surface-variant)',
+                    lineHeight: 1.5,
+                    textAlign: 'left',
+                  }}
+                >
+                  {pendingRequest.message}
+                </Typography>
+              )}
+              {onRetryAccess && (
+                <Button variant="outlined" onClick={onRetryAccess} sx={{ px: 3, height: 42 }}>
+                  Проверить доступ
+                </Button>
+              )}
             </Box>
-            {pendingRequest.message && (
-              <Typography sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)' }}>
-                «{pendingRequest.message}»
-              </Typography>
-            )}
-            <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-muted)', lineHeight: 1.45 }}>
-              Как только администратор проекта одобрит заявку, вы сможете открыть этот ресурс.
-            </Typography>
-          </Box>
-        ) : approvedRequest && onRetryAccess ? (
-          <Box
-            sx={{
-              width: '100%',
-              p: 2,
-              borderRadius: '14px',
-              bgcolor: 'var(--md-ok-container)',
-              color: 'var(--md-on-ok-container)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 1.25,
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <CheckCircleOutlineIcon fontSize="small" />
-              <Typography sx={{ fontSize: '0.86rem', fontWeight: 600 }}>Заявка одобрена</Typography>
-            </Box>
-            <Button size="small" variant="contained" onClick={onRetryAccess}>
+          ) : isApproved ? (
+            <Button variant="contained" onClick={onRetryAccess} sx={{ mt: 3, px: 3.5, height: 44 }}>
               Открыть ресурс
             </Button>
-          </Box>
-        ) : canRequest ? (
-          <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 1.5, textAlign: 'left' }}>
-            {latestDeclined && (
-              <Alert severity="warning" sx={{ borderRadius: '12px' }}>
-                Предыдущая заявка была отклонена {formatDateTime(latestDeclined.reviewed_at)}.
-              </Alert>
-            )}
-            {createRequest.isError && (
-              <Alert severity="error" sx={{ borderRadius: '12px' }}>
-                {formatRequestError(createRequest.error)}
-              </Alert>
-            )}
-            <TextField
-              label="Сообщение администратору (необязательно)"
-              placeholder="Например: нужен доступ для проверки документа"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              multiline
-              minRows={2}
-              fullWidth
-              slotProps={{ htmlInput: { maxLength: 1000 } }}
-            />
-            <Button
-              variant="contained"
-              fullWidth
-              startIcon={<SendOutlinedIcon sx={{ fontSize: 17 }} />}
-              disabled={createRequest.isPending}
-              onClick={() => createRequest.mutate()}
-              sx={{ height: 42 }}
+          ) : canRequest ? (
+            <Box
+              sx={{
+                mt: 3.5,
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1.75,
+                textAlign: 'left',
+              }}
             >
-              Запросить доступ
-            </Button>
-          </Box>
-        ) : null}
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-          {onRetryAccess && pendingRequest && (
-            <Button size="small" variant="outlined" onClick={onRetryAccess}>
-              Проверить доступ
-            </Button>
-          )}
-          <Button size="small" color="inherit" onClick={() => navigate('/')}>
-            К проектам
-          </Button>
+              {latestDeclined && (
+                <Alert severity="warning" sx={{ borderRadius: '14px' }}>
+                  Предыдущая заявка была отклонена {formatDateTime(latestDeclined.reviewed_at)}.
+                </Alert>
+              )}
+              {createRequest.isError && (
+                <Alert severity="error" sx={{ borderRadius: '14px' }}>
+                  {formatRequestError(createRequest.error)}
+                </Alert>
+              )}
+              <TextField
+                placeholder="Сообщение администратору (необязательно)"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                multiline
+                minRows={3}
+                fullWidth
+                slotProps={{ htmlInput: { maxLength: 1000 } }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '16px',
+                  },
+                }}
+              />
+              <Button
+                variant="contained"
+                fullWidth
+                startIcon={<SendOutlinedIcon sx={{ fontSize: 17 }} />}
+                disabled={createRequest.isPending}
+                onClick={() => createRequest.mutate()}
+                sx={{ height: 44, fontSize: '0.9rem' }}
+              >
+                Запросить доступ
+              </Button>
+            </Box>
+          ) : null}
         </Box>
       </Box>
     </Box>
