@@ -26,27 +26,29 @@ type Config struct {
 }
 
 type Dependencies struct {
-	Repo        domain.Repository
-	TxManager   application.TxManager
-	Access      application.AccessChecker
-	Signer      application.ObjectSigner
-	QuotaReader application.QuotaReader
-	Activity    application.ActivityRecorder
-	JobNotifier application.JobNotifier
-	Config      Config
-	Now         func() time.Time
+	Repo         domain.Repository
+	TxManager    application.TxManager
+	Access       application.AccessChecker
+	Signer       application.ObjectSigner
+	QuotaReader  application.QuotaReader
+	Activity     application.ActivityRecorder
+	JobNotifier  application.JobNotifier
+	PublishEvent func(action string, projectID, fileID, userID *int64)
+	Config       Config
+	Now          func() time.Time
 }
 
 type Service struct {
-	repo        domain.Repository
-	txManager   application.TxManager
-	access      application.AccessChecker
-	signer      application.ObjectSigner
-	quotaReader application.QuotaReader
-	activity    application.ActivityRecorder
-	jobNotifier application.JobNotifier
-	cfg         Config
-	now         func() time.Time
+	repo         domain.Repository
+	txManager    application.TxManager
+	access       application.AccessChecker
+	signer       application.ObjectSigner
+	quotaReader  application.QuotaReader
+	activity     application.ActivityRecorder
+	jobNotifier  application.JobNotifier
+	publishEvent func(action string, projectID, fileID, userID *int64)
+	cfg          Config
+	now          func() time.Time
 }
 
 func NewService(deps Dependencies) *Service {
@@ -70,15 +72,22 @@ func NewService(deps Dependencies) *Service {
 	}
 
 	return &Service{
-		repo:        deps.Repo,
-		txManager:   deps.TxManager,
-		access:      deps.Access,
-		signer:      deps.Signer,
-		quotaReader: deps.QuotaReader,
-		activity:    deps.Activity,
-		jobNotifier: deps.JobNotifier,
-		cfg:         cfg,
-		now:         nowFn,
+		repo:         deps.Repo,
+		txManager:    deps.TxManager,
+		access:       deps.Access,
+		signer:       deps.Signer,
+		quotaReader:  deps.QuotaReader,
+		activity:     deps.Activity,
+		jobNotifier:  deps.JobNotifier,
+		publishEvent: deps.PublishEvent,
+		cfg:          cfg,
+		now:          nowFn,
+	}
+}
+
+func (s *Service) emitEvent(action string, projectID, fileID, userID *int64) {
+	if s.publishEvent != nil {
+		s.publishEvent(action, projectID, fileID, userID)
 	}
 }
 

@@ -46,7 +46,14 @@ func (s *Service) AcquireLock(ctx context.Context, actor shared.Actor, fileID in
 		return domain.FileLock{}, err
 	}
 
-	return s.repo.GetActiveFileLock(ctx, fileID)
+	active, err := s.repo.GetActiveFileLock(ctx, fileID)
+	if err != nil {
+		return domain.FileLock{}, err
+	}
+	projID := node.ProjectID
+	uid := actor.UserID
+	s.emitEvent("file.locked", &projID, &fileID, &uid)
+	return active, nil
 }
 
 func (s *Service) ReleaseLock(ctx context.Context, actor shared.Actor, fileID int64) error {
@@ -73,6 +80,9 @@ func (s *Service) ReleaseLock(ctx context.Context, actor shared.Actor, fileID in
 		}
 		return err
 	}
+	projID := node.ProjectID
+	uid := actor.UserID
+	s.emitEvent("file.unlocked", &projID, &fileID, &uid)
 	return nil
 }
 

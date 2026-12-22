@@ -53,13 +53,19 @@ func (s *Service) CreateFolder(ctx context.Context, actor shared.Actor, input Cr
 	}
 
 	createdBy := actor.UserID
-	return s.repo.CreateNode(ctx, domain.CreateNodeParams{
+	created, err := s.repo.CreateNode(ctx, domain.CreateNodeParams{
 		ProjectID: input.ProjectID,
 		Name:      input.Name,
 		NodeType:  domain.NodeTypeFolder,
 		CreatedBy: &createdBy,
 		ParentID:  input.ParentID,
 	})
+	if err != nil {
+		return domain.FileNode{}, err
+	}
+	projID := created.ProjectID
+	s.emitEvent("folder.created", &projID, nil, &createdBy)
+	return created, nil
 }
 
 func (s *Service) ListFolderChildren(ctx context.Context, actor shared.Actor, projectID int64, parentID *int64) ([]domain.FileNode, error) {
@@ -223,6 +229,14 @@ func (s *Service) RenameNode(ctx context.Context, actor shared.Actor, nodeID int
 	if err != nil {
 		return domain.FileNode{}, err
 	}
+	projID := updated.ProjectID
+	var fID *int64
+	if updated.NodeType == domain.NodeTypeFile {
+		id := updated.ID
+		fID = &id
+	}
+	uid := actor.UserID
+	s.emitEvent("file.updated", &projID, fID, &uid)
 	return updated, nil
 }
 
@@ -315,6 +329,14 @@ func (s *Service) UpdateNode(ctx context.Context, actor shared.Actor, input Upda
 	if err != nil {
 		return domain.FileNode{}, err
 	}
+	projID := updated.ProjectID
+	var fID *int64
+	if updated.NodeType == domain.NodeTypeFile {
+		id := updated.ID
+		fID = &id
+	}
+	uid := actor.UserID
+	s.emitEvent("file.updated", &projID, fID, &uid)
 	return updated, nil
 }
 
@@ -348,6 +370,10 @@ func (s *Service) TrashNode(ctx context.Context, actor shared.Actor, nodeID int6
 	if err != nil {
 		return domain.FileNode{}, err
 	}
+	projID := trashed.ProjectID
+	id := trashed.ID
+	uid := actor.UserID
+	s.emitEvent("file.trashed", &projID, &id, &uid)
 	return trashed, nil
 }
 
@@ -389,6 +415,10 @@ func (s *Service) RestoreNode(ctx context.Context, actor shared.Actor, nodeID in
 	if err != nil {
 		return domain.FileNode{}, err
 	}
+	projID := restored.ProjectID
+	id := restored.ID
+	uid := actor.UserID
+	s.emitEvent("file.restored", &projID, &id, &uid)
 	return restored, nil
 }
 
@@ -413,9 +443,16 @@ func (s *Service) DeleteNodePermanently(ctx context.Context, actor shared.Actor,
 		}
 	}
 
-	return s.withinTx(ctx, func(txCtx context.Context) error {
+	if err := s.withinTx(ctx, func(txCtx context.Context) error {
 		return s.repo.DeleteNode(txCtx, nodeID)
-	})
+	}); err != nil {
+		return err
+	}
+	projID := node.ProjectID
+	id := node.ID
+	uid := actor.UserID
+	s.emitEvent("file.deleted", &projID, &id, &uid)
+	return nil
 }
 
 func (s *Service) AddUserTag(ctx context.Context, actor shared.Actor, nodeID int64, tag string) (domain.UserTag, error) {
@@ -431,11 +468,13 @@ func (s *Service) AddUserTag(ctx context.Context, actor shared.Actor, nodeID int
 	}
 
 	var result domain.UserTag
+	var projID int64
 	err = s.withinTx(ctx, func(txCtx context.Context) error {
 		node, err := s.repo.GetNodeByID(txCtx, nodeID)
 		if err != nil {
 			return err
 		}
+		projID = node.ProjectID
 		if err := s.ensureNotTrashedOrInTrashedFolder(txCtx, node); err != nil {
 			return err
 		}
@@ -454,6 +493,8 @@ func (s *Service) AddUserTag(ctx context.Context, actor shared.Actor, nodeID int
 	if err != nil {
 		return domain.UserTag{}, err
 	}
+	uid := actor.UserID
+	s.emitEvent("file.tag_added", &projID, &nodeID, &uid)
 	return result, nil
 }
 
@@ -469,11 +510,13 @@ func (s *Service) RemoveUserTag(ctx context.Context, actor shared.Actor, nodeID 
 		return err
 	}
 
-	return s.withinTx(ctx, func(txCtx context.Context) error {
+	var projID int64
+	if err := s.withinTx(ctx, func(txCtx context.Context) error {
 		node, err := s.repo.GetNodeByID(txCtx, nodeID)
 		if err != nil {
 			return err
 		}
+		projID = node.ProjectID
 		if err := s.ensureNotTrashedOrInTrashedFolder(txCtx, node); err != nil {
 			return err
 		}
@@ -486,7 +529,12 @@ func (s *Service) RemoveUserTag(ctx context.Context, actor shared.Actor, nodeID 
 			}
 		}
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	uid := actor.UserID
+	s.emitEvent("file.tag_removed", &projID, &nodeID, &uid)
+	return nil
 }
 
 func (s *Service) checkHierarchyCycle(ctx context.Context, movingFolderID int64, dest domain.FileNode) error {

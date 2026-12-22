@@ -19,6 +19,7 @@ const (
 type Service struct {
 	repo   domainactivity.Repository
 	access application.AccessChecker
+	hub    RealtimePublisher
 	now    func() time.Time
 }
 
@@ -36,6 +37,11 @@ func (s *Service) WithClock(now func() time.Time) *Service {
 	if now != nil {
 		s.now = now
 	}
+	return s
+}
+
+func (s *Service) WithHub(hub RealtimePublisher) *Service {
+	s.hub = hub
 	return s
 }
 
@@ -59,6 +65,17 @@ func (s *Service) Record(ctx context.Context, event application.ActivityEvent) e
 		Action:        action,
 		Details:       details,
 	})
+	if err == nil && s.hub != nil {
+		s.hub.Publish(RealtimeEvent{
+			Type:          "event",
+			Action:        action,
+			ProjectID:     event.ProjectID,
+			FileID:        event.FileID,
+			UserID:        event.UserID,
+			TargetUserIDs: targets,
+			Timestamp:     s.now().UTC(),
+		})
+	}
 	return err
 }
 

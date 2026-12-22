@@ -278,6 +278,11 @@ func (s *Service) CompleteUpload(ctx context.Context, actor shared.Actor, input 
 		s.jobNotifier.Notify()
 	}
 
+	projID := result.File.ProjectID
+	fileID := result.File.ID
+	uid := actor.UserID
+	s.emitEvent("snapshot.created", &projID, &fileID, &uid)
+
 	return result, nil
 }
 

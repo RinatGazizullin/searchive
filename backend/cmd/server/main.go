@@ -278,7 +278,8 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	activityRepo := postgres.NewActivityRepository(pool)
 
 	authzSvc := appworkspace.NewAuthorizationService(workspaceRepo)
-	activitySvc := appactivity.NewService(activityRepo, authzSvc)
+	eventHub := appactivity.NewHub(authzSvc).WithDispatchDelay(30 * time.Millisecond)
+	activitySvc := appactivity.NewService(activityRepo, authzSvc).WithHub(eventHub)
 
 	identitySvc := appidentity.NewService(
 		identityRepo,
@@ -308,6 +309,15 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		QuotaReader: identitySvc,
 		Activity:    activitySvc,
 		JobNotifier: jobNotifier,
+		PublishEvent: func(action string, projectID, fileID, userID *int64) {
+			eventHub.Publish(appactivity.RealtimeEvent{
+				Type:      "event",
+				Action:    action,
+				ProjectID: projectID,
+				FileID:    fileID,
+				UserID:    userID,
+			})
+		},
 		Config: appstorage.Config{
 			UploadTicketTTL: time.Hour,
 			DownloadURLTTL:  15 * time.Minute,
@@ -381,6 +391,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Moderation:  httptransport.NewModerationHandler(moderationSvc),
 		Activity:    httptransport.NewActivityHandler(activitySvc),
 		AdminAudit:  httptransport.NewAdminAuditHandler(activitySvc),
+		WS:          httptransport.NewWSHandler(eventHub),
 		SPAFS:       distFS,
 	})
 

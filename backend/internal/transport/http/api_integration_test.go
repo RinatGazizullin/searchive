@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,6 +21,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
@@ -51,6 +54,14 @@ type statusCaptureWriter struct {
 func (w *statusCaptureWriter) WriteHeader(code int) {
 	w.status = code
 	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *statusCaptureWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	hj, ok := w.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, fmt.Errorf("underlying ResponseWriter does not implement http.Hijacker")
+	}
+	return hj.Hijack()
 }
 
 type integrationSigner struct{}
@@ -131,7 +142,8 @@ func newAPITestHarness(t *testing.T) *apiTestHarness {
 	activityRepo := postgres.NewActivityRepository(pool)
 
 	authzSvc := appworkspace.NewAuthorizationService(workspaceRepo)
-	activitySvc := appactivity.NewService(activityRepo, authzSvc)
+	eventHub := appactivity.NewHub(authzSvc)
+	activitySvc := appactivity.NewService(activityRepo, authzSvc).WithHub(eventHub)
 	identitySvc := appidentity.NewService(identityRepo, txManager, hasher, tokens, activitySvc, appidentity.Config{
 		DefaultQuotaBytes: 2 * 1024 * 1024 * 1024,
 		SessionTTL:        24 * time.Hour,
@@ -189,6 +201,7 @@ func newAPITestHarness(t *testing.T) *apiTestHarness {
 		Moderation:  httptransport.NewModerationHandler(moderationSvc),
 		Activity:    httptransport.NewActivityHandler(activitySvc),
 		AdminAudit:  httptransport.NewAdminAuditHandler(activitySvc),
+		WS:          httptransport.NewWSHandler(eventHub),
 	})
 
 	_ = chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -1462,6 +1475,13 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 	}
 
 	projID := h.createProject(ownerTok, "Full_"+h.prefix, "private")
+	wsURL := "ws" + strings.TrimPrefix(h.server.URL, "http") + "/api/ws"
+	wsConn, _, wsErr := websocket.DefaultDialer.Dial(wsURL, http.Header{"Authorization": []string{"Bearer " + ownerTok}})
+	if wsErr != nil {
+		t.Fatalf("dial /api/ws failed: %v", wsErr)
+	}
+	defer func() { _ = wsConn.Close() }()
+
 	resp, raw = h.doJSON(http.MethodPatch, fmt.Sprintf("/api/projects/%d", projID), ownerTok, map[string]any{
 		"name":               "FullRenamed_" + h.prefix,
 		"update_description": true,
@@ -1470,6 +1490,11 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 	})
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), "FullRenamed_") {
 		t.Fatalf("PATCH /api/projects/{id} failed: %d %s", resp.StatusCode, string(raw))
+	}
+	_ = wsConn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	var wsEv appactivity.RealtimeEvent
+	if err := wsConn.ReadJSON(&wsEv); err != nil || wsEv.ProjectID == nil || *wsEv.ProjectID != projID {
+		t.Fatalf("expected WS event for project %d, got %+v err=%v", projID, wsEv, err)
 	}
 
 	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/projects/%d/invitations", projID), ownerTok, map[string]any{

@@ -89,5 +89,9 @@ func (s *Service) RestoreVersion(ctx context.Context, actor shared.Actor, fileID
 		s.jobNotifier.Notify()
 	}
 
+	projID := node.ProjectID
+	uid := actor.UserID
+	s.emitEvent("snapshot.created", &projID, &fileID, &uid)
+
 	return restored, nil
 }

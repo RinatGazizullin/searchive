@@ -33,6 +33,7 @@ type RouterDeps struct {
 	Moderation         *ModerationHandler
 	Activity           *ActivityHandler
 	AdminAudit         *AdminAuditHandler
+	WS                 *WSHandler
 	SPAFS              fs.FS
 }
 
@@ -165,6 +166,13 @@ func NewRouter(deps RouterDeps) chi.Router {
 			pr.Get("/api/sync", deps.Activity.GetSyncFeed)
 			pr.Get("/api/files/{fileId}/activity", deps.Activity.ListFileActivity)
 			pr.Get("/api/projects/{projectId}/activity", deps.Activity.ListProjectActivity)
+		})
+	}
+
+	if deps.WS != nil {
+		r.Group(func(pr chi.Router) {
+			pr.Use(requireAuth)
+			pr.Get("/api/ws", deps.WS.ServeWS)
 		})
 	}
 

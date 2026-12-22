@@ -6,8 +6,10 @@ import Topbar from './Topbar'
 import NodeInspector from './NodeInspector'
 import { useUiStore } from '@/app/store/ui'
 import { getSurfaceTokens } from '@/app/theme'
+import { useRealtimeSync } from '@/shared/api/ws'
 
 export default function AppShell() {
+  useRealtimeSync()
   const theme = useTheme()
   const palette = useUiStore((st) => st.palette)
   const s = getSurfaceTokens(theme.palette.mode, palette)

@@ -12,7 +12,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:18081', changeOrigin: true },
+      '/api': { target: 'http://127.0.0.1:18081', changeOrigin: true, ws: true },
       '/_admin': { target: 'http://127.0.0.1:18081', changeOrigin: true },
       '/healthz': { target: 'http://127.0.0.1:18081', changeOrigin: true },
     },
