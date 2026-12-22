@@ -29,6 +29,7 @@ import { UserAvatar } from '@/shared/ui/users'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { CommentsThread } from '@/shared/ui/CommentsThread'
 import { TagsSection } from '@/shared/ui/TagsSection'
+import { NodeShareDialog } from '@/shared/ui/NodeShareDialog'
 import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime } from '@/shared/lib/format'
@@ -47,6 +48,7 @@ export default function NodeInspector({ open = true }: { open?: boolean }) {
   const [tab, setTab] = useState<InspectorTab>('details')
   const [restoreTarget, setRestoreTarget] = useState<number | null>(null)
   const [forceUnlockOpen, setForceUnlockOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const tabGlideRef = useTabGlide(tab, 'underline')
 
   useEffect(() => {
@@ -99,6 +101,15 @@ export default function NodeInspector({ open = true }: { open?: boolean }) {
     queryFn: () => projectsApi.listMembers(node!.project_id),
     enabled: open && Boolean(node?.project_id),
     staleTime: 60 * 1000,
+    retry: false,
+  })
+
+  const nodeRolesQuery = useQuery({
+    queryKey: ['node-roles', node?.id],
+    queryFn: () => nodesApi.listRoles(node!.id),
+    enabled: open && Boolean(node?.id) && isAdmin,
+    staleTime: 60 * 1000,
+    retry: false,
   })
 
   const commentsQuery = useQuery({
@@ -160,6 +171,7 @@ export default function NodeInspector({ open = true }: { open?: boolean }) {
 
   const commentCount = commentsQuery.data?.length ?? 0
   const members = membersQuery.data ?? []
+  const nodeRolesCount = nodeRolesQuery.data?.length ?? 0
 
   const tabs: Array<{ id: InspectorTab; label: string; show: boolean }> = [
     { id: 'details', label: 'Сведения', show: true },
@@ -350,54 +362,61 @@ export default function NodeInspector({ open = true }: { open?: boolean }) {
                     </Box>
                   )}
 
-                  {members.length > 0 && (
+                  {(members.length > 0 || isAdmin) && (
                     <>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                           <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600 }}>Доступ</Typography>
-                          {isAdmin && (
-                            <ButtonBase
-                              onClick={() => navigate(`/projects/${node.project_id}/settings`)}
-                              sx={{
-                                px: 1,
-                                py: 0.35,
-                                borderRadius: '10px',
-                                fontSize: '0.78rem',
-                                fontWeight: 500,
-                                color: 'var(--md-primary)',
-                                '&:hover': { bgcolor: 'var(--md-surface-container)' },
-                              }}
-                            >
-                              Настроить
-                            </ButtonBase>
-                          )}
+                          <ButtonBase
+                            onClick={() => setShareOpen(true)}
+                            sx={{
+                              px: 1,
+                              py: 0.35,
+                              borderRadius: '10px',
+                              fontSize: '0.78rem',
+                              fontWeight: 500,
+                              color: 'var(--md-primary)',
+                              '&:hover': { bgcolor: 'var(--md-surface-container)' },
+                            }}
+                          >
+                            {isAdmin ? 'Настроить' : 'Ссылка'}
+                          </ButtonBase>
                         </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                            {members.slice(0, 4).map((m, idx) => (
-                              <Box
-                                key={m.user_id}
-                                sx={{
-                                  ml: idx === 0 ? 0 : -0.75,
-                                  borderRadius: '50%',
-                                  border: '2px solid var(--md-surface)',
-                                }}
-                              >
-                                <UserAvatar
-                                  user={{
-                                    username: m.username,
-                                    first_name: m.first_name,
-                                    second_name: m.second_name,
+                        {members.length > 0 ? (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                              {members.slice(0, 4).map((m, idx) => (
+                                <Box
+                                  key={m.user_id}
+                                  sx={{
+                                    ml: idx === 0 ? 0 : -0.75,
+                                    borderRadius: '50%',
+                                    border: '2px solid var(--md-surface)',
                                   }}
-                                  size={26}
-                                />
-                              </Box>
-                            ))}
+                                >
+                                  <UserAvatar
+                                    user={{
+                                      username: m.username,
+                                      first_name: m.first_name,
+                                      second_name: m.second_name,
+                                    }}
+                                    size={26}
+                                  />
+                                </Box>
+                              ))}
+                            </Box>
+                            <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)' }}>
+                              {formatMembersCount(members.length)}
+                              {nodeRolesCount > 0 ? ` · +${nodeRolesCount} на элементе` : ''}
+                            </Typography>
                           </Box>
-                          <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-variant)' }}>
-                            {formatMembersCount(members.length)}
+                        ) : (
+                          <Typography sx={{ fontSize: '0.78rem', color: 'var(--md-on-surface-muted)' }}>
+                            {nodeRolesCount > 0
+                              ? `Точечный доступ: ${formatMembersCount(nodeRolesCount)}`
+                              : 'Только вы (можно выдать доступ по элементу)'}
                           </Typography>
-                        </Box>
+                        )}
                       </Box>
                       <Divider />
                     </>
@@ -690,6 +709,16 @@ export default function NodeInspector({ open = true }: { open?: boolean }) {
         onConfirm={() => lockMutation.mutate({ release: true, force: true })}
         onClose={() => setForceUnlockOpen(false)}
       />
+
+      {node && (
+        <NodeShareDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          projectId={node.project_id}
+          node={{ id: node.id, name: node.name, node_type: node.node_type }}
+          canManageAccess={isAdmin}
+        />
+      )}
     </Box>
   )
 

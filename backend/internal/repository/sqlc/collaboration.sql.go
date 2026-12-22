@@ -442,6 +442,7 @@ SELECT
     p.name AS project_name,
     i.node_id,
     fn.name AS node_name,
+    fn.node_type,
     i.inviter_id,
     u.username AS inviter_username,
     i.invitee_id,
@@ -473,6 +474,7 @@ type ListIncomingInvitationsRow struct {
 	ProjectName     string             `json:"project_name"`
 	NodeID          pgtype.Int8        `json:"node_id"`
 	NodeName        pgtype.Text        `json:"node_name"`
+	NodeType        NullNodeType       `json:"node_type"`
 	InviterID       pgtype.Int8        `json:"inviter_id"`
 	InviterUsername pgtype.Text        `json:"inviter_username"`
 	InviteeID       int64              `json:"invitee_id"`
@@ -502,6 +504,7 @@ func (q *Queries) ListIncomingInvitations(ctx context.Context, arg ListIncomingI
 			&i.ProjectName,
 			&i.NodeID,
 			&i.NodeName,
+			&i.NodeType,
 			&i.InviterID,
 			&i.InviterUsername,
 			&i.InviteeID,
@@ -526,6 +529,7 @@ SELECT
     ar.project_id,
     ar.node_id,
     fn.name AS node_name,
+    fn.node_type,
     ar.requester_id,
     u.username AS requester_username,
     ar.message,
@@ -556,6 +560,7 @@ type ListProjectAccessRequestsRow struct {
 	ProjectID         int64              `json:"project_id"`
 	NodeID            pgtype.Int8        `json:"node_id"`
 	NodeName          pgtype.Text        `json:"node_name"`
+	NodeType          NullNodeType       `json:"node_type"`
 	RequesterID       int64              `json:"requester_id"`
 	RequesterUsername string             `json:"requester_username"`
 	Message           pgtype.Text        `json:"message"`
@@ -585,6 +590,7 @@ func (q *Queries) ListProjectAccessRequests(ctx context.Context, arg ListProject
 			&i.ProjectID,
 			&i.NodeID,
 			&i.NodeName,
+			&i.NodeType,
 			&i.RequesterID,
 			&i.RequesterUsername,
 			&i.Message,
@@ -610,6 +616,7 @@ SELECT
     i.project_id,
     i.node_id,
     fn.name AS node_name,
+    fn.node_type,
     i.inviter_id,
     i.invitee_id,
     u.username AS invitee_username,
@@ -639,6 +646,7 @@ type ListProjectInvitationsRow struct {
 	ProjectID       int64              `json:"project_id"`
 	NodeID          pgtype.Int8        `json:"node_id"`
 	NodeName        pgtype.Text        `json:"node_name"`
+	NodeType        NullNodeType       `json:"node_type"`
 	InviterID       pgtype.Int8        `json:"inviter_id"`
 	InviteeID       int64              `json:"invitee_id"`
 	InviteeUsername string             `json:"invitee_username"`
@@ -667,6 +675,7 @@ func (q *Queries) ListProjectInvitations(ctx context.Context, arg ListProjectInv
 			&i.ProjectID,
 			&i.NodeID,
 			&i.NodeName,
+			&i.NodeType,
 			&i.InviterID,
 			&i.InviteeID,
 			&i.InviteeUsername,
@@ -692,6 +701,7 @@ SELECT
     p.name AS project_name,
     ar.node_id,
     fn.name AS node_name,
+    fn.node_type,
     ar.requester_id,
     ar.message,
     ar.status,
@@ -720,6 +730,7 @@ type ListRequesterAccessRequestsRow struct {
 	ProjectName string             `json:"project_name"`
 	NodeID      pgtype.Int8        `json:"node_id"`
 	NodeName    pgtype.Text        `json:"node_name"`
+	NodeType    NullNodeType       `json:"node_type"`
 	RequesterID int64              `json:"requester_id"`
 	Message     pgtype.Text        `json:"message"`
 	Status      RequestStatus      `json:"status"`
@@ -744,6 +755,7 @@ func (q *Queries) ListRequesterAccessRequests(ctx context.Context, arg ListReque
 			&i.ProjectName,
 			&i.NodeID,
 			&i.NodeName,
+			&i.NodeType,
 			&i.RequesterID,
 			&i.Message,
 			&i.Status,

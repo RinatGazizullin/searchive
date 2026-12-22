@@ -23,6 +23,7 @@ type ProjectService interface {
 	UpdateProjectMemberRole(ctx context.Context, actor shared.Actor, projectID, targetUserID int64, newRole shared.Role) (workspace.ProjectMember, error)
 	RemoveProjectMember(ctx context.Context, actor shared.Actor, projectID, targetUserID int64) error
 	ListNodeRoles(ctx context.Context, actor shared.Actor, nodeID int64) ([]workspace.NodeRole, error)
+	ListMySharedNodes(ctx context.Context, actor shared.Actor) ([]workspace.SharedNode, error)
 	UpsertNodeRole(ctx context.Context, actor shared.Actor, nodeID, targetUserID int64, role shared.Role) (workspace.NodeRole, error)
 	DeleteNodeRole(ctx context.Context, actor shared.Actor, nodeID, targetUserID int64) error
 }
@@ -68,6 +69,7 @@ func (h *ProjectsHandler) RegisterRoutes(
 		pr.Patch("/api/projects/{projectId}/members/{userId}", h.UpdateProjectMemberRole)
 		pr.Delete("/api/projects/{projectId}/members/{userId}", h.RemoveProjectMember)
 
+		pr.Get("/api/shared-nodes", h.ListMySharedNodes)
 		pr.Get("/api/nodes/{nodeId}/roles", h.ListNodeRoles)
 		pr.Put("/api/nodes/{nodeId}/roles/{userId}", h.UpsertNodeRole)
 		pr.Delete("/api/nodes/{nodeId}/roles/{userId}", h.DeleteNodeRole)
@@ -139,11 +141,25 @@ type roleUpdateRequestDTO struct {
 }
 
 type nodeRoleDTO struct {
-	NodeID   int64  `json:"node_id"`
-	UserID   int64  `json:"user_id"`
-	Username string `json:"username,omitempty"`
-	RoleType string `json:"role_type"`
-	JoinedAt string `json:"joined_at"`
+	NodeID     int64   `json:"node_id"`
+	UserID     int64   `json:"user_id"`
+	Username   string  `json:"username,omitempty"`
+	FirstName  *string `json:"first_name"`
+	SecondName *string `json:"second_name"`
+	RoleType   string  `json:"role_type"`
+	JoinedAt   string  `json:"joined_at"`
+}
+
+type sharedNodeDTO struct {
+	NodeID        int64   `json:"node_id"`
+	ProjectID     int64   `json:"project_id"`
+	ProjectName   string  `json:"project_name"`
+	OwnerUsername string  `json:"owner_username"`
+	NodeName      string  `json:"node_name"`
+	NodeType      string  `json:"node_type"`
+	FileKind      *string `json:"file_kind"`
+	RoleType      string  `json:"role_type"`
+	JoinedAt      string  `json:"joined_at"`
 }
 
 type createTransferRequestDTO struct {
@@ -352,6 +368,30 @@ func (h *ProjectsHandler) RemoveProjectMember(w http.ResponseWriter, r *http.Req
 	WriteNoContent(w)
 }
 
+func (h *ProjectsHandler) ListMySharedNodes(w http.ResponseWriter, r *http.Request) {
+	actor := shared.ActorFromContext(r.Context())
+	items, err := h.projects.ListMySharedNodes(r.Context(), actor)
+	if err != nil {
+		WriteError(w, err)
+		return
+	}
+	out := make([]sharedNodeDTO, 0, len(items))
+	for _, item := range items {
+		out = append(out, sharedNodeDTO{
+			NodeID:        item.NodeID,
+			ProjectID:     item.ProjectID,
+			ProjectName:   item.ProjectName,
+			OwnerUsername: item.OwnerUsername,
+			NodeName:      item.NodeName,
+			NodeType:      item.NodeType,
+			FileKind:      item.FileKind,
+			RoleType:      string(item.RoleType),
+			JoinedAt:      item.JoinedAt.UTC().Format(time.RFC3339),
+		})
+	}
+	WriteJSON(w, http.StatusOK, out)
+}
+
 func (h *ProjectsHandler) ListNodeRoles(w http.ResponseWriter, r *http.Request) {
 	nodeID, err := ParseInt64Param(r, "nodeId")
 	if err != nil {
@@ -524,11 +564,13 @@ func mapProjectMemberDTO(m workspace.ProjectMember) projectMemberDTO {
 
 func mapNodeRoleDTO(nr workspace.NodeRole) nodeRoleDTO {
 	return nodeRoleDTO{
-		NodeID:   nr.NodeID,
-		UserID:   nr.UserID,
-		Username: nr.Username,
-		RoleType: string(nr.RoleType),
-		JoinedAt: nr.JoinedAt.UTC().Format(time.RFC3339),
+		NodeID:     nr.NodeID,
+		UserID:     nr.UserID,
+		Username:   nr.Username,
+		FirstName:  nr.FirstName,
+		SecondName: nr.SecondName,
+		RoleType:   string(nr.RoleType),
+		JoinedAt:   nr.JoinedAt.UTC().Format(time.RFC3339),
 	}
 }
 

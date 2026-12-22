@@ -53,4 +53,18 @@ func TestWriteErrorQuotaAndAccessRequestable(t *testing.T) {
 	if resp.Error.Code != "ACCESS_DENIED_REQUESTABLE" {
 		t.Fatalf("expected ACCESS_DENIED_REQUESTABLE, got %q", resp.Error.Code)
 	}
+
+	nodeID := int64(42)
+	rec3 := httptest.NewRecorder()
+	httptransport.WriteError(rec3, &shared.AccessDeniedRequestableError{ProjectID: 7, NodeID: &nodeID})
+	if rec3.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d", rec3.Code)
+	}
+	var resp3 httptransport.ErrorResponse
+	if err := json.Unmarshal(rec3.Body.Bytes(), &resp3); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if resp3.Error.Code != "ACCESS_DENIED_REQUESTABLE" || resp3.Error.Details["project_id"] != float64(7) || resp3.Error.Details["node_id"] != float64(42) {
+		t.Fatalf("unexpected structured ACCESS_DENIED_REQUESTABLE response: %+v", resp3)
+	}
 }

@@ -163,6 +163,8 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   'cannot change your own role': 'Нельзя изменить собственную роль',
   'cannot disable your own account': 'Нельзя заблокировать собственный аккаунт',
   'cannot remove project owner': 'Нельзя исключить владельца проекта',
+  'admin role cannot be granted on individual nodes': 'Роль администратора нельзя выдать на отдельный файл или папку',
+  'admin role cannot be granted on a specific node': 'Роль администратора нельзя выдать на отдельный файл или папку',
   'unsupported or corrupt image format': 'Неподдерживаемый или повреждённый формат изображения',
 }
 

@@ -270,6 +270,33 @@ func (r *WorkspaceRepository) ListNodeRoles(ctx context.Context, nodeID int64) (
 	return roles, nil
 }
 
+func (r *WorkspaceRepository) ListUserSharedNodes(ctx context.Context, userID int64) ([]workspace.SharedNode, error) {
+	rows, err := QueriesFromContext(ctx, r.pool).ListUserNodeRoles(ctx, userID)
+	if err != nil {
+		return nil, MapError(err)
+	}
+	items := make([]workspace.SharedNode, 0, len(rows))
+	for _, row := range rows {
+		var kind *string
+		if row.FileKind.Valid {
+			k := string(row.FileKind.FileKind)
+			kind = &k
+		}
+		items = append(items, workspace.SharedNode{
+			NodeID:        row.NodeID,
+			ProjectID:     row.ProjectID,
+			ProjectName:   row.ProjectName,
+			OwnerUsername: row.OwnerUsername,
+			NodeName:      row.NodeName,
+			NodeType:      string(row.NodeType),
+			FileKind:      kind,
+			RoleType:      shared.Role(row.RoleType),
+			JoinedAt:      row.JoinedAt.Time,
+		})
+	}
+	return items, nil
+}
+
 func (r *WorkspaceRepository) GetNodeRole(ctx context.Context, nodeID, userID int64) (workspace.NodeRole, error) {
 	q := QueriesFromContext(ctx, r.pool)
 	row, err := q.GetNodeRole(ctx, db.GetNodeRoleParams{

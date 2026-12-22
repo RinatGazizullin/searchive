@@ -128,6 +128,22 @@ func (s *stubProjectService) ListNodeRoles(_ context.Context, _ shared.Actor, no
 	}}, nil
 }
 
+func (s *stubProjectService) ListMySharedNodes(_ context.Context, actor shared.Actor) ([]workspace.SharedNode, error) {
+	if !actor.Authenticated {
+		return nil, shared.ErrUnauthorized
+	}
+	return []workspace.SharedNode{{
+		NodeID:        10,
+		ProjectID:     1,
+		ProjectName:   "Alpha",
+		OwnerUsername: "alice",
+		NodeName:      "spec.pdf",
+		NodeType:      "file",
+		RoleType:      shared.RoleViewer,
+		JoinedAt:      s.now,
+	}}, nil
+}
+
 func (s *stubProjectService) UpsertNodeRole(_ context.Context, _ shared.Actor, nodeID, targetUserID int64, role shared.Role) (workspace.NodeRole, error) {
 	return workspace.NodeRole{
 		NodeID:   nodeID,
@@ -278,6 +294,14 @@ func TestProjectsHandlerRoutesAndErrorCodes(t *testing.T) {
 	r.ServeHTTP(recNodeRole, reqNodeRole)
 	if recNodeRole.Code != http.StatusOK {
 		t.Fatalf("expected 200 upsert node role, got %d", recNodeRole.Code)
+	}
+
+	reqSharedNodes := httptest.NewRequest(http.MethodGet, "/api/shared-nodes", nil)
+	reqSharedNodes.Header.Set("Authorization", "Bearer user-tok")
+	recSharedNodes := httptest.NewRecorder()
+	r.ServeHTTP(recSharedNodes, reqSharedNodes)
+	if recSharedNodes.Code != http.StatusOK {
+		t.Fatalf("expected 200 list shared nodes, got %d", recSharedNodes.Code)
 	}
 
 	reqTransferQuota := httptest.NewRequest(http.MethodPost, "/api/ownership-transfers/413/accept", nil)

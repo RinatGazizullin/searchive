@@ -284,19 +284,53 @@ WHERE rin.node_id = sqlc.arg('node_id')
 ORDER BY rin.joined_at ASC, rin.user_id ASC;
 
 -- name: ListUserNodeRoles :many
+WITH RECURSIVE user_nodes AS (
+    SELECT
+        rin.node_id,
+        fn.project_id,
+        fn.parent,
+        fn.name AS node_name,
+        fn.node_type,
+        fn.file_kind,
+        rin.role_type,
+        rin.joined_at
+    FROM roles_in_node rin
+    JOIN file_node fn ON fn.id = rin.node_id
+    WHERE rin.user_id = sqlc.arg('user_id')
+      AND fn.trashed_at IS NULL
+),
+anc AS (
+    SELECT un.node_id AS root_id, un.parent AS ancestor_id, 1 AS depth
+    FROM user_nodes un
+    WHERE un.parent IS NOT NULL
+    UNION ALL
+    SELECT a.root_id, f2.parent AS ancestor_id, a.depth + 1
+    FROM file_node f2
+    JOIN anc a ON f2.id = a.ancestor_id
+    WHERE f2.parent IS NOT NULL
+      AND a.depth < 100
+)
 SELECT
-    rin.node_id,
-    fn.project_id,
-    fn.name AS node_name,
-    fn.node_type,
-    fn.file_kind,
-    rin.role_type,
-    rin.joined_at
-FROM roles_in_node rin
-JOIN file_node fn ON fn.id = rin.node_id
-WHERE rin.user_id = sqlc.arg('user_id')
-  AND fn.trashed_at IS NULL
-ORDER BY rin.joined_at DESC, rin.node_id DESC;
+    un.node_id,
+    un.project_id,
+    p.name AS project_name,
+    u.username AS owner_username,
+    un.node_name,
+    un.node_type,
+    un.file_kind,
+    un.role_type,
+    un.joined_at
+FROM user_nodes un
+JOIN project p  ON p.id = un.project_id
+JOIN app_user u ON u.id = p.owner_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM anc a
+    JOIN file_node f_anc ON f_anc.id = a.ancestor_id
+    WHERE a.root_id = un.node_id
+      AND f_anc.trashed_at IS NOT NULL
+)
+ORDER BY un.joined_at DESC, un.node_id DESC;
 
 -- name: DeleteNodeRole :exec
 DELETE FROM roles_in_node

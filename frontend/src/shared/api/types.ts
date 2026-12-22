@@ -238,6 +238,20 @@ export interface NodeRole {
   node_id: number
   user_id: number
   username?: string
+  first_name?: string | null
+  second_name?: string | null
+  role_type: RoleType
+  joined_at: string
+}
+
+export interface SharedNode {
+  node_id: number
+  project_id: number
+  project_name: string
+  owner_username: string
+  node_name: string
+  node_type: NodeType
+  file_kind?: FileKind | null
   role_type: RoleType
   joined_at: string
 }
@@ -334,6 +348,7 @@ export interface Invitation {
   project_name?: string
   node_id?: number | null
   node_name?: string | null
+  node_type?: NodeType | null
   inviter_id?: number | null
   inviter_username?: string | null
   invitee_id: number
@@ -350,6 +365,7 @@ export interface AccessRequest {
   project_name?: string
   node_id?: number | null
   node_name?: string | null
+  node_type?: NodeType | null
   requester_id: number
   requester_username: string
   message?: string | null

@@ -316,6 +316,20 @@ func (s *Service) ListNodeRoles(ctx context.Context, actor shared.Actor, nodeID 
 	return s.repo.ListNodeRoles(ctx, nodeID)
 }
 
+func (s *Service) ListMySharedNodes(ctx context.Context, actor shared.Actor) ([]workspace.SharedNode, error) {
+	if !actor.Authenticated {
+		return nil, shared.ErrUnauthorized
+	}
+	items, err := s.repo.ListUserSharedNodes(ctx, actor.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if items == nil {
+		return []workspace.SharedNode{}, nil
+	}
+	return items, nil
+}
+
 func (s *Service) UpsertNodeRole(ctx context.Context, actor shared.Actor, nodeID, targetUserID int64, role shared.Role) (workspace.NodeRole, error) {
 	if !actor.Authenticated {
 		return workspace.NodeRole{}, shared.ErrUnauthorized

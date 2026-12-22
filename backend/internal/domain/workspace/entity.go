@@ -88,6 +88,18 @@ type NodeRole struct {
 	JoinedAt   time.Time
 }
 
+type SharedNode struct {
+	NodeID        int64
+	ProjectID     int64
+	ProjectName   string
+	OwnerUsername string
+	NodeName      string
+	NodeType      string
+	FileKind      *string
+	RoleType      shared.Role
+	JoinedAt      time.Time
+}
+
 type OwnershipTransfer struct {
 	ID           int64
 	ProjectID    int64

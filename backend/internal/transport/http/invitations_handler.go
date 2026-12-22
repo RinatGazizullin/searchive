@@ -40,6 +40,7 @@ type invitationDTO struct {
 	ProjectName     string                        `json:"project_name,omitempty"`
 	NodeID          *int64                        `json:"node_id"`
 	NodeName        *string                       `json:"node_name"`
+	NodeType        *string                       `json:"node_type,omitempty"`
 	InviterID       *int64                        `json:"inviter_id"`
 	InviterUsername *string                       `json:"inviter_username"`
 	InviteeID       int64                         `json:"invitee_id"`
@@ -170,6 +171,7 @@ func mapInvitationToDTO(inv domaincollab.Invitation) invitationDTO {
 		ProjectName:     inv.ProjectName,
 		NodeID:          inv.NodeID,
 		NodeName:        inv.NodeName,
+		NodeType:        inv.NodeType,
 		InviterID:       inv.InviterID,
 		InviterUsername: inv.InviterUsername,
 		InviteeID:       inv.InviteeID,

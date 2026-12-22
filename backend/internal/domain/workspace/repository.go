@@ -27,6 +27,7 @@ type Repository interface {
 	RemoveProjectMember(ctx context.Context, projectID, userID int64) error
 
 	ListNodeRoles(ctx context.Context, nodeID int64) ([]NodeRole, error)
+	ListUserSharedNodes(ctx context.Context, userID int64) ([]SharedNode, error)
 	GetNodeRole(ctx context.Context, nodeID, userID int64) (NodeRole, error)
 	UpsertNodeRole(ctx context.Context, nodeID, userID int64, role shared.Role) (NodeRole, error)
 	DeleteNodeRole(ctx context.Context, nodeID, userID int64) error

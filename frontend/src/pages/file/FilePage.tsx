@@ -44,6 +44,8 @@ import { FileIcon } from '@/shared/ui/FileIcon'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { CommentsThread } from '@/shared/ui/CommentsThread'
 import { TagsSection } from '@/shared/ui/TagsSection'
+import { NodeShareDialog } from '@/shared/ui/NodeShareDialog'
+import { AccessRequestCard } from '@/shared/ui/AccessRequestCard'
 import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { useAuthStore } from '@/app/store/auth'
@@ -105,28 +107,32 @@ export default function FilePage() {
   const nodeQuery = useQuery({
     queryKey: ['node', fileId],
     queryFn: () => nodesApi.getNode(fileId),
+    retry: (count, err) => {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 404)) return false
+      return count < 2
+    },
     refetchInterval: (query) => {
       const st = query.state.data?.processing_status
       return st === 'pending' || st === 'acquired' ? 2000 : false
     },
   })
+  const node = nodeQuery.data
   const versionsQuery = useQuery({
     queryKey: ['versions', fileId],
     queryFn: () => filesApi.listVersions(fileId),
-    enabled: Boolean(fileId),
+    enabled: Boolean(node),
   })
   const commentsQuery = useQuery({
     queryKey: ['comments', fileId],
     queryFn: () => collabApi.listFileComments(fileId),
-    enabled: Boolean(fileId),
+    enabled: Boolean(node),
   })
   const activityQuery = useQuery({
     queryKey: ['file-activity', fileId],
     queryFn: () => activityApi.listFileActivity(fileId),
-    enabled: panelTab === 'activity',
+    enabled: Boolean(node) && panelTab === 'activity',
   })
 
-  const node = nodeQuery.data
   const snapshotId = node?.latest_snapshot?.id
   const canEdit = node ? ['redactor', 'admin'].includes(node.effective_role) : false
   const isAdmin = node?.effective_role === 'admin'
@@ -240,6 +246,18 @@ export default function FilePage() {
     )
   }
   if (nodeQuery.isError || !node) {
+    const err = nodeQuery.error
+    if (err instanceof ApiError && err.code === 'ACCESS_DENIED_REQUESTABLE') {
+      const reqProjectId = typeof err.details?.project_id === 'number' ? err.details.project_id : null
+      return (
+        <AccessRequestCard
+          resourceType="file"
+          projectId={reqProjectId}
+          nodeId={fileId}
+          onRetryAccess={() => void nodeQuery.refetch()}
+        />
+      )
+    }
     return (
       <Box sx={{ p: 4 }}>
         <ErrorState message={errorMessage(nodeQuery.error)} onRetry={() => void nodeQuery.refetch()} />
@@ -616,8 +634,16 @@ export default function FilePage() {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
-          <Tooltip title="К проекту">
-            <IconButton size="small" onClick={() => navigate(`/projects/${node.project_id}`)} aria-label="Назад к проекту">
+          <Tooltip title={node.parent_id ? 'К папке' : 'К проекту'}>
+            <IconButton
+              size="small"
+              onClick={() =>
+                navigate(
+                  node.parent_id ? `/projects/${node.project_id}?folder=${node.parent_id}` : `/projects/${node.project_id}`,
+                )
+              }
+              aria-label="Назад к проекту"
+            >
               <ArrowBackIcon fontSize="small" />
             </IconButton>
           </Tooltip>
@@ -1018,55 +1044,13 @@ export default function FilePage() {
         )}
       </Menu>
 
-      <Dialog open={shareOpen} onClose={() => setShareOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Доступ к файлу</DialogTitle>
-        <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Typography sx={{ fontSize: '0.84rem', color: 'var(--md-on-surface-variant)' }}>
-            Скопируйте прямую ссылку на «{node.name}» или управляйте участниками проекта.
-          </Typography>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              p: 1.25,
-              borderRadius: '12px',
-              bgcolor: 'var(--md-surface-dim)',
-              border: '1px solid var(--md-outline-variant)',
-            }}
-          >
-            <Typography sx={{ fontSize: '0.78rem', flex: 1, color: 'var(--md-on-surface-variant)' }} noWrap>
-              {window.location.href}
-            </Typography>
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<ContentCopyOutlinedIcon sx={{ fontSize: 15 }} />}
-              onClick={() => {
-                void navigator.clipboard?.writeText(window.location.href)
-                toast('Ссылка скопирована')
-              }}
-            >
-              Копировать
-            </Button>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          {isAdmin && (
-            <Button
-              onClick={() => {
-                setShareOpen(false)
-                navigate(`/projects/${node.project_id}/settings`)
-              }}
-            >
-              Участники проекта
-            </Button>
-          )}
-          <Button onClick={() => setShareOpen(false)} color="inherit">
-            Готово
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <NodeShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        projectId={node.project_id}
+        node={{ id: node.id, name: node.name, node_type: node.node_type }}
+        canManageAccess={isAdmin}
+      />
 
       <Dialog
         open={renameOpen}

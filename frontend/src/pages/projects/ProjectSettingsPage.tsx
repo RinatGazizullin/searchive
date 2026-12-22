@@ -49,9 +49,10 @@ import {
   ROLE_LABELS,
   TRANSFER_STATUS_LABELS,
 } from '@/shared/lib/labels'
-import type { ProjectType, RoleType, UserDirectoryItem } from '@/shared/api/types'
+import type { NodeType, ProjectType, RoleType, UserDirectoryItem } from '@/shared/api/types'
 
 const ROLES: RoleType[] = ['viewer', 'comment', 'redactor', 'admin']
+const NODE_ROLES: RoleType[] = ['viewer', 'comment', 'redactor']
 
 type SettingsTab = 'members' | 'invitations' | 'requests' | 'transfers' | 'general'
 
@@ -68,7 +69,13 @@ export default function ProjectSettingsPage() {
   const [inviteRole, setInviteRole] = useState<RoleType>('viewer')
   const [transferUser, setTransferUser] = useState<UserDirectoryItem | null>(null)
   const [transferError, setTransferError] = useState<string | null>(null)
-  const [approveTarget, setApproveTarget] = useState<{ id: number; username: string } | null>(null)
+  const [approveTarget, setApproveTarget] = useState<{
+    id: number
+    username: string
+    nodeId: number | null
+    nodeName: string | null
+    nodeType: NodeType | null
+  } | null>(null)
   const [approveRole, setApproveRole] = useState<RoleType>('viewer')
   const [removeMemberTarget, setRemoveMemberTarget] = useState<{ id: number; username: string } | null>(null)
   const [revokeTransferTarget, setRevokeTransferTarget] = useState<number | null>(null)
@@ -100,6 +107,8 @@ export default function ProjectSettingsPage() {
     void queryClient.invalidateQueries({ queryKey: ['project-requests', projectId] })
     void queryClient.invalidateQueries({ queryKey: ['project-transfers', projectId] })
     void queryClient.invalidateQueries({ queryKey: ['projects'] })
+    void queryClient.invalidateQueries({ queryKey: ['node-roles'] })
+    void queryClient.invalidateQueries({ queryKey: ['shared-nodes'] })
   }
 
   const updateRole = useMutation({
@@ -443,7 +452,7 @@ export default function ProjectSettingsPage() {
                 >
                   <ListItemText
                     primary={`@${inv.invitee_username} — ${ROLE_LABELS[inv.role]}`}
-                    secondary={`Создано ${formatDateTime(inv.created_at)} · действует до ${formatDateTime(inv.expires_at)}`}
+                    secondary={`${inv.node_name ? `${inv.node_type === 'folder' ? 'Папка' : 'Файл'} «${inv.node_name}»` : 'Весь проект'} · создано ${formatDateTime(inv.created_at)} · действует до ${formatDateTime(inv.expires_at)}`}
                   />
                 </ListItem>
               ))}
@@ -459,7 +468,7 @@ export default function ProjectSettingsPage() {
                 <ListItem key={inv.id} divider sx={{ py: 1.15, px: 2, opacity: 0.65 }}>
                   <ListItemText
                     primary={`@${inv.invitee_username} — ${ROLE_LABELS[inv.role]}`}
-                    secondary={`${INVITATION_STATUS_LABELS[inv.status]} · ${formatDateTime(inv.created_at)}`}
+                    secondary={`${inv.node_name ? `${inv.node_type === 'folder' ? 'Папка' : 'Файл'} «${inv.node_name}» · ` : ''}${INVITATION_STATUS_LABELS[inv.status]} · ${formatDateTime(inv.created_at)}`}
                   />
                 </ListItem>
               ))}
@@ -490,7 +499,13 @@ export default function ProjectSettingsPage() {
                           variant="contained"
                           startIcon={<CheckIcon />}
                           onClick={() => {
-                            setApproveTarget({ id: req.id, username: req.requester_username })
+                            setApproveTarget({
+                              id: req.id,
+                              username: req.requester_username,
+                              nodeId: req.node_id ?? null,
+                              nodeName: req.node_name ?? null,
+                              nodeType: req.node_type ?? null,
+                            })
                             setApproveRole('viewer')
                           }}
                           sx={{
@@ -517,7 +532,9 @@ export default function ProjectSettingsPage() {
                       secondary={
                         <>
                           {formatDateTime(req.created_at)}
-                          {req.node_name ? ` · доступ к ${req.node_name}` : ' · доступ ко всему проекту'}
+                          {req.node_name
+                            ? ` · ${req.node_type === 'folder' ? 'папка' : 'файл'} «${req.node_name}»`
+                            : ' · доступ ко всему проекту'}
                           {req.message ? ` · ${req.message}` : ''}
                         </>
                       }
@@ -740,6 +757,11 @@ export default function ProjectSettingsPage() {
       <Dialog open={Boolean(approveTarget)} onClose={() => setApproveTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Одобрить заявку @{approveTarget?.username}</DialogTitle>
         <DialogContent sx={{ pt: '12px !important' }}>
+          <Typography sx={{ fontSize: '0.82rem', color: 'var(--md-on-surface-variant)', mb: 1.5 }}>
+            {approveTarget?.nodeId != null
+              ? `Будет выдан доступ только к ${approveTarget.nodeType === 'folder' ? 'папке' : 'файлу'} «${approveTarget.nodeName ?? `#${approveTarget.nodeId}`}».`
+              : 'Пользователь станет участником всего проекта.'}
+          </Typography>
           {approveRequest.isError && (
             <Alert severity="error" sx={{ mb: 1.5 }}>
               {errorMessage(approveRequest.error)}
@@ -753,7 +775,7 @@ export default function ProjectSettingsPage() {
             fullWidth
             sx={{ mt: 0.5 }}
           >
-            {ROLES.map((r) => (
+            {(approveTarget?.nodeId != null ? NODE_ROLES : ROLES).map((r) => (
               <MenuItem key={r} value={r}>
                 {ROLE_LABELS[r]}
               </MenuItem>

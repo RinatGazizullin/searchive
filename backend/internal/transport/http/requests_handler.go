@@ -42,6 +42,7 @@ type accessRequestDTO struct {
 	ProjectName       string                     `json:"project_name,omitempty"`
 	NodeID            *int64                     `json:"node_id"`
 	NodeName          *string                    `json:"node_name"`
+	NodeType          *string                    `json:"node_type,omitempty"`
 	RequesterID       int64                      `json:"requester_id"`
 	RequesterUsername string                     `json:"requester_username,omitempty"`
 	Message           *string                    `json:"message"`
@@ -157,6 +158,7 @@ func mapAccessRequestToDTO(req domaincollab.AccessRequest) accessRequestDTO {
 		ProjectName:       req.ProjectName,
 		NodeID:            req.NodeID,
 		NodeName:          req.NodeName,
+		NodeType:          req.NodeType,
 		RequesterID:       req.RequesterID,
 		RequesterUsername: req.RequesterUsername,
 		Message:           req.Message,

@@ -89,6 +89,21 @@ func mapDomainError(err error) (int, ErrorDetail) {
 		}
 	}
 
+	var reqDeniedErr *shared.AccessDeniedRequestableError
+	if errors.As(err, &reqDeniedErr) {
+		details := map[string]any{
+			"project_id": reqDeniedErr.ProjectID,
+		}
+		if reqDeniedErr.NodeID != nil {
+			details["node_id"] = *reqDeniedErr.NodeID
+		}
+		return http.StatusForbidden, ErrorDetail{
+			Code:    "ACCESS_DENIED_REQUESTABLE",
+			Message: reqDeniedErr.Error(),
+			Details: details,
+		}
+	}
+
 	switch {
 	case errors.Is(err, shared.ErrUnauthorized):
 		return http.StatusUnauthorized, ErrorDetail{Code: "UNAUTHORIZED", Message: err.Error()}
