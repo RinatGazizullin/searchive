@@ -10,7 +10,7 @@
   - *Слой `internal/domain`* — доменные сущности, перечисления ролей (`RoleViewer` < `RoleComment` < `RoleRedactor` < `RoleAdmin`), типовые ошибки (`ErrNotFound`, `ErrForbidden`, `ErrConflict`, `ErrValidation`, `ErrQuotaExceeded`, `ErrFileLocked`), правила валидации и *интерфейсы репозиториев*.
   - *Слой `internal/application`* — прикладные сервисы бизнес-логики (7 предметных пакетов: `identity`, `workspace`, `storage`, `indexing`, `collaboration`, `moderation`, `activity`), сквозной `TxManager` и `AuthorizationService`.
   - *Слой `internal/infrastructure`* — PostgreSQL-репозитории поверх `pgx/v5` и `sqlc` (`postgres/*_repo.go`), `MinIOSigner` (AWS Signature V4 для S3/SeaweedFS), криптография (`bcrypt`, 256-битные токены сессий) и фоновый `MaintenanceScheduler`.
-  - *Слой `internal/transport`* — REST API на `chi/v5` (18 HTTP-хендлеров, 89 маршрутов, middleware сессий, системных ролей и token-bucket rate limiter) и gRPC-сервер `WorkerService` (с аутентификацией по секретному токену, `SEC-5`).
+  - *Слой `internal/transport`* — REST API на `chi/v5` (19 HTTP-хендлеров, 90 маршрутов, включая `GET /api/ws` для реалтайм-обновлений через авторизованный `EventHub`, middleware сессий, системных ролей и token-bucket rate limiter) и gRPC-сервер `WorkerService` (с аутентификацией по секретному токену, `SEC-5`).
   - *Обработчик контента `worker`* — пул C++20-процессов (`ContentProcessor`), общающихся по NDJSON IPC: SHA-256, `Poppler` + `Tesseract OCR` (PDF и сканы), `libzip` + `pugixml` (DOCX/ODT), `libjpeg` + `libpng` + `Leptonica` (все варианты JPEG, включая CMYK/YCCK, progressive, EXIF-ориентацию и фоллбэк форматов), `Exiv2` (EXIF/GPS) и `ONNX Runtime` (ConvNeXt-XLarge (ImageNet-22K→1K, 350M, int8 ONNX) с русско-английскими категориями).
 
   #figure(

@@ -42,24 +42,27 @@
 
   == ER-диаграмма
 
-  На рис. 1 представлена разработанная концептуальная ER-модель предметной области (`assets/er.dot` / `assets/er.drawio`).
+  На рис. 1 представлена разработанная концептуальная ER-модель предметной области (`assets/er.drawio`).
 
   #figure(
     kind: image,
-    image("er.png", height: 215mm, fit: "contain"),
-    caption: [ER-модель базы данных информационной системы «Серчи» (`assets/er.dot`)],
+    image("er.jpg", width: 100%, height: 195mm, fit: "contain"),
+    caption: [ER-модель базы данных информационной системы «Серчи»],
   )
 
-  #pagebreak()
-  = Даталогическая модель в PostgreSQL
+  #page(flipped: true, margin: (top: 16mm, bottom: 16mm, left: 15mm, right: 15mm))[
+    = Даталогическая модель в PostgreSQL
 
-  Даталогическая модель реализована в `sql/ddl.sql` под PostgreSQL 18 (схема `searchive`) и представлена на рис. 2 (`assets/data.dot` / `assets/data.drawio`). Для строгой типизации доменов значений определены *18 перечислимых типов (`ENUM`)*: `theme_type`, `palette_type`, `system_role_type`, `role_type`, `invitation_status`, `request_status`, `transfer_status`, `project_type`, `node_type`, `file_kind`, `lock_status`, `reason_type`, `abuse_report_status`, `report_decision`, `moderation_action`, `upload_status`, `job_type`, `job_status`.
+    Даталогическая модель реализована в `sql/ddl.sql` под PostgreSQL 18 (схема `searchive`) и представлена на рис. 2 (`assets/data.drawio`).
 
-  #figure(
-    kind: image,
-    image("data.png", width: 100%, height: 185mm, fit: "contain"),
-    caption: [Даталогическая модель базы данных в PostgreSQL 18 (`assets/data.dot`)],
-  )
+    #figure(
+      kind: image,
+      image("data.jpg", width: 100%, height: 145mm, fit: "contain"),
+      caption: [Даталогическая модель базы данных в PostgreSQL 18],
+    )
+  ]
+
+  Для строгой типизации доменов значений в `sql/ddl.sql` определены *18 перечислимых типов (`ENUM`)*: `theme_type`, `palette_type`, `system_role_type`, `role_type`, `invitation_status`, `request_status`, `transfer_status`, `project_type`, `node_type`, `file_kind`, `lock_status`, `reason_type`, `abuse_report_status`, `report_decision`, `moderation_action`, `upload_status`, `job_type`, `job_status`.
 
   #table(
     columns: (1.25fr, 1.15fr, 2.3fr, 1.3fr),
