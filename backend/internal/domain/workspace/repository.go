@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type Repository interface {
@@ -19,6 +19,7 @@ type Repository interface {
 	GetEffectiveProjectRole(ctx context.Context, projectID, userID int64) (shared.Role, error)
 	GetEffectiveNodeRole(ctx context.Context, nodeID, userID int64) (shared.Role, error)
 	GetNodeSummary(ctx context.Context, nodeID int64) (NodeSummary, error)
+	HasAbuseReportForProject(ctx context.Context, projectID int64) (bool, error)
 
 	ListProjectMembers(ctx context.Context, projectID int64) ([]ProjectMember, error)
 	GetProjectMember(ctx context.Context, projectID, userID int64) (ProjectMember, error)

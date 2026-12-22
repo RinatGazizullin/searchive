@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	domainmod "github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	domainmod "github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 const (
@@ -107,8 +107,14 @@ func (s *Service) CreateReport(ctx context.Context, actor shared.Actor, input Cr
 		if !actor.Authenticated {
 			return domainmod.Report{}, shared.ErrForbidden
 		}
-		if _, err := s.access.RequireProjectRole(ctx, actor, project.ID, shared.RoleViewer); err != nil {
-			return domainmod.Report{}, shared.ErrForbidden
+		if fileID != nil {
+			if _, err := s.access.RequireNodeRole(ctx, actor, *fileID, shared.RoleViewer); err != nil {
+				return domainmod.Report{}, shared.ErrForbidden
+			}
+		} else {
+			if _, err := s.access.RequireProjectRole(ctx, actor, project.ID, shared.RoleViewer); err != nil {
+				return domainmod.Report{}, shared.ErrForbidden
+			}
 		}
 	}
 
@@ -381,6 +387,16 @@ func (s *Service) applyAction(
 	case domainmod.ActionAuthorBanned:
 		if authorID == nil {
 			return &shared.ValidationError{Field: "resolution_actions", Message: "cannot ban author because target owner no longer exists"}
+		}
+		if *authorID == actor.UserID {
+			return &shared.ValidationError{Field: "resolution_actions", Message: "cannot ban yourself"}
+		}
+		targetRole, err := s.repo.GetUserSystemRole(ctx, *authorID)
+		if err != nil {
+			return err
+		}
+		if targetRole == shared.SystemRoleAdmin {
+			return &shared.ValidationError{Field: "resolution_actions", Message: "cannot ban a system administrator"}
 		}
 		if err := s.repo.DisableUserAndRevokeSessions(ctx, *authorID); err != nil {
 			return err

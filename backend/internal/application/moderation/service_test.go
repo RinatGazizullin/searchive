@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	appmod "github.com/ProtosKey/searchive/backend/internal/application/moderation"
-	domainmod "github.com/ProtosKey/searchive/backend/internal/domain/moderation"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	appmod "github.com/RinatGazizullin/searchive/backend/internal/application/moderation"
+	domainmod "github.com/RinatGazizullin/searchive/backend/internal/domain/moderation"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
 )
 
 type fakeModTx struct {
@@ -33,6 +33,8 @@ func (f *fakeModRecorder) Record(_ context.Context, event application.ActivityEv
 type fakeModAccess struct {
 	projectRole shared.Role
 	projectErr  error
+	nodeRole    shared.Role
+	nodeErr     error
 }
 
 func (f *fakeModAccess) EffectiveProjectRole(_ context.Context, _ shared.Actor, _ int64) (shared.Role, error) {
@@ -40,6 +42,9 @@ func (f *fakeModAccess) EffectiveProjectRole(_ context.Context, _ shared.Actor, 
 }
 
 func (f *fakeModAccess) EffectiveNodeRole(_ context.Context, _ shared.Actor, _ int64) (shared.Role, error) {
+	if f.nodeRole != "" || f.nodeErr != nil {
+		return f.nodeRole, f.nodeErr
+	}
 	return f.projectRole, f.projectErr
 }
 
@@ -54,6 +59,15 @@ func (f *fakeModAccess) RequireProjectRole(_ context.Context, _ shared.Actor, _ 
 }
 
 func (f *fakeModAccess) RequireNodeRole(_ context.Context, _ shared.Actor, _ int64, minRole shared.Role) (shared.Role, error) {
+	if f.nodeRole != "" || f.nodeErr != nil {
+		if f.nodeErr != nil {
+			return "", f.nodeErr
+		}
+		if !f.nodeRole.AtLeast(minRole) {
+			return "", shared.ErrForbidden
+		}
+		return f.nodeRole, nil
+	}
 	if f.projectErr != nil {
 		return "", f.projectErr
 	}
@@ -80,6 +94,7 @@ type fakeModRepo struct {
 	files         map[int64]domainmod.FileTarget
 	snapshots     map[int64]domainmod.SnapshotTarget
 	reports       map[int64]domainmod.Report
+	userRoles     map[int64]shared.SystemRole
 	disabledUsers []int64
 	trashedFiles  []int64
 	restoredFiles []int64
@@ -92,6 +107,7 @@ func newFakeModRepo() *fakeModRepo {
 		files:     make(map[int64]domainmod.FileTarget),
 		snapshots: make(map[int64]domainmod.SnapshotTarget),
 		reports:   make(map[int64]domainmod.Report),
+		userRoles: make(map[int64]shared.SystemRole),
 		nextID:    1,
 	}
 }
@@ -218,6 +234,13 @@ func (r *fakeModRepo) RestoreFile(_ context.Context, fileID int64) error {
 	r.files[fileID] = f
 	r.restoredFiles = append(r.restoredFiles, fileID)
 	return nil
+}
+
+func (r *fakeModRepo) GetUserSystemRole(_ context.Context, userID int64) (shared.SystemRole, error) {
+	if role, ok := r.userRoles[userID]; ok {
+		return role, nil
+	}
+	return shared.SystemRoleUser, nil
 }
 
 func (r *fakeModRepo) DisableUserAndRevokeSessions(_ context.Context, userID int64) error {

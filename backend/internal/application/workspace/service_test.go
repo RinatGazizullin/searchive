@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProtosKey/searchive/backend/internal/application"
-	"github.com/ProtosKey/searchive/backend/internal/domain/shared"
-	"github.com/ProtosKey/searchive/backend/internal/domain/workspace"
+	"github.com/RinatGazizullin/searchive/backend/internal/application"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/shared"
+	"github.com/RinatGazizullin/searchive/backend/internal/domain/workspace"
 )
 
 type fakeTxManager struct {
@@ -88,6 +88,7 @@ type fakeWorkspaceRepo struct {
 	transfers         map[int64]workspace.OwnershipTransfer
 	storageBytes      map[int64]int64
 	sharedBlobs       map[int64][]workspace.SharedBlobRef
+	reportedProjects  map[int64]bool
 	exclusiveMovedTo  map[int64]int64
 	createdBlobs      []workspace.CreateBlobInput
 	switchedSnapshots map[int64]int64
@@ -106,6 +107,7 @@ func newFakeWorkspaceRepo() *fakeWorkspaceRepo {
 		transfers:         make(map[int64]workspace.OwnershipTransfer),
 		storageBytes:      make(map[int64]int64),
 		sharedBlobs:       make(map[int64][]workspace.SharedBlobRef),
+		reportedProjects:  make(map[int64]bool),
 		exclusiveMovedTo:  make(map[int64]int64),
 		switchedSnapshots: make(map[int64]int64),
 	}
@@ -255,6 +257,10 @@ func (r *fakeWorkspaceRepo) GetNodeSummary(_ context.Context, nodeID int64) (wor
 		return workspace.NodeSummary{}, shared.ErrNotFound
 	}
 	return n, nil
+}
+
+func (r *fakeWorkspaceRepo) HasAbuseReportForProject(_ context.Context, projectID int64) (bool, error) {
+	return r.reportedProjects[projectID], nil
 }
 
 func (r *fakeWorkspaceRepo) ListProjectMembers(_ context.Context, projectID int64) ([]workspace.ProjectMember, error) {
