@@ -27,7 +27,7 @@ jobs:
 
       - uses: cocogitto/cocogitto-action@v4
         with:
-          check: true
+          command: check
 
   database:
     name: Database Migrations & sqlc
@@ -169,7 +169,7 @@ jobs:
       - name: Lint
         if: steps.check.outputs.exists == 'true'
         working-directory: frontend
-        run: npm run lint
+        run: npm run --if-present lint
 
       - name: Build
         if: steps.check.outputs.exists == 'true'

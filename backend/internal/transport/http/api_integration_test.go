@@ -1117,6 +1117,9 @@ func TestAPIIntegration_AccessRequestCooldownApproveAndSyncFeed(t *testing.T) {
 		t.Fatalf("mark notifications read failed: %d", resp.StatusCode)
 	}
 	resp, raw = h.doJSON(http.MethodGet, "/api/sync?since="+since, reqTok, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/sync failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var feed2 struct {
 		UnreadCount int `json:"unread_count"`
 	}
@@ -1338,11 +1341,17 @@ func TestAPIIntegration_RemainingEndpointsCompleteCoverage(t *testing.T) {
 		"username": ownerName,
 		"password": "password123",
 	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("second login failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var secondLogin struct {
 		Token string `json:"token"`
 	}
 	_ = json.Unmarshal(raw, &secondLogin)
 	resp, raw = h.doJSON(http.MethodGet, "/api/me/sessions", ownerTok, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/me/sessions failed: %d %s", resp.StatusCode, string(raw))
+	}
 	var sessions []struct {
 		ID int64 `json:"id"`
 	}

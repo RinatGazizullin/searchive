@@ -38,7 +38,6 @@ type RouterDeps struct {
 
 func NewRouter(deps RouterDeps) chi.Router {
 	r := chi.NewRouter()
-	r.Use(chimiddleware.RealIP)
 	r.Use(chimiddleware.Recoverer)
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {

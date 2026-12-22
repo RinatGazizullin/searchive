@@ -3,6 +3,8 @@ report.typ
 **/*.pdf
 **/*.png
 **/*.svg
+!worker/testdata/**
+!frontend/public/**
 utils/
 .env
 .env.*
