@@ -1260,6 +1260,10 @@ func TestAPIIntegration_ModerationNodeSharedReportModeratorReadAndBanGuards(t *t
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 reporting node-shared private file, got %d %s", resp.StatusCode, string(raw))
 	}
+	var fileRep struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &fileRep)
 
 	resp, raw = h.doJSON(http.MethodGet, fmt.Sprintf("/api/nodes/%d", fileID), modTok, nil)
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), `"effective_role":"viewer"`) {
@@ -1301,6 +1305,99 @@ func TestAPIIntegration_ModerationNodeSharedReportModeratorReadAndBanGuards(t *t
 	})
 	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(raw), "cannot ban yourself") {
 		t.Fatalf("expected 400 preventing self-ban, got %d %s", resp.StatusCode, string(raw))
+	}
+
+	resp, raw = h.doJSON(http.MethodPost, "/api/abuse-reports", ownerTok, map[string]any{
+		"project_id": privProjID,
+		"reason":     "inappropriate",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create private project report failed: %d %s", resp.StatusCode, string(raw))
+	}
+	var privProjRep struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &privProjRep)
+
+	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/moderation/reports/%d/resolve", privProjRep.ID), modTok, map[string]any{
+		"decision":           "action_taken",
+		"resolution_actions": []string{"content_restored"},
+	})
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(raw), "content_restored can only be applied to files") {
+		t.Fatalf("expected 400 preventing content_restored on private project, got %d %s", resp.StatusCode, string(raw))
+	}
+
+	var privType, repStatus string
+	if err := h.pool.QueryRow(ctx, `SELECT project_type::text FROM project WHERE id = $1`, privProjID).Scan(&privType); err != nil {
+		t.Fatalf("query private project type: %v", err)
+	}
+	if privType != "private" {
+		t.Fatalf("private project became %q after rejected content_restored", privType)
+	}
+	if err := h.pool.QueryRow(ctx, `SELECT status::text FROM abuse_report WHERE id = $1`, privProjRep.ID).Scan(&repStatus); err != nil {
+		t.Fatalf("query report status: %v", err)
+	}
+	if repStatus != "pending" {
+		t.Fatalf("expected rejected report to stay pending, got %q", repStatus)
+	}
+
+	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/moderation/reports/%d/resolve", admRep.ID), modTok, map[string]any{
+		"decision":           "action_taken",
+		"resolution_actions": []string{"content_removed"},
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("hide public project via content_removed failed: %d %s", resp.StatusCode, string(raw))
+	}
+	var hiddenType string
+	if err := h.pool.QueryRow(ctx, `SELECT project_type::text FROM project WHERE id = $1`, adminProjID).Scan(&hiddenType); err != nil {
+		t.Fatalf("query hidden project type: %v", err)
+	}
+	if hiddenType != "private" {
+		t.Fatalf("expected public project to become private after content_removed, got %q", hiddenType)
+	}
+
+	resp, raw = h.doJSON(http.MethodPost, "/api/abuse-reports", adminTok, map[string]any{
+		"project_id": adminProjID,
+		"reason":     "other",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create follow-up project report failed: %d %s", resp.StatusCode, string(raw))
+	}
+	var hiddenRep struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &hiddenRep)
+	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/moderation/reports/%d/resolve", hiddenRep.ID), modTok, map[string]any{
+		"decision":           "action_taken",
+		"resolution_actions": []string{"content_restored"},
+	})
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(raw), "content_restored can only be applied to files") {
+		t.Fatalf("expected 400 preventing content_restored on hidden project, got %d %s", resp.StatusCode, string(raw))
+	}
+	if err := h.pool.QueryRow(ctx, `SELECT project_type::text FROM project WHERE id = $1`, adminProjID).Scan(&hiddenType); err != nil {
+		t.Fatalf("re-query hidden project type: %v", err)
+	}
+	if hiddenType != "private" {
+		t.Fatalf("hidden project must remain private, got %q", hiddenType)
+	}
+
+	resp, _ = h.doJSON(http.MethodPost, fmt.Sprintf("/api/nodes/%d/trash", fileID), ownerTok, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("trash file failed: %d", resp.StatusCode)
+	}
+	resp, raw = h.doJSON(http.MethodPost, fmt.Sprintf("/api/moderation/reports/%d/resolve", fileRep.ID), modTok, map[string]any{
+		"decision":           "action_taken",
+		"resolution_actions": []string{"content_restored"},
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected content_restored to succeed on trashed file, got %d %s", resp.StatusCode, string(raw))
+	}
+	var trashedAt *time.Time
+	if err := h.pool.QueryRow(ctx, `SELECT trashed_at FROM file_node WHERE id = $1`, fileID).Scan(&trashedAt); err != nil {
+		t.Fatalf("query file trashed_at: %v", err)
+	}
+	if trashedAt != nil {
+		t.Fatalf("expected file to be restored from trash, got trashed_at=%v", *trashedAt)
 	}
 }
 

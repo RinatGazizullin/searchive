@@ -95,11 +95,11 @@ func TestModerationValidationRestoreAndAdminOverride(t *testing.T) {
 	if _, err := svc.ResolveReport(ctx, admin, repProj.ID, appmod.ResolveReportInput{
 		Decision:          domainmod.DecisionActionTaken,
 		ResolutionActions: []domainmod.Action{domainmod.ActionContentRestored},
-	}); err != nil {
-		t.Fatalf("resolve project restore failed: %v", err)
+	}); !errors.Is(err, shared.ErrValidation) {
+		t.Fatalf("expected ErrValidation for ActionContentRestored on project report, got %v", err)
 	}
-	if !repo.projects[1].IsPublic {
-		t.Fatal("expected project 1 to become public after ActionContentRestored")
+	if repo.projects[1].IsPublic {
+		t.Fatal("private project 1 must never become public via moderation")
 	}
 }
 
