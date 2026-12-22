@@ -12,7 +12,7 @@ ifeq (add-admin,$(firstword $(MAKECMDGOALS)))
   endif
 endif
 
-.PHONY: db-up db-down migrate-up migrate-down migrate-status clean-db add-admin sqlc proto test test-backend test-worker build-helios build-processor dev-infra dev-backend dev-worker dev-frontend lint
+.PHONY: db-up db-down migrate-up migrate-down migrate-status clean-db add-admin sqlc proto test test-backend test-worker build-backend build-frontend build-processor dev-infra dev-backend dev-worker dev-frontend lint
 
 db-up:
 	$(DOCKER_COMPOSE) up -d
@@ -20,6 +20,13 @@ db-up:
 dev-infra: db-up
 	curl -fsS -X PUT http://127.0.0.1:9000/searchive >/dev/null || true
 	$(MAKE) migrate-up
+
+build-backend:
+	mkdir -p backend/bin
+	cd backend && $(GO) build -trimpath -ldflags="-s -w" -o bin/searchive-server ./cmd/server
+
+build-frontend:
+	cd frontend && npm run build
 
 build-processor:
 	cmake -S worker/processor -B worker/build -DCMAKE_BUILD_TYPE=Release -DSEARCHIVE_BUILD_TESTS=OFF
@@ -70,10 +77,6 @@ test-backend:
 test-worker:
 	if [ -f worker/go.mod ]; then cd worker && $(GO) test -race ./...; fi
 	if [ -f worker/build/CTestTestfile.cmake ]; then ctest --test-dir worker/build --output-on-failure; fi
-
-build-helios:
-	mkdir -p backend/bin
-	cd backend && CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o bin/searchive-server ./cmd/server
 
 lint:
 	cd backend && $(GO) vet ./...
