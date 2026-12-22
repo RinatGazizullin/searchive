@@ -13,3 +13,4 @@ backend/bin/
 frontend/node_modules/
 frontend/dist/
 worker/build/
+**/build
