@@ -172,6 +172,7 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   'action_taken decision requires at least one resolution action': 'При решении «Приняты меры» нужно выбрать хотя бы одну меру',
   'author_warned and author_banned cannot be combined': 'Нельзя одновременно предупредить и заблокировать автора',
   'content_removed and content_restored cannot be combined': 'Нельзя одновременно удалить и восстановить контент',
+  'content_restored can only be applied to files': 'Восстановление контента применимо только к файлам',
   'cannot ban yourself': 'Нельзя заблокировать самого себя',
   'cannot ban a system administrator': 'Нельзя заблокировать системного администратора',
   'cannot ban author because target owner no longer exists': 'Нельзя заблокировать автора, так как владелец ресурса больше не существует',

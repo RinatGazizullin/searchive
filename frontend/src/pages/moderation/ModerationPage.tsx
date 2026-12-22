@@ -407,7 +407,7 @@ export default function ModerationPage() {
             <Box>
               <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, mb: 1 }}>Принятые меры</Typography>
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-                {ALL_ACTIONS.map((a) => {
+                {ALL_ACTIONS.filter((a) => a !== 'content_restored' || Boolean(resolveTarget?.file_id)).map((a) => {
                   const active = actions.includes(a)
                   return (
                     <Chip

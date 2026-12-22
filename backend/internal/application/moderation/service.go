@@ -366,21 +366,18 @@ func (s *Service) applyAction(
 		return nil
 
 	case domainmod.ActionContentRestored:
-		if report.FileID != nil {
-			file, err := s.repo.GetFileTarget(ctx, *report.FileID)
-			if err != nil {
-				if errors.Is(err, shared.ErrNotFound) {
-					return nil
-				}
-				return err
-			}
-			if file.Trashed {
-				return s.repo.RestoreFile(ctx, file.ID)
-			}
-			return nil
+		if report.FileID == nil {
+			return &shared.ValidationError{Field: "resolution_actions", Message: "content_restored can only be applied to files"}
 		}
-		if report.ProjectID != nil {
-			return s.repo.SetProjectPublic(ctx, *report.ProjectID, true)
+		file, err := s.repo.GetFileTarget(ctx, *report.FileID)
+		if err != nil {
+			if errors.Is(err, shared.ErrNotFound) {
+				return nil
+			}
+			return err
+		}
+		if file.Trashed {
+			return s.repo.RestoreFile(ctx, file.ID)
 		}
 		return nil
 
