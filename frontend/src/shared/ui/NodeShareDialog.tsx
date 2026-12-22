@@ -200,17 +200,28 @@ export function NodeShareDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ pb: 1 }}>
-        Доступ — {node.name}
+      <DialogTitle sx={{ pb: 0.75 }}>
+        <Typography component="span" sx={{ fontSize: '1.15rem', fontWeight: 600, display: 'block' }}>
+          {isFolder ? 'Доступ к папке' : 'Доступ к файлу'}
+        </Typography>
+        <Typography
+          sx={{ fontSize: '0.8rem', fontWeight: 400, color: 'var(--md-on-surface-muted)', mt: 0.25 }}
+          noWrap
+          title={node.name}
+        >
+          {node.name}
+        </Typography>
       </DialogTitle>
       <DialogContent sx={{ pt: '8px !important', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Typography sx={{ fontSize: '0.83rem', color: 'var(--md-on-surface-variant)' }}>
             {resolvedProjectType === 'public'
-              ? 'Проект публичный — ссылка открыта всем на чтение. Ниже можно выдать расширенные права на этот элемент.'
-              : isFolder
+              ? canManageAccess
+                ? 'Проект публичный, поэтому ссылка открыта всем для чтения. Ниже можно выдать расширенные права на этот элемент.'
+                : 'Проект публичный, поэтому ссылка открыта всем для чтения.'
+              : isFolder && canManageAccess
                 ? 'Права, выданные на папку, автоматически действуют на все вложенные файлы и подпапки.'
-                : 'Скопируйте прямую ссылку на файл — пользователи без доступа смогут отправить заявку на его открытие.'}
+                : 'Скопируйте прямую ссылку — пользователи без доступа смогут отправить заявку на открытие.'}
           </Typography>
           <Box
             sx={{

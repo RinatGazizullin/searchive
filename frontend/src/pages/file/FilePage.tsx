@@ -269,8 +269,6 @@ export default function FilePage() {
   const isImage = isImageFile(node.name, node.file_kind)
   const isPdf = isPdfFile(node.name, node.mime_type)
   const metaParts = [
-    node.file_kind ? KIND_LABELS[node.file_kind] : 'Файл',
-    node.latest_snapshot ? `v${node.latest_snapshot.version}` : null,
     node.latest_snapshot?.size ? formatBytes(node.latest_snapshot.size) : null,
   ].filter(Boolean)
 
@@ -668,9 +666,11 @@ export default function FilePage() {
             <Typography sx={{ fontSize: '0.92rem', fontWeight: 600 }} noWrap title={node.name}>
               {node.name}
             </Typography>
-            <Typography sx={{ fontSize: '0.76rem', color: 'var(--md-on-surface-muted)' }} noWrap>
-              {metaParts.join(' · ')}
-            </Typography>
+            {metaParts.length > 0 && (
+              <Typography sx={{ fontSize: '0.76rem', color: 'var(--md-on-surface-muted)' }} noWrap>
+                {metaParts.join(' · ')}
+              </Typography>
+            )}
           </Box>
           {lock && (
             <Tooltip title={`Заблокирован: @${lock.locked_by_username ?? lock.locked_by}`}>

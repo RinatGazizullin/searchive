@@ -869,7 +869,7 @@ function GeneralSettings({ projectId }: { projectId: number }) {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {update.isError && <Alert severity="error">{errorMessage(update.error)}</Alert>}
       <TextField
-        label="Название проекта"
+        label="Название"
         value={name}
         onChange={(e) => {
           setName(e.target.value)
