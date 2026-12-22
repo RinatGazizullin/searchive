@@ -29,7 +29,10 @@ func NewActivityHandler(service ActivityService) *ActivityHandler {
 type activityLogDTO struct {
 	ID            int64           `json:"id"`
 	ProjectID     *int64          `json:"project_id"`
+	ProjectName   *string         `json:"project_name"`
 	FileID        *int64          `json:"file_id"`
+	FileName      *string         `json:"file_name"`
+	NodeType      *string         `json:"node_type"`
 	UserID        *int64          `json:"user_id"`
 	ActorUsername *string         `json:"actor_username"`
 	TargetUserIDs []int64         `json:"target_user_ids"`
@@ -120,7 +123,10 @@ func mapActivityEventToDTO(event domainactivity.Event) activityLogDTO {
 	return activityLogDTO{
 		ID:            event.ID,
 		ProjectID:     event.ProjectID,
+		ProjectName:   event.ProjectName,
 		FileID:        event.FileID,
+		FileName:      event.FileName,
+		NodeType:      event.NodeType,
 		UserID:        event.UserID,
 		ActorUsername: event.ActorUsername,
 		TargetUserIDs: targets,

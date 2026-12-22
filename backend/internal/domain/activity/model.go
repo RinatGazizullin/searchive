@@ -10,7 +10,10 @@ import (
 type Event struct {
 	ID            int64
 	ProjectID     *int64
+	ProjectName   *string
 	FileID        *int64
+	FileName      *string
+	NodeType      *string
 	UserID        *int64
 	ActorUsername *string
 	TargetUserIDs []int64

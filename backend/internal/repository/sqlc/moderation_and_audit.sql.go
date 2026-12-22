@@ -230,8 +230,12 @@ const getUserSyncFeed = `-- name: GetUserSyncFeed :many
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
+    u.username AS actor_username,
     al.target_user_ids,
     al.action,
     al.details,
@@ -251,6 +255,9 @@ FROM get_user_sync_feed(
     created_at
 )
 JOIN activity_log al ON al.id = t.id::BIGINT
+LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 ORDER BY al.created_at ASC, al.id ASC
 `
 
@@ -260,20 +267,39 @@ type GetUserSyncFeedParams struct {
 	LimitCount int32              `json:"limit_count"`
 }
 
-func (q *Queries) GetUserSyncFeed(ctx context.Context, arg GetUserSyncFeedParams) ([]ActivityLog, error) {
+type GetUserSyncFeedRow struct {
+	ID            int64              `json:"id"`
+	ProjectID     pgtype.Int8        `json:"project_id"`
+	ProjectName   pgtype.Text        `json:"project_name"`
+	FileID        pgtype.Int8        `json:"file_id"`
+	FileName      pgtype.Text        `json:"file_name"`
+	NodeType      NullNodeType       `json:"node_type"`
+	UserID        pgtype.Int8        `json:"user_id"`
+	ActorUsername pgtype.Text        `json:"actor_username"`
+	TargetUserIds []int64            `json:"target_user_ids"`
+	Action        string             `json:"action"`
+	Details       []byte             `json:"details"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) GetUserSyncFeed(ctx context.Context, arg GetUserSyncFeedParams) ([]GetUserSyncFeedRow, error) {
 	rows, err := q.db.Query(ctx, getUserSyncFeed, arg.UserID, arg.Since, arg.LimitCount)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ActivityLog{}
+	items := []GetUserSyncFeedRow{}
 	for rows.Next() {
-		var i ActivityLog
+		var i GetUserSyncFeedRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
+			&i.ProjectName,
 			&i.FileID,
+			&i.FileName,
+			&i.NodeType,
 			&i.UserID,
+			&i.ActorUsername,
 			&i.TargetUserIds,
 			&i.Action,
 			&i.Details,
@@ -448,7 +474,10 @@ const listFileActivity = `-- name: ListFileActivity :many
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -457,6 +486,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.file_id = $1::BIGINT
 ORDER BY al.created_at DESC, al.id DESC
 LIMIT $3
@@ -472,7 +503,10 @@ type ListFileActivityParams struct {
 type ListFileActivityRow struct {
 	ID            int64              `json:"id"`
 	ProjectID     pgtype.Int8        `json:"project_id"`
+	ProjectName   pgtype.Text        `json:"project_name"`
 	FileID        pgtype.Int8        `json:"file_id"`
+	FileName      pgtype.Text        `json:"file_name"`
+	NodeType      NullNodeType       `json:"node_type"`
 	UserID        pgtype.Int8        `json:"user_id"`
 	ActorUsername pgtype.Text        `json:"actor_username"`
 	TargetUserIds []int64            `json:"target_user_ids"`
@@ -493,7 +527,10 @@ func (q *Queries) ListFileActivity(ctx context.Context, arg ListFileActivityPara
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
+			&i.ProjectName,
 			&i.FileID,
+			&i.FileName,
+			&i.NodeType,
 			&i.UserID,
 			&i.ActorUsername,
 			&i.TargetUserIds,
@@ -515,7 +552,10 @@ const listGlobalActivity = `-- name: ListGlobalActivity :many
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -524,6 +564,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE ($1::TEXT IS NULL OR al.action = $1::TEXT)
   AND ($2::BIGINT IS NULL OR al.user_id = $2::BIGINT)
   AND ($3::BIGINT IS NULL OR al.project_id = $3::BIGINT)
@@ -547,7 +589,10 @@ type ListGlobalActivityParams struct {
 type ListGlobalActivityRow struct {
 	ID            int64              `json:"id"`
 	ProjectID     pgtype.Int8        `json:"project_id"`
+	ProjectName   pgtype.Text        `json:"project_name"`
 	FileID        pgtype.Int8        `json:"file_id"`
+	FileName      pgtype.Text        `json:"file_name"`
+	NodeType      NullNodeType       `json:"node_type"`
 	UserID        pgtype.Int8        `json:"user_id"`
 	ActorUsername pgtype.Text        `json:"actor_username"`
 	TargetUserIds []int64            `json:"target_user_ids"`
@@ -576,7 +621,10 @@ func (q *Queries) ListGlobalActivity(ctx context.Context, arg ListGlobalActivity
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
+			&i.ProjectName,
 			&i.FileID,
+			&i.FileName,
+			&i.NodeType,
 			&i.UserID,
 			&i.ActorUsername,
 			&i.TargetUserIds,
@@ -598,7 +646,10 @@ const listProjectActivity = `-- name: ListProjectActivity :many
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -607,6 +658,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.project_id = $1::BIGINT
 ORDER BY al.created_at DESC, al.id DESC
 LIMIT $3
@@ -622,7 +675,10 @@ type ListProjectActivityParams struct {
 type ListProjectActivityRow struct {
 	ID            int64              `json:"id"`
 	ProjectID     pgtype.Int8        `json:"project_id"`
+	ProjectName   pgtype.Text        `json:"project_name"`
 	FileID        pgtype.Int8        `json:"file_id"`
+	FileName      pgtype.Text        `json:"file_name"`
+	NodeType      NullNodeType       `json:"node_type"`
 	UserID        pgtype.Int8        `json:"user_id"`
 	ActorUsername pgtype.Text        `json:"actor_username"`
 	TargetUserIds []int64            `json:"target_user_ids"`
@@ -643,7 +699,10 @@ func (q *Queries) ListProjectActivity(ctx context.Context, arg ListProjectActivi
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
+			&i.ProjectName,
 			&i.FileID,
+			&i.FileName,
+			&i.NodeType,
 			&i.UserID,
 			&i.ActorUsername,
 			&i.TargetUserIds,
@@ -665,7 +724,10 @@ const listUserTargetedNotifications = `-- name: ListUserTargetedNotifications :m
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -674,6 +736,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.target_user_ids @> ARRAY[$1::BIGINT]
   AND ($2::TIMESTAMPTZ IS NULL OR al.created_at > $2::TIMESTAMPTZ)
 ORDER BY al.created_at DESC, al.id DESC
@@ -691,7 +755,10 @@ type ListUserTargetedNotificationsParams struct {
 type ListUserTargetedNotificationsRow struct {
 	ID            int64              `json:"id"`
 	ProjectID     pgtype.Int8        `json:"project_id"`
+	ProjectName   pgtype.Text        `json:"project_name"`
 	FileID        pgtype.Int8        `json:"file_id"`
+	FileName      pgtype.Text        `json:"file_name"`
+	NodeType      NullNodeType       `json:"node_type"`
 	UserID        pgtype.Int8        `json:"user_id"`
 	ActorUsername pgtype.Text        `json:"actor_username"`
 	TargetUserIds []int64            `json:"target_user_ids"`
@@ -717,7 +784,10 @@ func (q *Queries) ListUserTargetedNotifications(ctx context.Context, arg ListUse
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
+			&i.ProjectName,
 			&i.FileID,
+			&i.FileName,
+			&i.NodeType,
 			&i.UserID,
 			&i.ActorUsername,
 			&i.TargetUserIds,

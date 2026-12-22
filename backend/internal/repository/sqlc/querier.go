@@ -73,7 +73,7 @@ type Querier interface {
 	GetUserByUsername(ctx context.Context, username string) (AppUser, error)
 	GetUserQuotaSummary(ctx context.Context, userID int64) (GetUserQuotaSummaryRow, error)
 	GetUserSettings(ctx context.Context, userID int64) (Settings, error)
-	GetUserSyncFeed(ctx context.Context, arg GetUserSyncFeedParams) ([]ActivityLog, error)
+	GetUserSyncFeed(ctx context.Context, arg GetUserSyncFeedParams) ([]GetUserSyncFeedRow, error)
 	HasTrashedAncestor(ctx context.Context, nodeID int64) (bool, error)
 	ListAbuseReportQueue(ctx context.Context, arg ListAbuseReportQueueParams) ([]ListAbuseReportQueueRow, error)
 	ListActiveUserSessions(ctx context.Context, userID int64) ([]ListActiveUserSessionsRow, error)

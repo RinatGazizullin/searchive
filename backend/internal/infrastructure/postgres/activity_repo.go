@@ -66,7 +66,20 @@ func (r *ActivityRepository) GetUserSyncFeed(ctx context.Context, userID int64, 
 	}
 	events := make([]domainactivity.Event, 0, len(rows))
 	for _, row := range rows {
-		events = append(events, activityEventFromLog(row))
+		events = append(events, domainactivity.Event{
+			ID:            row.ID,
+			ProjectID:     activityFromPgInt8(row.ProjectID),
+			ProjectName:   activityFromPgText(row.ProjectName),
+			FileID:        activityFromPgInt8(row.FileID),
+			FileName:      activityFromPgText(row.FileName),
+			NodeType:      activityFromNullNodeType(row.NodeType),
+			UserID:        activityFromPgInt8(row.UserID),
+			ActorUsername: activityFromPgText(row.ActorUsername),
+			TargetUserIDs: activityNormalizeSlice(row.TargetUserIds),
+			Action:        row.Action,
+			Details:       activityRawJSON(row.Details),
+			CreatedAt:     row.CreatedAt.Time,
+		})
 	}
 	return events, nil
 }
@@ -105,7 +118,10 @@ func (r *ActivityRepository) ListFileActivity(ctx context.Context, fileID int64,
 		events = append(events, domainactivity.Event{
 			ID:            row.ID,
 			ProjectID:     activityFromPgInt8(row.ProjectID),
+			ProjectName:   activityFromPgText(row.ProjectName),
 			FileID:        activityFromPgInt8(row.FileID),
+			FileName:      activityFromPgText(row.FileName),
+			NodeType:      activityFromNullNodeType(row.NodeType),
 			UserID:        activityFromPgInt8(row.UserID),
 			ActorUsername: activityFromPgText(row.ActorUsername),
 			TargetUserIDs: activityNormalizeSlice(row.TargetUserIds),
@@ -132,7 +148,10 @@ func (r *ActivityRepository) ListProjectActivity(ctx context.Context, projectID 
 		events = append(events, domainactivity.Event{
 			ID:            row.ID,
 			ProjectID:     activityFromPgInt8(row.ProjectID),
+			ProjectName:   activityFromPgText(row.ProjectName),
 			FileID:        activityFromPgInt8(row.FileID),
+			FileName:      activityFromPgText(row.FileName),
+			NodeType:      activityFromNullNodeType(row.NodeType),
 			UserID:        activityFromPgInt8(row.UserID),
 			ActorUsername: activityFromPgText(row.ActorUsername),
 			TargetUserIDs: activityNormalizeSlice(row.TargetUserIds),
@@ -163,7 +182,10 @@ func (r *ActivityRepository) ListGlobalActivity(ctx context.Context, filter doma
 		events = append(events, domainactivity.Event{
 			ID:            row.ID,
 			ProjectID:     activityFromPgInt8(row.ProjectID),
+			ProjectName:   activityFromPgText(row.ProjectName),
 			FileID:        activityFromPgInt8(row.FileID),
+			FileName:      activityFromPgText(row.FileName),
+			NodeType:      activityFromNullNodeType(row.NodeType),
 			UserID:        activityFromPgInt8(row.UserID),
 			ActorUsername: activityFromPgText(row.ActorUsername),
 			TargetUserIDs: activityNormalizeSlice(row.TargetUserIds),
@@ -237,6 +259,14 @@ func activityFromPgText(v pgtype.Text) *string {
 		return nil
 	}
 	out := v.String
+	return &out
+}
+
+func activityFromNullNodeType(v db.NullNodeType) *string {
+	if !v.Valid {
+		return nil
+	}
+	out := string(v.NodeType)
 	return &out
 }
 

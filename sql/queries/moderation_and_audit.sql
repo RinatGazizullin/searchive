@@ -155,8 +155,12 @@ RETURNING
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
+    u.username AS actor_username,
     al.target_user_ids,
     al.action,
     al.details,
@@ -176,13 +180,19 @@ FROM get_user_sync_feed(
     created_at
 )
 JOIN activity_log al ON al.id = t.id::BIGINT
+LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 ORDER BY al.created_at ASC, al.id ASC;
 
 -- name: ListProjectActivity :many
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -191,6 +201,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.project_id = sqlc.arg('project_id')::BIGINT
 ORDER BY al.created_at DESC, al.id DESC
 LIMIT sqlc.arg('limit_count')
@@ -200,7 +212,10 @@ OFFSET sqlc.arg('offset_count');
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -209,6 +224,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.file_id = sqlc.arg('file_id')::BIGINT
 ORDER BY al.created_at DESC, al.id DESC
 LIMIT sqlc.arg('limit_count')
@@ -218,7 +235,10 @@ OFFSET sqlc.arg('offset_count');
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -227,6 +247,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE al.target_user_ids @> ARRAY[sqlc.arg('user_id')::BIGINT]
   AND (sqlc.narg('since')::TIMESTAMPTZ IS NULL OR al.created_at > sqlc.narg('since')::TIMESTAMPTZ)
 ORDER BY al.created_at DESC, al.id DESC
@@ -237,7 +259,10 @@ OFFSET sqlc.arg('offset_count');
 SELECT
     al.id,
     al.project_id,
+    p.name AS project_name,
     al.file_id,
+    fn.name AS file_name,
+    fn.node_type AS node_type,
     al.user_id,
     u.username AS actor_username,
     al.target_user_ids,
@@ -246,6 +271,8 @@ SELECT
     al.created_at
 FROM activity_log al
 LEFT JOIN app_user u ON u.id = al.user_id
+LEFT JOIN project p ON p.id = al.project_id
+LEFT JOIN file_node fn ON fn.id = al.file_id
 WHERE (sqlc.narg('action')::TEXT IS NULL OR al.action = sqlc.narg('action')::TEXT)
   AND (sqlc.narg('user_id')::BIGINT IS NULL OR al.user_id = sqlc.narg('user_id')::BIGINT)
   AND (sqlc.narg('project_id')::BIGINT IS NULL OR al.project_id = sqlc.narg('project_id')::BIGINT)
