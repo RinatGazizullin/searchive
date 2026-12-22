@@ -61,7 +61,27 @@ import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
 import { useUiStore } from '@/app/store/ui'
 import UploadManager, { type UploadItem } from '@/widgets/uploads/UploadManager'
-import type { FileKind, FileNode, FileNodeDetails, NodeType } from '@/shared/api/types'
+import type { FileKind, FileNode, FileNodeDetails, NodeType, RoleType } from '@/shared/api/types'
+
+const ROLE_WEIGHT: Record<RoleType, number> = {
+  viewer: 1,
+  comment: 2,
+  redactor: 3,
+  admin: 4,
+}
+
+function maxRole(...roles: Array<RoleType | null | undefined>): RoleType | undefined {
+  let best: RoleType | undefined
+  for (const r of roles) {
+    if (!r) continue
+    if (!best || ROLE_WEIGHT[r] > ROLE_WEIGHT[best]) best = r
+  }
+  return best
+}
+
+function isWriteRole(role?: RoleType | null): boolean {
+  return role === 'redactor' || role === 'admin'
+}
 
 interface Crumb {
   id: number | null
@@ -207,6 +227,17 @@ export default function ProjectPage() {
       const list = query.state.data ?? []
       return list.some((n) => n.processing_status === 'pending' || n.processing_status === 'acquired') ? 2000 : false
     },
+  })
+  const currentFolderQuery = useQuery({
+    queryKey: ['node', parentId],
+    queryFn: () => nodesApi.getNode(parentId!),
+    enabled: !isTrash && parentId !== null && canQueryChildren,
+    retry: (count, err) => !(err instanceof ApiError && (err.status === 403 || err.status === 404)) && count < 2,
+  })
+  const sharedNodesQuery = useQuery({
+    queryKey: ['shared-nodes'],
+    queryFn: nodesApi.listSharedWithMe,
+    staleTime: 60_000,
   })
   const trashQuery = useQuery({
     queryKey: ['trash', projectId],
@@ -375,10 +406,37 @@ export default function ProjectPage() {
     [navigate, nodesQuery.data],
   )
 
-  const effectiveRole = projectQuery.data?.effective_role ?? entryFolderQuery.data?.effective_role
-  const canWrite = effectiveRole ? ['redactor', 'admin'].includes(effectiveRole) : false
-  const isProjectAdmin = projectQuery.data?.effective_role === 'admin'
+  const projectRole = projectQuery.data?.effective_role
+  const folderRole =
+    parentId !== null
+      ? (currentFolderQuery.data?.effective_role ??
+          (parentId === initialFolderId ? entryFolderQuery.data?.effective_role : undefined))
+      : undefined
+  const effectiveRole = maxRole(projectRole, folderRole)
+  const canWrite = isWriteRole(effectiveRole)
+  const canWriteProject = isWriteRole(projectRole)
+  const isProjectAdmin = projectRole === 'admin'
   const accessDenied = projectQuery.error instanceof ApiError && projectQuery.error.code === 'FORBIDDEN'
+
+  const sharedNodeRoles = useMemo(() => {
+    const map = new Map<number, RoleType>()
+    for (const item of sharedNodesQuery.data ?? []) {
+      if (item.project_id === projectId) {
+        map.set(item.node_id, item.role_type)
+      }
+    }
+    return map
+  }, [projectId, sharedNodesQuery.data])
+
+  const canWriteNode = useCallback(
+    (nodeId: number): boolean => {
+      if (canWrite) return true
+      if (isWriteRole(sharedNodeRoles.get(nodeId))) return true
+      const cached = queryClient.getQueryData<FileNodeDetails>(['node', nodeId])
+      return isWriteRole(cached?.effective_role)
+    },
+    [canWrite, queryClient, sharedNodeRoles],
+  )
 
   const anyModalOpen =
     folderDialogOpen ||
@@ -415,11 +473,11 @@ export default function ProjectPage() {
       } else if (e.key === 'Enter' && idx >= 0) {
         e.preventDefault()
         openNode(items[idx])
-      } else if (e.key === 'F2' && idx >= 0 && canWrite) {
+      } else if (e.key === 'F2' && idx >= 0 && canWriteNode(items[idx].id)) {
         e.preventDefault()
         setRenameError(null)
         setRenameTarget({ id: items[idx].id, name: items[idx].name })
-      } else if (e.key === 'Delete' && idx >= 0 && canWrite) {
+      } else if (e.key === 'Delete' && idx >= 0 && canWriteNode(items[idx].id)) {
         e.preventDefault()
         trashMutation.mutate({ id: items[idx].id, name: items[idx].name })
       } else if (e.key === 'Backspace' && crumbs.length > 1) {
@@ -429,7 +487,7 @@ export default function ProjectPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [anyModalOpen, canWrite, crumbs.length, isTrash, items, openNode, projectId, selectNode, selectedNodeId, trashMutation])
+  }, [anyModalOpen, canWriteNode, crumbs.length, isTrash, items, openNode, projectId, selectNode, selectedNodeId, trashMutation])
 
   const handleSelectNode = (nodeId: number) => {
     selectNode(nodeId, projectId)
@@ -446,7 +504,7 @@ export default function ProjectPage() {
   }
 
   const startDrag = (e: React.DragEvent, node: { id: number; name: string; node_type: string }) => {
-    if (!canWrite || isTrash) return
+    if (!canWriteNode(node.id) || isTrash) return
     setDraggedNode(node)
     e.dataTransfer.setData('text/plain', String(node.id))
     e.dataTransfer.effectAllowed = 'move'
@@ -458,10 +516,10 @@ export default function ProjectPage() {
   }
 
   const canDropOnFolder = (folderId: number | null) => {
-    if (!draggedNode || !canWrite || isTrash) return false
+    if (!draggedNode || isTrash) return false
     if (draggedNode.id === folderId) return false
     if (folderId === parentId) return false
-    return true
+    return folderId === null ? canWriteProject : canWriteNode(folderId)
   }
 
   const handleDropOnTarget = (e: React.DragEvent, targetParentId: number | null, targetLabel: string) => {
@@ -761,7 +819,7 @@ export default function ProjectPage() {
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          {isTrash && canWrite && items.length > 0 && (
+          {isTrash && canWriteProject && items.length > 0 && (
             <Button
               variant="outlined"
               color="error"
@@ -974,7 +1032,7 @@ export default function ProjectPage() {
                     data-node-id={node.id}
                     hover
                     selected={selected}
-                    draggable={canWrite}
+                    draggable={canWriteNode(node.id)}
                     onMouseDown={(e) => {
                       if (e.detail > 1) e.preventDefault()
                     }}
@@ -1135,7 +1193,7 @@ export default function ProjectPage() {
                               </IconButton>
                             </Tooltip>
                           )}
-                          {canWrite && (
+                          {canWriteNode(node.id) && (
                             <Tooltip title="Переименовать">
                               <IconButton
                                 size="small"
@@ -1198,7 +1256,7 @@ export default function ProjectPage() {
                 <Box
                   key={node.id}
                   data-node-id={node.id}
-                  draggable={canWrite}
+                  draggable={canWriteNode(node.id)}
                   onMouseDown={(e) => {
                     if (e.detail > 1) e.preventDefault()
                   }}
@@ -1602,31 +1660,31 @@ export default function ProjectPage() {
             <InfoOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Сведения
           </MenuItem>
         )}
-        {canWrite && !isTrash && (
+        {menu && canWriteNode(menu.node.id) && !isTrash && (
           <MenuItem
             onClick={() => {
-              setMoveTarget(menu!.node)
+              setMoveTarget(menu.node)
               setMenu(null)
             }}
           >
             <DriveFileMoveOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Переместить
           </MenuItem>
         )}
-        {canWrite && (
+        {menu && canWriteNode(menu.node.id) && (
           <MenuItem
             onClick={() => {
               setRenameError(null)
-              setRenameTarget({ id: menu!.node.id, name: menu!.node.name })
+              setRenameTarget({ id: menu.node.id, name: menu.node.name })
               setMenu(null)
             }}
           >
             <EditOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Переименовать
           </MenuItem>
         )}
-        {canWrite && (
+        {menu && canWriteNode(menu.node.id) && (
           <MenuItem
             onClick={() => {
-              setTagsTarget({ id: menu!.node.id, name: menu!.node.name })
+              setTagsTarget({ id: menu.node.id, name: menu.node.name })
               setTagInput('')
               setTagError(null)
               setMenu(null)
@@ -1635,10 +1693,10 @@ export default function ProjectPage() {
             <LabelOutlinedIcon fontSize="small" sx={{ mr: 1.25 }} /> Теги
           </MenuItem>
         )}
-        {canWrite && (
+        {menu && canWriteNode(menu.node.id) && (
           <MenuItem
             onClick={() => {
-              trashMutation.mutate({ id: menu!.node.id, name: menu!.node.name })
+              trashMutation.mutate({ id: menu.node.id, name: menu.node.name })
               setMenu(null)
             }}
           >
@@ -1651,6 +1709,7 @@ export default function ProjectPage() {
         <MoveNodeDialog
           projectId={projectId}
           rootParentId={isSharedFolderOnly ? initialFolderId : null}
+          canWriteRoot={canWriteProject}
           projectName={rootTitle}
           currentParentId={parentId}
           node={moveTarget}
@@ -1741,6 +1800,7 @@ export default function ProjectPage() {
 function MoveNodeDialog({
   projectId,
   rootParentId,
+  canWriteRoot,
   projectName,
   currentParentId,
   node,
@@ -1750,6 +1810,7 @@ function MoveNodeDialog({
 }: {
   projectId: number
   rootParentId: number | null
+  canWriteRoot: boolean
   projectName: string
   currentParentId: number | null
   node: { id: number; name: string; node_type: string }
@@ -1771,6 +1832,7 @@ function MoveNodeDialog({
   )
 
   const isSameLocation = browseFolderId === currentParentId
+  const cannotDropHere = browseFolderId === null && !canWriteRoot
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
@@ -1796,7 +1858,7 @@ function MoveNodeDialog({
                     '&:hover': isLast ? undefined : { bgcolor: 'var(--md-surface-container)' },
                   }}
                 >
-                  {i === 0 ? 'Корень проекта' : crumb.name}
+                  {i === 0 ? (rootParentId === null ? 'Корень проекта' : projectName) : crumb.name}
                 </ButtonBase>
               </Box>
             )
@@ -1847,7 +1909,7 @@ function MoveNodeDialog({
         </Button>
         <Button
           variant="contained"
-          disabled={isSameLocation || busy}
+          disabled={isSameLocation || cannotDropHere || busy}
           onClick={() => onMove(browseFolderId, browseLabel)}
         >
           Переместить сюда
