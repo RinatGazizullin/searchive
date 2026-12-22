@@ -55,12 +55,12 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o
 
 FROM debian:bookworm-slim AS model-fetcher
 
-ARG MOBILENET_ONNX_URL=https://huggingface.co/onnx-community/mobilenetv3_large_100.ra_in1k/resolve/main/onnx/model.onnx
+ARG CLASSIFIER_ONNX_URL=https://huggingface.co/Xenova/convnext-base-224-22k-1k/resolve/main/onnx/model_quantized.onnx
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /models \
-    && curl -fsSL "${MOBILENET_ONNX_URL}" -o /models/mobilenetv3.onnx
+    && curl -fsSL "${CLASSIFIER_ONNX_URL}" -o /models/convnext_base.onnx
 
 FROM debian:bookworm-slim AS runtime
 
@@ -86,14 +86,14 @@ RUN ldconfig
 COPY --from=cpp-builder /build/searchive-processor /usr/local/bin/searchive-processor
 COPY --from=go-builder /out/searchive-worker /usr/local/bin/searchive-worker
 COPY --from=cpp-builder /src/worker/processor/data/imagenet_classes.txt /usr/local/share/searchive/imagenet_classes.txt
-COPY --from=model-fetcher /models/mobilenetv3.onnx /usr/local/share/searchive/mobilenetv3.onnx
+COPY --from=model-fetcher /models/convnext_base.onnx /usr/local/share/searchive/convnext_base.onnx
 
 ENV WORKER_PROCESSOR_BIN=/usr/local/bin/searchive-processor \
     OCR_LANGUAGES=rus+eng \
-    ONNX_MODEL_PATH=/usr/local/share/searchive/mobilenetv3.onnx \
+    ONNX_MODEL_PATH=/usr/local/share/searchive/convnext_base.onnx \
     IMAGENET_LABELS_PATH=/usr/local/share/searchive/imagenet_classes.txt \
-    CLASSIFICATION_THRESHOLD=0.15 \
-    MAX_AUTO_TAGS=5 \
+    CLASSIFICATION_THRESHOLD=0.10 \
+    MAX_AUTO_TAGS=6 \
     WORKER_CONCURRENCY=2
 
 USER worker

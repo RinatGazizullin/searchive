@@ -50,6 +50,13 @@ bool is_plain_text_document(const std::string& mime, const std::string& ext) {
         ext == ".txt" || ext == ".md" || ext == ".csv" || ext == ".log" || ext == ".json" || ext == ".xml";
 }
 
+bool is_supported_image(const std::string& mime, const std::string& ext) {
+    return mime.rfind("image/", 0) == 0 ||
+        ext == ".jpg" || ext == ".jpeg" || ext == ".jpe" || ext == ".jfif" ||
+        ext == ".png" || ext == ".webp" || ext == ".gif" || ext == ".bmp" ||
+        ext == ".tif" || ext == ".tiff" || ext == ".jp2";
+}
+
 void write_full_text_file(const std::string& out_path, const std::string& text) {
     std::ofstream output(out_path, std::ios::binary | std::ios::trunc);
     if (!output.is_open()) {
@@ -132,7 +139,7 @@ ProcessResponse ContentProcessor::process(const ProcessRequest& request) {
             deduplicate_warnings(response.warnings);
             return response;
         }
-    } else if (kind == "image" || (kind.empty() && (mime == "image/jpeg" || mime == "image/jpg" || mime == "image/png" || ext == ".jpg" || ext == ".jpeg" || ext == ".png"))) {
+    } else if (kind == "image" || (kind.empty() && is_supported_image(mime, ext))) {
         ImageBuffer image;
         try {
             image = decode_image_file(request.input_path, mime);

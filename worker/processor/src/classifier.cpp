@@ -69,6 +69,43 @@ std::string normalize_label(std::string raw) {
     return raw;
 }
 
+std::vector<std::string> broad_category_tags(std::size_t class_idx, const std::string& label) {
+    if ((class_idx >= 281u && class_idx <= 285u) || label.find("cat") != std::string::npos || label == "tabby") {
+        return {"кот", "кошка", "cat"};
+    }
+    if ((class_idx >= 151u && class_idx <= 268u) || label.find("dog") != std::string::npos || label.find("terrier") != std::string::npos || label.find("retriever") != std::string::npos) {
+        return {"собака", "dog"};
+    }
+    if ((class_idx >= 7u && class_idx <= 24u) || (class_idx >= 80u && class_idx <= 100u) || (class_idx >= 127u && class_idx <= 146u)) {
+        return {"птица", "bird"};
+    }
+    if (class_idx >= 286u && class_idx <= 293u) {
+        return {"дикая кошка", "животное"};
+    }
+    if (class_idx >= 294u && class_idx <= 297u) {
+        return {"медведь", "bear"};
+    }
+    if (label.find("car") != std::string::npos || label.find("cab") != std::string::npos || label.find("limousine") != std::string::npos || label.find("jeep") != std::string::npos || label.find("minivan") != std::string::npos || label.find("convertible") != std::string::npos) {
+        return {"машина", "автомобиль", "car"};
+    }
+    if (label.find("laptop") != std::string::npos || label.find("computer") != std::string::npos || label.find("monitor") != std::string::npos || label.find("keyboard") != std::string::npos) {
+        return {"компьютер", "техника"};
+    }
+    if (label.find("phone") != std::string::npos || label.find("ipod") != std::string::npos) {
+        return {"телефон", "техника"};
+    }
+    if (class_idx >= 923u && class_idx <= 969u) {
+        return {"еда", "food"};
+    }
+    if (class_idx >= 970u && class_idx <= 980u) {
+        return {"природа", "пейзаж"};
+    }
+    if (class_idx >= 985u && class_idx <= 986u) {
+        return {"цветы", "растение"};
+    }
+    return {};
+}
+
 }
 
 struct ImageClassifier::Impl {
@@ -146,6 +183,7 @@ std::vector<std::string> ImageClassifier::select_top_tags(
 
     std::vector<std::string> tags;
     std::set<std::string> seen;
+    std::vector<std::string> extra_broad;
     for (std::size_t idx : indices) {
         if (tags.size() >= max_tags) {
             break;
@@ -156,6 +194,17 @@ std::vector<std::string> ImageClassifier::select_top_tags(
         const std::string& label = labels[idx];
         if (!label.empty() && seen.insert(label).second) {
             tags.push_back(label);
+            for (const std::string& broad : broad_category_tags(idx, label)) {
+                extra_broad.push_back(broad);
+            }
+        }
+    }
+    for (const std::string& broad : extra_broad) {
+        if (tags.size() >= max_tags) {
+            break;
+        }
+        if (seen.insert(broad).second) {
+            tags.push_back(broad);
         }
     }
     return tags;
@@ -249,7 +298,7 @@ std::vector<std::string> ImageClassifier::classify(const ImageBuffer& image, std
         constexpr std::array<float, 3> kMean = {0.485f, 0.456f, 0.406f};
         constexpr std::array<float, 3> kStd = {0.229f, 0.224f, 0.225f};
 
-        const ImageBuffer resized = image.resize_exact(impl_->input_width, impl_->input_height);
+        const ImageBuffer resized = image.resize_and_center_crop(impl_->input_width, impl_->input_height, 0.875);
         const std::size_t plane_size = static_cast<std::size_t>(impl_->input_width) * static_cast<std::size_t>(impl_->input_height);
         std::vector<float> input_tensor_values(plane_size * 3u);
 

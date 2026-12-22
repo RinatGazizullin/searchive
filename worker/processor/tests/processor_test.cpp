@@ -9,10 +9,13 @@
 #include "searchive/utf8.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <exiv2/exiv2.hpp>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <jpeglib.h>
 #include <nlohmann/json.hpp>
 #include <sstream>
 #include <stdexcept>
@@ -60,6 +63,184 @@ void test_image_buffer_downscale() {
 
     const searchive::ImageBuffer resized = scaled.resize_exact(224, 224);
     require_true(resized.width == 224 && resized.height == 224, "exact resize produces 224x224");
+
+    const searchive::ImageBuffer cropped = buf.resize_and_center_crop(224, 224, 0.875);
+    require_true(cropped.width == 224 && cropped.height == 224, "resize_and_center_crop produces 224x224");
+}
+
+void write_synthetic_jpeg(
+    const std::filesystem::path& path,
+    int width,
+    int height,
+    J_COLOR_SPACE color_space,
+    int components,
+    const std::vector<unsigned char>& pixels,
+    bool progressive,
+    bool adobe_marker) {
+    std::FILE* fp = std::fopen(path.c_str(), "wb");
+    require_true(fp != nullptr, "open synthetic jpeg for write: " + path.string());
+    jpeg_compress_struct cinfo{};
+    jpeg_error_mgr jerr{};
+    cinfo.err = jpeg_std_error(&jerr);
+    jpeg_create_compress(&cinfo);
+    jpeg_stdio_dest(&cinfo, fp);
+    cinfo.image_width = static_cast<JDIMENSION>(width);
+    cinfo.image_height = static_cast<JDIMENSION>(height);
+    cinfo.input_components = components;
+    cinfo.in_color_space = (color_space == JCS_YCCK) ? JCS_CMYK : color_space;
+    jpeg_set_defaults(&cinfo);
+    if (color_space == JCS_YCCK) {
+        jpeg_set_colorspace(&cinfo, JCS_YCCK);
+        cinfo.write_Adobe_marker = TRUE;
+    } else if (color_space == JCS_CMYK) {
+        jpeg_set_colorspace(&cinfo, JCS_CMYK);
+        cinfo.write_Adobe_marker = adobe_marker ? TRUE : FALSE;
+    }
+    if (progressive) {
+        jpeg_simple_progression(&cinfo);
+    }
+    jpeg_set_quality(&cinfo, 90, TRUE);
+    jpeg_start_compress(&cinfo, TRUE);
+    const std::size_t stride = static_cast<std::size_t>(width) * static_cast<std::size_t>(components);
+    while (cinfo.next_scanline < cinfo.image_height) {
+        JSAMPROW row = const_cast<JSAMPROW>(pixels.data() + static_cast<std::size_t>(cinfo.next_scanline) * stride);
+        jpeg_write_scanlines(&cinfo, &row, 1);
+    }
+    jpeg_finish_compress(&cinfo);
+    jpeg_destroy_compress(&cinfo);
+    std::fclose(fp);
+}
+
+void write_minimal_bmp(const std::filesystem::path& path, int width, int height) {
+    const int row_size = ((width * 3 + 3) / 4) * 4;
+    const int pixel_bytes = row_size * height;
+    const int file_size = 54 + pixel_bytes;
+    std::vector<unsigned char> buf(static_cast<std::size_t>(file_size), 0u);
+    buf[0] = 'B';
+    buf[1] = 'M';
+    buf[2] = static_cast<unsigned char>(file_size & 0xFF);
+    buf[3] = static_cast<unsigned char>((file_size >> 8) & 0xFF);
+    buf[10] = 54;
+    buf[14] = 40;
+    buf[18] = static_cast<unsigned char>(width & 0xFF);
+    buf[22] = static_cast<unsigned char>(height & 0xFF);
+    buf[26] = 1;
+    buf[28] = 24;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const std::size_t off = static_cast<std::size_t>(54 + y * row_size + x * 3);
+            buf[off + 0] = 40u;
+            buf[off + 1] = 180u;
+            buf[off + 2] = 220u;
+        }
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(buf.data()), static_cast<std::streamsize>(buf.size()));
+    require_true(out.good(), "write minimal bmp");
+}
+
+void test_jpeg_variants() {
+    const std::filesystem::path tmp_dir = std::filesystem::temp_directory_path() / "searchive_jpeg_variants_test";
+    std::filesystem::remove_all(tmp_dir);
+    std::filesystem::create_directories(tmp_dir);
+
+    {
+        const auto p = tmp_dir / "cmyk_adobe.jpg";
+        std::vector<unsigned char> cmyk(32u * 24u * 4u);
+        for (std::size_t i = 0; i < 32u * 24u; ++i) {
+            cmyk[i * 4 + 0] = 255u;
+            cmyk[i * 4 + 1] = 0u;
+            cmyk[i * 4 + 2] = 0u;
+            cmyk[i * 4 + 3] = 255u;
+        }
+        write_synthetic_jpeg(p, 32, 24, JCS_CMYK, 4, cmyk, false, true);
+        const auto img = searchive::decode_image_file(p.string(), "image/jpeg");
+        require_true(img.width == 32 && img.height == 24, "adobe CMYK jpeg dimensions");
+        require_true(img.rgb[0] > 230u && img.rgb[1] < 25u && img.rgb[2] < 25u, "adobe CMYK jpeg converted to red RGB");
+    }
+
+    {
+        const auto p = tmp_dir / "ycck.jpg";
+        std::vector<unsigned char> cmyk(32u * 24u * 4u);
+        for (std::size_t i = 0; i < 32u * 24u; ++i) {
+            cmyk[i * 4 + 0] = 0u;
+            cmyk[i * 4 + 1] = 255u;
+            cmyk[i * 4 + 2] = 0u;
+            cmyk[i * 4 + 3] = 255u;
+        }
+        write_synthetic_jpeg(p, 32, 24, JCS_YCCK, 4, cmyk, true, true);
+        const auto img = searchive::decode_image_file(p.string(), "image/jpeg");
+        require_true(img.width == 32 && img.height == 24, "progressive YCCK jpeg dimensions");
+        require_true(img.rgb[1] > 220u && img.rgb[0] < 35u && img.rgb[2] < 35u, "YCCK jpeg converted to green RGB");
+    }
+
+    {
+        const auto p = tmp_dir / "gray_prog.jpg";
+        std::vector<unsigned char> gray(40u * 30u, 180u);
+        write_synthetic_jpeg(p, 40, 30, JCS_GRAYSCALE, 1, gray, true, false);
+        const auto img = searchive::decode_image_file(p.string(), "image/pjpeg");
+        require_true(img.width == 40 && img.height == 30, "progressive grayscale jpeg dimensions");
+        require_true(img.rgb[0] > 165u && img.rgb[0] < 195u && img.rgb[0] == img.rgb[1] && img.rgb[1] == img.rgb[2], "grayscale jpeg expands to RGB");
+    }
+
+    {
+        const auto raw_path = tmp_dir / "padded_src.jpg";
+        const auto padded_path = tmp_dir / "padded.jpg";
+        std::vector<unsigned char> rgb(24u * 16u * 3u, 100u);
+        write_synthetic_jpeg(raw_path, 24, 16, JCS_RGB, 3, rgb, false, false);
+        const std::string data = read_file_all(raw_path);
+        std::ofstream out(padded_path, std::ios::binary | std::ios::trunc);
+        const char pad[16] = {};
+        out.write(pad, sizeof(pad));
+        out.write(data.data(), static_cast<std::streamsize>(data.size()));
+        out.close();
+
+        const auto img = searchive::decode_image_file(padded_path.string(), "application/octet-stream");
+        require_true(img.width == 24 && img.height == 16, "jpeg with leading padding decodes");
+    }
+
+    {
+        const auto src_path = tmp_dir / "trunc_src.jpg";
+        const auto trunc_path = tmp_dir / "truncated.jpg";
+        std::vector<unsigned char> rgb(128u * 96u * 3u);
+        for (std::size_t i = 0; i < rgb.size(); ++i) {
+            rgb[i] = static_cast<unsigned char>((i * 37u) & 0xFFu);
+        }
+        write_synthetic_jpeg(src_path, 128, 96, JCS_RGB, 3, rgb, false, false);
+        const std::string data = read_file_all(src_path);
+        const std::size_t cut = data.size() * 3u / 4u;
+        std::ofstream out(trunc_path, std::ios::binary | std::ios::trunc);
+        out.write(data.data(), static_cast<std::streamsize>(cut));
+        out.close();
+
+        const auto img = searchive::decode_image_file(trunc_path.string(), "image/jpeg");
+        require_true(img.width == 128 && img.height == 96, "truncated jpeg recovers partial scanlines");
+    }
+
+    {
+        const auto p = tmp_dir / "rotated.jpg";
+        std::vector<unsigned char> rgb(40u * 20u * 3u, 200u);
+        write_synthetic_jpeg(p, 40, 20, JCS_RGB, 3, rgb, false, false);
+        auto exiv_img = Exiv2::ImageFactory::open(p.string());
+        exiv_img->readMetadata();
+        Exiv2::ExifData exif;
+        exif["Exif.Image.Orientation"] = std::uint16_t{6};
+        exiv_img->setExifData(exif);
+        exiv_img->writeMetadata();
+
+        const auto img = searchive::decode_image_file(p.string(), "image/jpeg");
+        require_true(img.width == 20 && img.height == 40, "EXIF orientation 6 swaps width and height");
+    }
+
+    {
+        const auto p = tmp_dir / "mislabeled_bmp.jpg";
+        write_minimal_bmp(p, 16, 12);
+        const auto img = searchive::decode_image_file(p.string(), "image/jpeg");
+        require_true(img.width == 16 && img.height == 12, "mislabeled BMP with .jpg extension decodes via leptonica");
+        require_true(img.rgb[0] == 220u && img.rgb[1] == 180u && img.rgb[2] == 40u, "BMP RGB channel order matches");
+    }
+
+    std::filesystem::remove_all(tmp_dir);
 }
 
 void test_classifier_top_tags(const std::filesystem::path& labels_path) {
@@ -282,6 +463,7 @@ int main(int argc, char** argv) {
 
         test_utf8_and_snippet();
         test_image_buffer_downscale();
+        test_jpeg_variants();
         test_classifier_top_tags(labels_path);
         test_processor_fixtures(testdata_dir, labels_path);
         std::cout << "all C++ processor tests passed\n";

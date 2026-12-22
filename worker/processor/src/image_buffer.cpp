@@ -71,4 +71,34 @@ ImageBuffer ImageBuffer::resize_exact(int target_width, int target_height) const
     return out;
 }
 
+ImageBuffer ImageBuffer::resize_and_center_crop(int target_width, int target_height, double crop_pct) const {
+    if (empty() || target_width <= 0 || target_height <= 0) {
+        return {};
+    }
+    const double clamped_pct = std::clamp(crop_pct, 0.5, 1.0);
+    const int shortest_target = std::max(1, static_cast<int>(std::lround(static_cast<double>(std::min(target_width, target_height)) / clamped_pct)));
+    const int shortest_src = std::min(width, height);
+    const double scale = static_cast<double>(shortest_target) / static_cast<double>(shortest_src);
+    const int scaled_w = std::max(target_width, static_cast<int>(std::lround(static_cast<double>(width) * scale)));
+    const int scaled_h = std::max(target_height, static_cast<int>(std::lround(static_cast<double>(height) * scale)));
+
+    const ImageBuffer scaled = resize_exact(scaled_w, scaled_h);
+    const int off_x = std::max(0, (scaled.width - target_width) / 2);
+    const int off_y = std::max(0, (scaled.height - target_height) / 2);
+
+    ImageBuffer cropped;
+    cropped.width = target_width;
+    cropped.height = target_height;
+    cropped.rgb.resize(static_cast<std::size_t>(target_width) * static_cast<std::size_t>(target_height) * 3u);
+
+    const std::size_t src_stride = static_cast<std::size_t>(scaled.width) * 3u;
+    const std::size_t dst_stride = static_cast<std::size_t>(target_width) * 3u;
+    for (int y = 0; y < target_height; ++y) {
+        const std::uint8_t* src_row = scaled.rgb.data() + static_cast<std::size_t>(off_y + y) * src_stride + static_cast<std::size_t>(off_x) * 3u;
+        std::uint8_t* dst_row = cropped.rgb.data() + static_cast<std::size_t>(y) * dst_stride;
+        std::copy_n(src_row, dst_stride, dst_row);
+    }
+    return cropped;
+}
+
 }

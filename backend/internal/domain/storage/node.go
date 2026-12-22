@@ -55,7 +55,7 @@ func DetectFileKind(fileName, mimeType string) FileKind {
 
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(fileName)))
 	switch ext {
-	case ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".svg":
+	case ".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".jp2", ".heic", ".heif", ".svg":
 		return FileKindImage
 	case ".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".md", ".csv":
 		return FileKindDocument
