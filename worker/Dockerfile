@@ -55,12 +55,12 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o
 
 FROM debian:bookworm-slim AS model-fetcher
 
-ARG CLASSIFIER_ONNX_URL=https://huggingface.co/Xenova/convnext-base-224-22k-1k/resolve/main/onnx/model_quantized.onnx
+ARG CLASSIFIER_ONNX_URL=https://huggingface.co/Xenova/convnextv2-large-22k-224/resolve/main/onnx/model_quantized.onnx
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /models \
-    && curl -fsSL "${CLASSIFIER_ONNX_URL}" -o /models/convnext_base.onnx
+    && curl -fsSL "${CLASSIFIER_ONNX_URL}" -o /models/convnextv2_large.onnx
 
 FROM debian:bookworm-slim AS runtime
 
@@ -86,11 +86,11 @@ RUN ldconfig
 COPY --from=cpp-builder /build/searchive-processor /usr/local/bin/searchive-processor
 COPY --from=go-builder /out/searchive-worker /usr/local/bin/searchive-worker
 COPY --from=cpp-builder /src/worker/processor/data/imagenet_classes.txt /usr/local/share/searchive/imagenet_classes.txt
-COPY --from=model-fetcher /models/convnext_base.onnx /usr/local/share/searchive/convnext_base.onnx
+COPY --from=model-fetcher /models/convnextv2_large.onnx /usr/local/share/searchive/convnextv2_large.onnx
 
 ENV WORKER_PROCESSOR_BIN=/usr/local/bin/searchive-processor \
     OCR_LANGUAGES=rus+eng \
-    ONNX_MODEL_PATH=/usr/local/share/searchive/convnext_base.onnx \
+    ONNX_MODEL_PATH=/usr/local/share/searchive/convnextv2_large.onnx \
     IMAGENET_LABELS_PATH=/usr/local/share/searchive/imagenet_classes.txt \
     CLASSIFICATION_THRESHOLD=0.10 \
     MAX_AUTO_TAGS=6 \
