@@ -45,11 +45,12 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined'
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
-import { filesApi, nodesApi, projectsApi } from '@/shared/api/endpoints'
+import { filesApi, moderationApi, nodesApi, projectsApi } from '@/shared/api/endpoints'
 import { ApiError, errorMessage } from '@/shared/api/client'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/states'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -59,9 +60,13 @@ import { AccessRequestCard } from '@/shared/ui/AccessRequestCard'
 import { M3MorphLoader, M3WorkerStatusBadge, useTabGlide } from '@/shared/ui/expressive'
 import { toast } from '@/shared/ui/toast'
 import { formatBytes, formatDateTime, formatRelative } from '@/shared/lib/format'
+import { REASON_LABELS } from '@/shared/lib/labels'
+import { useAuthStore } from '@/app/store/auth'
 import { useUiStore } from '@/app/store/ui'
 import UploadManager, { type UploadItem } from '@/widgets/uploads/UploadManager'
-import type { FileKind, FileNode, FileNodeDetails, NodeType, RoleType } from '@/shared/api/types'
+import type { FileKind, FileNode, FileNodeDetails, NodeType, ReasonType, RoleType } from '@/shared/api/types'
+
+const REPORT_REASONS: ReasonType[] = ['spam', 'harassment', 'inappropriate', 'illegal', 'violence', 'other']
 
 const ROLE_WEIGHT: Record<RoleType, number> = {
   viewer: 1,
@@ -143,6 +148,7 @@ export default function ProjectPage() {
   const listContainerRef = useRef<HTMLDivElement>(null)
   const dragDepthRef = useRef(0)
 
+  const currentUser = useAuthStore((st) => st.user)
   const selectedNodeId = useUiStore((st) => st.selectedNodeId)
   const selectNode = useUiStore((st) => st.selectNode)
   const setInspectorOpen = useUiStore((st) => st.setInspectorOpen)
@@ -169,6 +175,8 @@ export default function ProjectPage() {
   const [shareTarget, setShareTarget] = useState<{ id: number; name: string; node_type: NodeType } | null>(null)
   const [deleteForeverTarget, setDeleteForeverTarget] = useState<{ id: number; name: string } | null>(null)
   const [emptyTrashOpen, setEmptyTrashOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportReason, setReportReason] = useState<ReasonType>('spam')
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
   const [draggedNode, setDraggedNode] = useState<{ id: number; name: string; node_type: string } | null>(null)
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null)
@@ -278,6 +286,18 @@ export default function ProjectPage() {
     void queryClient.invalidateQueries({ queryKey: ['trash', projectId] })
     if (selectedNodeId) void queryClient.invalidateQueries({ queryKey: ['node', selectedNodeId] })
   }, [projectId, queryClient, selectedNodeId])
+
+  const projectReportMutation = useMutation({
+    mutationFn: () =>
+      moderationApi.createReport({
+        project_id: projectId,
+        reason: reportReason,
+      }),
+    onSuccess: () => {
+      setReportOpen(false)
+      toast('Жалоба на проект отправлена модераторам')
+    },
+  })
 
   const restoreMutation = useMutation({
     mutationFn: (id: number) => nodesApi.restore(id),
@@ -828,6 +848,20 @@ export default function ProjectPage() {
             >
               Очистить корзину
             </Button>
+          )}
+          {projectQuery.data && !isSharedFolderOnly && currentUser?.id !== projectQuery.data.owner_id && (
+            <Tooltip title="Пожаловаться на проект">
+              <IconButton
+                onClick={() => {
+                  projectReportMutation.reset()
+                  setReportReason('spam')
+                  setReportOpen(true)
+                }}
+                aria-label="Пожаловаться на проект"
+              >
+                <FlagOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
           )}
           {isProjectAdmin && (
             <Tooltip title="Настройки и участники проекта">
@@ -1772,6 +1806,52 @@ export default function ProjectPage() {
             )}
           </Box>
         </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={reportOpen}
+        onClose={() => {
+          setReportOpen(false)
+          projectReportMutation.reset()
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Пожаловаться на проект</DialogTitle>
+        <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {projectReportMutation.isError && <Alert severity="error">{errorMessage(projectReportMutation.error)}</Alert>}
+          <TextField
+            select
+            label="Причина"
+            value={reportReason}
+            onChange={(e) => setReportReason(e.target.value as ReasonType)}
+          >
+            {REPORT_REASONS.map((r) => (
+              <MenuItem key={r} value={r}>
+                {REASON_LABELS[r]}
+              </MenuItem>
+            ))}
+          </TextField>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => {
+              setReportOpen(false)
+              projectReportMutation.reset()
+            }}
+            color="inherit"
+          >
+            Отмена
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={projectReportMutation.isPending}
+            onClick={() => projectReportMutation.mutate()}
+          >
+            Отправить
+          </Button>
+        </DialogActions>
       </Dialog>
 
       <ConfirmDialog

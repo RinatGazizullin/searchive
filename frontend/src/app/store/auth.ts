@@ -1,7 +1,17 @@
 import { create } from 'zustand'
 import { authApi, meApi } from '@/shared/api/endpoints'
 import { getToken, setToken } from '@/shared/api/token'
+import { useUiStore } from '@/app/store/ui'
 import type { User } from '@/shared/api/types'
+
+async function syncAppearanceFromServer(): Promise<void> {
+  try {
+    const settings = await meApi.getSettings()
+    useUiStore.getState().hydrateAppearance(settings.theme, settings.palette)
+  } catch {
+    void 0
+  }
+}
 
 interface AuthState {
   user: User | null
@@ -25,6 +35,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const user = await meApi.getMe()
       set({ user, status: 'authenticated' })
+      void syncAppearanceFromServer()
     } catch {
       setToken(null)
       set({ user: null, status: 'anonymous' })
@@ -34,11 +45,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     const res = await authApi.login({ username, password })
     setToken(res.token)
     set({ user: res.user, status: 'authenticated' })
+    void syncAppearanceFromServer()
   },
   register: async (values) => {
     const res = await authApi.register(values)
     setToken(res.token)
     set({ user: res.user, status: 'authenticated' })
+    void syncAppearanceFromServer()
   },
   logout: async () => {
     try {

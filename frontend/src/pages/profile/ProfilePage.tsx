@@ -26,7 +26,7 @@ import { meApi } from '@/shared/api/endpoints'
 import { errorMessage } from '@/shared/api/client'
 import { useAuthStore } from '@/app/store/auth'
 import { useUiStore, type ListDensity } from '@/app/store/ui'
-import { COLOR_PALETTES, getPalettePreset, type PalettePreset } from '@/app/theme'
+import { COLOR_PALETTES, getPalettePreset, type PaletteId, type PalettePreset } from '@/app/theme'
 import { ErrorState, LoadingState } from '@/shared/ui/states'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { UserAvatar } from '@/shared/ui/users'
@@ -90,7 +90,7 @@ export default function ProfilePage() {
   })
 
   const settingsMutation = useMutation({
-    mutationFn: (nextTheme: ThemeType) => meApi.updateSettings({ theme: nextTheme }),
+    mutationFn: (patch: { theme?: ThemeType; palette?: PaletteId }) => meApi.updateSettings(patch),
   })
 
   const profileMutation = useMutation({
@@ -124,7 +124,13 @@ export default function ProfilePage() {
 
   const handleSelectTheme = (nextTheme: ThemeType) => {
     setTheme(nextTheme)
-    settingsMutation.mutate(nextTheme)
+    settingsMutation.mutate({ theme: nextTheme })
+  }
+
+  const handleSelectPalette = (nextPalette: PaletteId) => {
+    setPalette(nextPalette)
+    bumpM3MorphPhase()
+    settingsMutation.mutate({ palette: nextPalette })
   }
 
   const navItems: Array<{ id: SettingsSection; label: string; icon: React.ReactNode }> = [
@@ -459,10 +465,7 @@ export default function ProfilePage() {
                     return (
                       <ButtonBase
                         key={preset.id}
-                        onClick={() => {
-                          setPalette(preset.id)
-                          bumpM3MorphPhase()
-                        }}
+                        onClick={() => handleSelectPalette(preset.id)}
                         aria-pressed={active}
                         sx={{
                           p: 1.75,

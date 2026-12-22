@@ -42,7 +42,6 @@ const SLOT_SYMBOLS: SlotSymbol[] = [
   { id: 6, glyph: '💣', label: 'Бомба', multiplier: '0.5×', isBomb: true },
 ]
 
-// Authentic European roulette wheel pocket sequence (37 pockets: 0..36)
 const ROULETTE_ORDER = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29,
   7, 28, 12, 35, 3, 26,
@@ -85,7 +84,6 @@ function SlotReel({
   const [offsetIndex, setOffsetIndex] = useState(targetSymbol)
   const [animate, setAnimate] = useState(false)
 
-  // Build strip of repeating symbols so smooth vertical spin works cleanly
   const stripLength = SLOT_SYMBOLS.length * (SPIN_CYCLES + 2)
   const strip = Array.from({ length: stripLength }, (_, i) => SLOT_SYMBOLS[i % SLOT_SYMBOLS.length])
 
@@ -205,7 +203,6 @@ function RouletteWheel({
     let rafId = 0
 
     if (!spinning || targetBall === null) {
-      // Gentle idle drift before spin
       if (targetBall === null) {
         let last = performance.now()
         const idle = (now: number) => {
@@ -225,12 +222,10 @@ function RouletteWheel({
     const wheelSpins = 3 * 360 + 140
     const endWheel = startWheel + wheelSpins
 
-    // Pocket index of targetBall on the wheel (0 degrees = top / 12 o'clock)
     const idx = ROULETTE_ORDER.indexOf(targetBall)
     const pocketLocalAngle = idx * pocketAngle
     const finalBallAbsolute = endWheel + pocketLocalAngle
 
-    // Ball starts counter-clockwise ~7 full revolutions away so it races past the wheel
     const startBall = finalBallAbsolute - 7 * 360
     const duration = 4500
     const startTime = performance.now()
@@ -247,7 +242,6 @@ function RouletteWheel({
       const bAngle = startBall + (finalBallAbsolute - startBall) * easeOutQuint(t)
       ballGroupEl.setAttribute('transform', `rotate(${bAngle.toFixed(2)} 160 160)`)
 
-      // Ball spirals from outer rim (r=134, cy=26) into pocket ring (r=102, cy=58) with subtle bounce
       let radius = 134
       if (t > 0.56) {
         const dropT = Math.min(1, (t - 0.56) / 0.34)
@@ -658,7 +652,6 @@ export default function StorageCasinoModal({ open, onClose }: { open: boolean; o
       })
       setSpinId((id) => id + 1)
 
-      // Wait for all 3 reels to finish their staggered spin (~2.45s)
       const finishTimer = window.setTimeout(() => {
         if (res.outcome === 'win') {
           setStage('slot-won')

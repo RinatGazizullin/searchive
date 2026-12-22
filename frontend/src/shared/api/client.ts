@@ -166,6 +166,16 @@ const KNOWN_ERROR_MESSAGES: Record<string, string> = {
   'admin role cannot be granted on individual nodes': 'Роль администратора нельзя выдать на отдельный файл или папку',
   'admin role cannot be granted on a specific node': 'Роль администратора нельзя выдать на отдельный файл или папку',
   'unsupported or corrupt image format': 'Неподдерживаемый или повреждённый формат изображения',
+  'invalid report decision': 'Некорректное решение по жалобе',
+  'invalid moderation action': 'Некорректная мера модерации',
+  'dismissed report cannot have resolution actions': 'При отклонении жалобы нельзя указывать меры',
+  'action_taken decision requires at least one resolution action': 'При решении «Приняты меры» нужно выбрать хотя бы одну меру',
+  'author_warned and author_banned cannot be combined': 'Нельзя одновременно предупредить и заблокировать автора',
+  'content_removed and content_restored cannot be combined': 'Нельзя одновременно удалить и восстановить контент',
+  'cannot ban yourself': 'Нельзя заблокировать самого себя',
+  'cannot ban a system administrator': 'Нельзя заблокировать системного администратора',
+  'cannot ban author because target owner no longer exists': 'Нельзя заблокировать автора, так как владелец ресурса больше не существует',
+  'resolution exceeds maximum length': 'Комментарий решения слишком длинный',
 }
 
 function formatApiError(error: ApiError): string {

@@ -1,4 +1,5 @@
 export type ThemeType = 'system' | 'light' | 'dark'
+export type PaletteType = 'sapphire' | 'indigo' | 'amethyst' | 'teal' | 'emerald' | 'terracotta' | 'graphite'
 export type SystemRole = 'user' | 'admin' | 'moderator'
 export type RoleType = 'viewer' | 'comment' | 'redactor' | 'admin'
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired'
@@ -75,11 +76,13 @@ export interface ChangePasswordRequest {
 export interface Settings {
   id: number
   theme: ThemeType
+  palette: PaletteType
   created_at: string
 }
 
 export interface UpdateSettingsRequest {
-  theme: ThemeType
+  theme?: ThemeType
+  palette?: PaletteType
 }
 
 export interface User {

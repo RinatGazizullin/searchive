@@ -1026,6 +1026,8 @@ export default function FilePage() {
         <MenuItem
           onClick={() => {
             setMenuAnchor(null)
+            reportMutation.reset()
+            setReportReason('spam')
             setReportOpen(true)
           }}
         >
@@ -1135,7 +1137,15 @@ export default function FilePage() {
         onClose={() => setTrashConfirmOpen(false)}
       />
 
-      <Dialog open={reportOpen} onClose={() => setReportOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={reportOpen}
+        onClose={() => {
+          setReportOpen(false)
+          reportMutation.reset()
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Пожаловаться на файл</DialogTitle>
         <DialogContent sx={{ pt: '12px !important', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {reportMutation.isError && <Alert severity="error">{errorMessage(reportMutation.error)}</Alert>}
@@ -1153,7 +1163,13 @@ export default function FilePage() {
           </TextField>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setReportOpen(false)} color="inherit">
+          <Button
+            onClick={() => {
+              setReportOpen(false)
+              reportMutation.reset()
+            }}
+            color="inherit"
+          >
             Отмена
           </Button>
           <Button

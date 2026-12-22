@@ -209,7 +209,8 @@ export const activityApi = {
 
 export const moderationApi = {
   createReport: (body: CreateAbuseReportRequest) => api.post<AbuseReport>('/api/abuse-reports', body),
-  listReports: (status?: string) => api.get<AbuseReport[]>('/api/moderation/reports', { status }),
+  listReports: (status?: string, reason?: string) =>
+    api.get<AbuseReport[]>('/api/moderation/reports', { status, reason }),
   claimReport: (reportId: number) => api.post<AbuseReport>(`/api/moderation/reports/${reportId}/claim`),
   resolveReport: (reportId: number, body: ResolveAbuseReportRequest) =>
     api.post<AbuseReport>(`/api/moderation/reports/${reportId}/resolve`, body),
