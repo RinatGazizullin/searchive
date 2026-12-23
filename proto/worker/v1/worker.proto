@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package worker.v1;
+
+option go_package = "github.com/RinatGazizullin/searchive/gen/go/worker/v1;workerpb";
+
+import "google/protobuf/timestamp.proto";
+
+enum JobType {
+  JOB_TYPE_UNSPECIFIED = 0;
+  JOB_TYPE_PROCESS_SNAPSHOT = 1;
+  JOB_TYPE_DELETE_BLOB = 2;
+}
+
+enum FileKind {
+  FILE_KIND_UNSPECIFIED = 0;
+  FILE_KIND_DOCUMENT = 1;
+  FILE_KIND_IMAGE = 2;
+  FILE_KIND_OTHER = 3;
+}
+
+service ContentWorkerService {
+  rpc FetchJob(FetchJobRequest) returns (FetchJobResponse);
+  rpc PublishResult(PublishResultRequest) returns (PublishResultResponse);
+}
+
+message FetchJobRequest {
+  string worker_id = 1;
+  int32 wait_seconds = 2;
+}
+
+message FetchJobResponse {
+  bool has_job = 1;
+  int64 job_id = 2;
+  JobType job_type = 3;
+  int64 snapshot_id = 4;
+  FileKind file_kind = 5;
+  string mime_type = 6;
+  string source_download_url = 7;
+  string preview_upload_url = 8;
+  string full_text_upload_url = 9;
+  string delete_url = 10;
+  int32 lease_seconds = 11;
+  int64 expected_size = 12;
+  string file_name = 13;
+}
+
+message PublishResultRequest {
+  int64 job_id = 1;
+  bool success = 2;
+  string error_message = 3;
+  string sha256 = 4;
+  int64 actual_size = 5;
+  bool preview_uploaded = 6;
+  bool full_text_uploaded = 7;
+  string snippet_text = 8;
+  string full_text = 9;
+  repeated string auto_tags = 10;
+  google.protobuf.Timestamp taken_at = 11;
+  optional string camera_model = 12;
+  optional double latitude = 13;
+  optional double longitude = 14;
+  repeated string warnings = 15;
+}
+
+message PublishResultResponse {
+  bool accepted = 1;
+  bool deduplicated = 2;
+}

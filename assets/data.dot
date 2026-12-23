@@ -1,0 +1,950 @@
+digraph Searchive {
+    graph [
+        rankdir="LR",
+        splines=polyline,
+        nodesep=0.45,
+        ranksep=1.1,
+        pad=0.4,
+        bgcolor="#121212"
+    ];
+    node [
+        shape=plain,
+        fontname="DejaVu Sans",
+        fontsize=9.5,
+        fontcolor="#EAEAEA"
+    ];
+    edge [
+        color="#D8D8D8",
+        penwidth=1.0,
+        dir=both
+    ];
+
+    settings [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>settings</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="theme_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="theme_r" BORDER="0">theme theme_type NOT NULL DEFAULT 'system'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    app_user [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>app_user</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="username_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="username_r" BORDER="0">username TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="password_hash_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="password_hash_r" BORDER="0">password_hash TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="first_name_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="first_name_r" BORDER="0">first_name TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="second_name_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="second_name_r" BORDER="0">second_name TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="system_role_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="system_role_r" BORDER="0">system_role system_role_type NOT NULL DEFAULT 'user'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="is_disabled_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="is_disabled_r" BORDER="0">is_disabled BOOLEAN NOT NULL DEFAULT FALSE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="settings_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="settings_id_r" BORDER="0">settings_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="notifications_read_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="notifications_read_at_r" BORDER="0">notifications_read_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    user_session [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>user_session</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" BORDER="0">user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="token_hash_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="token_hash_r" BORDER="0">token_hash CHAR(64) NOT NULL UNIQUE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_agent_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_agent_r" BORDER="0">user_agent TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="ip_address_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="ip_address_r" BORDER="0">ip_address INET</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="last_used_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="last_used_at_r" BORDER="0">last_used_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="revoked_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="revoked_at_r" BORDER="0">revoked_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    quota [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>quota</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" BORDER="0">user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="capacity_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="capacity_r" BORDER="0">capacity BIGINT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    project [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>project</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="name_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="name_r" BORDER="0">name TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="description_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="description_r" BORDER="0">description TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="owner_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="owner_id_r" BORDER="0">owner_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_type_r" BORDER="0">project_type project_type NOT NULL DEFAULT 'private'</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    project_member [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>project_member</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>PK,FK1</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0"><B><U>project_id BIGINT NOT NULL ON DELETE CASCADE</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" SIDES="B"><B>PK,FK2</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" SIDES="B"><B><U>user_id BIGINT NOT NULL ON DELETE CASCADE</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="role_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type_r" BORDER="0">role_type role_type NOT NULL DEFAULT 'viewer'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="joined_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="joined_at_r" BORDER="0">joined_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    file_node [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>file_node</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="name_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="name_r" BORDER="0">name TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_type_r" BORDER="0">node_type node_type NOT NULL DEFAULT 'file'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_kind_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_kind_r" BORDER="0">file_kind file_kind</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="mime_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="mime_type_r" BORDER="0">mime_type TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_by_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_by_r" BORDER="0">created_by BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="updated_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="updated_at_r" BORDER="0">updated_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="trashed_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="trashed_at_r" BORDER="0">trashed_at TIMESTAMPTZ</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="parent_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="parent_r" BORDER="0">parent BIGINT ON DELETE CASCADE DEFAULT NULL</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    roles_in_node [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>roles_in_node</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_id_l" BORDER="0"><B>PK,FK1</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id_r" BORDER="0"><B><U>node_id BIGINT NOT NULL ON DELETE CASCADE</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" SIDES="B"><B>PK,FK2</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" SIDES="B"><B><U>user_id BIGINT NOT NULL ON DELETE CASCADE</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="role_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type_r" BORDER="0">role_type role_type NOT NULL DEFAULT 'viewer'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="joined_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="joined_at_r" BORDER="0">joined_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    user_tag [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>user_tag</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_id_l" BORDER="0"><B>PK,FK1</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id_r" BORDER="0"><B><U>node_id BIGINT NOT NULL ON DELETE CASCADE</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="tag_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="tag_r" SIDES="B"><B><U>tag TEXT NOT NULL</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_by_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_by_r" BORDER="0">created_by BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    invitation [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>invitation</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id_r" BORDER="0">node_id BIGINT ON DELETE CASCADE DEFAULT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="inviter_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="inviter_id_r" BORDER="0">inviter_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="invitee_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="invitee_id_r" BORDER="0">invitee_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="role_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="role_r" BORDER="0">role role_type NOT NULL DEFAULT 'viewer'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status invitation_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + INTERVAL '7 days')</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    access_request [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>access_request</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="node_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id_r" BORDER="0">node_id BIGINT ON DELETE CASCADE DEFAULT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="requester_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="requester_id_r" BORDER="0">requester_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="message_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="message_r" BORDER="0">message TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status request_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="granted_role_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="granted_role_r" BORDER="0">granted_role role_type</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="reviewed_by_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="reviewed_by_r" BORDER="0">reviewed_by BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="reviewed_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="reviewed_at_r" BORDER="0">reviewed_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    ownership_transfer [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ownership_transfer</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="from_user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="from_user_id_r" BORDER="0">from_user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="to_user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="to_user_id_r" BORDER="0">to_user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status transfer_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + INTERVAL '7 days')</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="resolved_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="resolved_at_r" BORDER="0">resolved_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    blob [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>blob</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="owner_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="owner_id_r" BORDER="0">owner_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="object_key_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="object_key_r" BORDER="0">object_key TEXT NOT NULL UNIQUE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="size_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="size_r" BORDER="0">size BIGINT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="hash_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="hash_r" BORDER="0">hash CHAR(64)</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="ref_count_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="ref_count_r" BORDER="0">ref_count INT NOT NULL DEFAULT 0</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    snapshot [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>snapshot</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id_r" BORDER="0">file_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="blob_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="blob_id_r" BORDER="0">blob_id BIGINT NOT NULL ON DELETE RESTRICT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="version_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="version_r" BORDER="0">version INT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="preview_object_key_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="preview_object_key_r" BORDER="0">preview_object_key TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="full_text_object_key_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="full_text_object_key_r" BORDER="0">full_text_object_key TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="modified_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="modified_at_r" BORDER="0">modified_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="modified_by_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="modified_by_r" BORDER="0">modified_by BIGINT ON DELETE SET NULL</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    file_lock [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>file_lock</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id_r" BORDER="0">file_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="locked_by_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="locked_by_r" BORDER="0">locked_by BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status lock_status NOT NULL DEFAULT 'active'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + INTERVAL '2 hours')</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    file_comment [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>file_comment</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="snapshot_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id_r" BORDER="0">snapshot_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id_r" BORDER="0">file_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="author_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="author_id_r" BORDER="0">author_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="content_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="content_r" BORDER="0">content TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    file_content [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>file_content</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="snapshot_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id_r" BORDER="0">snapshot_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="snippet_text_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="snippet_text_r" BORDER="0">snippet_text TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="auto_tags_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="auto_tags_r" BORDER="0">auto_tags TEXT[] NOT NULL DEFAULT '{}'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="taken_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="taken_at_r" BORDER="0">taken_at TIMESTAMPTZ</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="camera_model_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="camera_model_r" BORDER="0">camera_model TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="latitude_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="latitude_r" BORDER="0">latitude DOUBLE PRECISION</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="longitude_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="longitude_r" BORDER="0">longitude DOUBLE PRECISION</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="search_vector_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="search_vector_r" BORDER="0">search_vector TSVECTOR NOT NULL DEFAULT ''::tsvector</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    ticket [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ticket</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="parent_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="parent_id_r" BORDER="0">parent_id BIGINT ON DELETE CASCADE DEFAULT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="target_file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="target_file_id_r" BORDER="0">target_file_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" BORDER="0">user_id BIGINT NOT NULL ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at_r" BORDER="0">expires_at TIMESTAMPTZ NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status upload_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="object_key_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="object_key_r" BORDER="0">object_key TEXT NOT NULL UNIQUE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="size_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="size_r" BORDER="0">size BIGINT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_name_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_name_r" BORDER="0">file_name TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="completed_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="completed_at_r" BORDER="0">completed_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    processing_job [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>processing_job</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="job_type_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="job_type_r" BORDER="0">job_type job_type NOT NULL DEFAULT 'process_snapshot'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="snapshot_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id_r" BORDER="0">snapshot_id BIGINT ON DELETE CASCADE</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="blob_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="blob_id_r" BORDER="0">blob_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="target_object_key_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="target_object_key_r" BORDER="0">target_object_key TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status job_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="attempts_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="attempts_r" BORDER="0">attempts INT NOT NULL DEFAULT 0</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="max_attempts_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="max_attempts_r" BORDER="0">max_attempts INT NOT NULL DEFAULT 5</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="next_retry_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="next_retry_at_r" BORDER="0">next_retry_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="acquired_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="acquired_at_r" BORDER="0">acquired_at TIMESTAMPTZ</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="lease_expires_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="lease_expires_at_r" BORDER="0">lease_expires_at TIMESTAMPTZ</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="error_message_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="error_message_r" BORDER="0">error_message TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    abuse_report [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>abuse_report</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id_r" BORDER="0">file_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="snapshot_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id_r" BORDER="0">snapshot_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="reporter_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="reporter_id_r" BORDER="0">reporter_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="reason_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="reason_r" BORDER="0">reason reason_type NOT NULL DEFAULT 'other'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="status_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="status_r" BORDER="0">status abuse_report_status NOT NULL DEFAULT 'pending'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="moderator_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="moderator_id_r" BORDER="0">moderator_id BIGINT ON DELETE SET NULL DEFAULT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="decision_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="decision_r" BORDER="0">decision report_decision</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="resolution_actions_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="resolution_actions_r" BORDER="0">resolution_actions moderation_action[] NOT NULL DEFAULT '{}'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="resolution_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="resolution_r" BORDER="0">resolution TEXT</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="resolved_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="resolved_at_r" BORDER="0">resolved_at TIMESTAMPTZ</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    activity_log [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>activity_log</B></TD></TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="id_l" SIDES="B"><B>PK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="id_r" SIDES="B"><B><U>id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</U></B></TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="project_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id_r" BORDER="0">project_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="file_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id_r" BORDER="0">file_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="user_id_l" BORDER="0"><B>FK</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id_r" BORDER="0">user_id BIGINT ON DELETE SET NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="target_user_ids_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="target_user_ids_r" BORDER="0">target_user_ids BIGINT[] NOT NULL DEFAULT '{}'</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="action_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="action_r" BORDER="0">action TEXT NOT NULL</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="details_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="details_r" BORDER="0">details JSONB</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="CENTER" CELLPADDING="3" PORT="created_at_l" BORDER="0"></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at_r" BORDER="0">created_at TIMESTAMPTZ NOT NULL DEFAULT now()</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    enum_types [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="2" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ENUM Types</B></TD></TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>theme_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">system, light, dark</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>system_role_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">user, admin, moderator</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>role_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">viewer, comment, redactor, admin</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>invitation_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, accepted, declined, revoked, expired</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>request_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, approved, declined</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>transfer_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, accepted, declined, revoked, expired</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>project_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">private, public</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>node_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">folder, file</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>file_kind</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">document, image, other</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>lock_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">active, released, expired</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>reason_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">spam, harassment, inappropriate, illegal, violence, other</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>abuse_report_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, reviewing, closed</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>report_decision</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">dismissed, action_taken</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>moderation_action</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">content_removed, content_restored, author_warned, author_banned, reporter_warned</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>upload_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, uploaded, completed, failed, expired</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>job_type</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">process_snapshot, delete_blob</TD>
+            </TR>
+            <TR>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0"><B>job_status</B></TD>
+                <TD ALIGN="LEFT" CELLPADDING="3" BORDER="0">pending, acquired, done, failed</TD>
+            </TR>
+        </TABLE>
+    >];
+
+    app_user:settings_id_l:w -> settings:id_r:e [arrowtail=teeodot, arrowhead=teeodot, style=dashed];
+
+    user_session:user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    quota:user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    project:owner_id_l:w -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    project_member:project_id_r:e -> project:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    project_member:user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+
+    file_node:project_id_l:w -> project:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_node:created_by_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    file_node:parent_r:e -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    roles_in_node:node_id_l:w -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    roles_in_node:user_id_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=solid];
+
+    user_tag:node_id_l:w -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    user_tag:created_by_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    invitation:project_id_r:e -> project:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    invitation:node_id_r:e -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:inviter_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:invitee_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    access_request:project_id_r:e -> project:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:node_id_r:e -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    access_request:requester_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:reviewed_by_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    ownership_transfer:project_id_r:e -> project:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:from_user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:to_user_id_r:e -> app_user:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    blob:owner_id_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    snapshot:file_id_l:w -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:blob_id_l:w -> blob:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:modified_by_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    file_lock:file_id_r:e -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_lock:locked_by_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    file_comment:snapshot_id_r:e -> snapshot:id_l:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:file_id_r:e -> file_node:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:author_id_l:w -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    file_content:snapshot_id_r:e -> snapshot:id_r:e [arrowtail=teeodot, arrowhead=teetee, style=dashed];
+
+    ticket:project_id_r:e -> project:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ticket:parent_id_r:e -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:target_file_id_r:e -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:user_id_r:e -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    processing_job:snapshot_id_r:e -> snapshot:id_r:e [arrowtail=crowtee, arrowhead=teeodot, style=dashed];
+    processing_job:blob_id_r:e -> blob:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    abuse_report:project_id_r:e -> project:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:file_id_r:e -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:snapshot_id_r:e -> snapshot:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:reporter_id_r:e -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:moderator_id_r:e -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    activity_log:project_id_r:e -> project:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:file_id_r:e -> file_node:id_l:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:user_id_r:e -> app_user:id_r:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+}

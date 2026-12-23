@@ -1,0 +1,118 @@
+services:
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_REGION_NAME: ${MINIO_REGION:-us-east-1}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9000/minio/health/live || mc ready local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - searchive_net
+
+  minio-init:
+    image: minio/mc:latest
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: ${MINIO_BUCKET:-searchive}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN}
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc anonymous set none "local/$$MINIO_BUCKET"
+        mc admin config set local api cors_allow_origin="$$CORS_ALLOW_ORIGIN"
+        if [ -n "$${MINIO_ACCESS_KEY:-}" ] && [ "$$MINIO_ACCESS_KEY" != "$$MINIO_ROOT_USER" ]; then
+          mc admin user add local "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY"
+          mc admin policy attach local readwrite --user "$$MINIO_ACCESS_KEY" || true
+        fi
+    networks:
+      - searchive_net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MINIO_DOMAIN: ${MINIO_DOMAIN}
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - searchive_net
+
+  ssh-tunnel:
+    build:
+      context: ./tunnel
+    restart: unless-stopped
+    environment:
+      SSH_HOST: ${HELIOS_SSH_HOST:-se.ifmo.ru}
+      SSH_PORT: ${HELIOS_SSH_PORT:-2222}
+      SSH_USER: ${HELIOS_SSH_USER}
+      LOCAL_GRPC_PORT: ${TUNNEL_LOCAL_GRPC_PORT:-9090}
+      REMOTE_GRPC_HOST: 127.0.0.1
+      REMOTE_GRPC_PORT: ${HELIOS_GRPC_PORT:-39090}
+      SSH_KEY_PATH: /run/secrets/helios_tunnel_key
+      KNOWN_HOSTS_PATH: /run/secrets/known_hosts
+    volumes:
+      - ${HELIOS_SSH_KEY_FILE:-./secrets/helios_tunnel_key}:/run/secrets/helios_tunnel_key:ro
+      - ${HELIOS_KNOWN_HOSTS_FILE:-./secrets/known_hosts}:/run/secrets/known_hosts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 ${TUNNEL_LOCAL_GRPC_PORT:-9090}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks:
+      - searchive_net
+
+  worker:
+    image: ${WORKER_IMAGE:-ghcr.io/rinatgazizullin/searchive-worker:latest}
+    restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_healthy
+      ssh-tunnel:
+        condition: service_healthy
+    environment:
+      GRPC_ADDR: ssh-tunnel:${TUNNEL_LOCAL_GRPC_PORT:-9090}
+      WORKER_GRPC_TOKEN: ${WORKER_GRPC_TOKEN}
+      WORKER_ID: ${WORKER_ID:-worker-node-1}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      WORKER_TMP_DIR: /tmp/searchive-worker
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - searchive_net
+
+volumes:
+  minio_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  searchive_net:
+    driver: bridge

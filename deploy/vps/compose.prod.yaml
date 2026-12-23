@@ -1,0 +1,129 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-searchive}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-searchive}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - searchive_net
+
+  s3:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY is required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY is required}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_EXTERNAL_URL: ${S3_EXTERNAL_URL:-https://searchive.oriptal.dev}
+      S3_ALLOWED_ORIGINS: ${S3_ALLOWED_ORIGINS:-https://searchive.oriptal.dev}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cat > /tmp/s3.json <<EOF
+        {"identities":[{"name":"searchive","credentials":[{"accessKey":"$$S3_ACCESS_KEY","secretKey":"$$S3_SECRET_KEY"}],"actions":["Admin","Read","List","Tagging","Write"]}]}
+        EOF
+        chmod 600 /tmp/s3.json
+        exec weed server -s3 -s3.port=9000 -s3.config=/tmp/s3.json -s3.allowedOrigins="$$S3_ALLOWED_ORIGINS" -s3.autoCreateBucket=true -master.volumeSizeLimitMB=1024 -dir=/data -volume.max=0
+    volumes:
+      - s3_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - searchive_net
+
+  migrate:
+    image: ${BACKEND_IMAGE:-ghcr.io/rinatgazizullin/searchive-server:latest}
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-searchive}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-searchive}?sslmode=disable
+      DATABASE_SCHEMA: ${DATABASE_SCHEMA:-searchive}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - searchive_net
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/rinatgazizullin/searchive-server:latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:18081:8080"
+    environment:
+      HTTP_ADDR: 0.0.0.0:8080
+      GRPC_ADDR: 0.0.0.0:9090
+      DATABASE_URL: postgres://${POSTGRES_USER:-searchive}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-searchive}?sslmode=disable
+      DATABASE_SCHEMA: ${DATABASE_SCHEMA:-searchive}
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-10}
+      WORKER_GRPC_TOKEN: ${WORKER_GRPC_TOKEN:?WORKER_GRPC_TOKEN is required}
+      MINIO_ENDPOINT: s3:9000
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-https://searchive.oriptal.dev/s3}
+      MINIO_ACCESS_KEY: ${S3_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${S3_SECRET_KEY}
+      MINIO_BUCKET: ${S3_BUCKET:-searchive}
+      MINIO_REGION: ${S3_REGION:-us-east-1}
+      MINIO_USE_SSL: "false"
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-720}
+      DEFAULT_QUOTA_BYTES: ${DEFAULT_QUOTA_BYTES:-2147483648}
+      TRASH_RETENTION_DAYS: ${TRASH_RETENTION_DAYS:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - searchive_net
+
+  worker:
+    image: ${WORKER_IMAGE:-ghcr.io/rinatgazizullin/searchive-worker:latest}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    extra_hosts:
+      - "searchive.oriptal.dev:host-gateway"
+    environment:
+      WORKER_ID: ${WORKER_ID:-vps-worker-1}
+      WORKER_GRPC_ADDR: backend:9090
+      WORKER_GRPC_TOKEN: ${WORKER_GRPC_TOKEN}
+      WORKER_GRPC_INSECURE: "true"
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+      WORKER_TEMP_DIR: /tmp
+      OCR_LANGUAGES: ${OCR_LANGUAGES:-rus+eng}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - searchive_net
+
+volumes:
+  postgres_data:
+  s3_data:
+
+networks:
+  searchive_net:
+    driver: bridge

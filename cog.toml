@@ -1,0 +1,56 @@
+#:schema https://docs.cocogitto.io/cog-schema.json
+
+tag_prefix = "v"
+from_latest_tag = false
+ignore_merge_commits = true
+ignore_fixup_commits = true
+disable_changelog = false
+disable_bump_commit = false
+branch_whitelist = ["main"]
+pre = "alpha.*"
+skip_ci = "[skip ci]"
+skip_untracked = false
+pre_bump_hooks = ["cog check"]
+post_bump_hooks = []
+
+[git_hooks.commit-msg]
+script = """
+#!/bin/sh
+set -e
+cog verify --file "$1"
+"""
+
+[git_hooks.pre-push]
+script = """
+#!/bin/sh
+set -e
+cog check --from-latest-tag
+"""
+
+[commit_types]
+feat = { changelog_title = "Features", bump_minor = true }
+fix = { changelog_title = "Bug Fixes", bump_patch = true }
+perf = { changelog_title = "Performance", bump_patch = true }
+revert = { changelog_title = "Reverts", bump_patch = true }
+refactor = { changelog_title = "Refactoring" }
+docs = { changelog_title = "Documentation" }
+test = { changelog_title = "Tests", omit_from_changelog = true }
+build = { changelog_title = "Build System", omit_from_changelog = true }
+ci = { changelog_title = "Continuous Integration", omit_from_changelog = true }
+chore = { changelog_title = "Miscellaneous Chores", omit_from_changelog = true }
+style = { changelog_title = "Style", omit_from_changelog = true }
+
+[changelog]
+path = "CHANGELOG.md"
+template = "remote"
+remote = "github.com"
+owner = "RinatGazizullin"
+repository = "searchive"
+authors = [
+    { signature = "Rinat Gazizullin", username = "RinatGazizullin" },
+    { signature = "Loskutov P.A.", username = "Oriptal" },
+]
+
+[bump_profiles.release]
+pre_bump_hooks = ["cog check"]
+post_bump_hooks = ["git push --follow-tags"]

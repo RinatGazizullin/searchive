@@ -1,2 +1,16 @@
 report.pdf
 report.typ
+**/*.pdf
+**/*.png
+**/*.svg
+!worker/testdata/**
+!frontend/public/**
+utils/
+.env
+.env.*
+!.env.example
+backend/bin/
+frontend/node_modules/
+frontend/dist/
+worker/build/
+**/build

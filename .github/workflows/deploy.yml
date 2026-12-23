@@ -1,0 +1,244 @@
+name: Deploy
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      deploy_vps:
+        description: Deploy full stack to VPS
+        required: false
+        type: boolean
+        default: true
+      deploy_helios:
+        description: Deploy backend binary to helios
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-server-image:
+    name: Build & Push Server Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/searchive-server
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+            type=raw,value=latest
+
+      - name: Build and push server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+
+  build-worker-image:
+    name: Build & Push Worker Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/searchive-worker
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+            type=raw,value=latest
+
+      - name: Build and push worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: worker/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
+
+  release:
+    name: Publish GitHub Release
+    needs:
+      - build-server-image
+      - build-worker-image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+
+  deploy-vps:
+    name: Deploy Full Stack to VPS
+    needs:
+      - build-server-image
+      - build-worker-image
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_VPS_DEPLOY != 'false')
+      || (github.event_name == 'workflow_dispatch' && inputs.deploy_vps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync stack config and deploy on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'root' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_DEPLOY_DIR: ${{ vars.VPS_DEPLOY_DIR || '/opt/searchive' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/id_vps"
+          chmod 600 "$HOME/.ssh/id_vps"
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          else
+            ssh-keyscan -p "$VPS_PORT" "$VPS_HOST" > "$HOME/.ssh/known_hosts"
+          fi
+          chmod 600 "$HOME/.ssh/known_hosts"
+          SSH_CMD="ssh -p ${VPS_PORT} -i $HOME/.ssh/id_vps -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          $SSH_CMD "${VPS_USER}@${VPS_HOST}" bash -euo pipefail -s -- "${VPS_DEPLOY_DIR}" <<'REMOTE_EOF'
+            mkdir -p "$1"
+          REMOTE_EOF
+          rsync -avz -e "$SSH_CMD" \
+            deploy/vps/compose.prod.yaml \
+            deploy/vps/Caddyfile \
+            "${VPS_USER}@${VPS_HOST}:${VPS_DEPLOY_DIR}/"
+          printf '%s\n' "$GHCR_TOKEN" | $SSH_CMD "${VPS_USER}@${VPS_HOST}" docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          $SSH_CMD "${VPS_USER}@${VPS_HOST}" bash -euo pipefail -s -- "${VPS_DEPLOY_DIR}" <<'REMOTE_EOF'
+            DEPLOY_DIR="$1"
+            caddy validate --config /etc/caddy/Caddyfile
+            systemctl reload caddy
+            cd "${DEPLOY_DIR}"
+            docker compose -f compose.prod.yaml pull
+            docker compose -f compose.prod.yaml up -d --remove-orphans
+            docker logout ghcr.io >/dev/null 2>&1 || true
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:18081/healthz >/dev/null; then
+                docker image prune -f >/dev/null 2>&1 || true
+                exit 0
+              fi
+              sleep 2
+            done
+            docker compose -f compose.prod.yaml logs --tail=50 backend
+            exit 1
+          REMOTE_EOF
+
+  deploy-helios:
+    name: Build & Deploy to Helios
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.ENABLE_HELIOS_DEPLOY == 'true')
+      || (github.event_name == 'workflow_dispatch' && inputs.deploy_helios)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build frontend assets into backend/web/dist
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+          cd ..
+          rm -rf backend/web/dist
+          mkdir -p backend/web/dist
+          cp -R frontend/dist/. backend/web/dist/
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Cross-compile server for FreeBSD amd64
+        working-directory: backend
+        env:
+          CGO_ENABLED: "0"
+          GOOS: freebsd
+          GOARCH: amd64
+        run: |
+          mkdir -p ../dist
+          go build -trimpath -ldflags="-s -w" -o ../dist/searchive-server-freebsd-amd64 ./cmd/server
+
+      - name: Deploy binary and scripts via rsync
+        env:
+          HELIOS_HOST: ${{ secrets.HELIOS_HOST || 'se.ifmo.ru' }}
+          HELIOS_PORT: ${{ secrets.HELIOS_PORT || '2222' }}
+          HELIOS_USER: ${{ secrets.HELIOS_USER }}
+          HELIOS_SSH_KEY: ${{ secrets.HELIOS_SSH_KEY }}
+          HELIOS_KNOWN_HOSTS: ${{ secrets.HELIOS_KNOWN_HOSTS }}
+          HELIOS_REMOTE_DIR: ${{ vars.HELIOS_REMOTE_DIR || 'searchive' }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$HELIOS_SSH_KEY" > "$HOME/.ssh/id_helios"
+          chmod 600 "$HOME/.ssh/id_helios"
+          if [ -n "$HELIOS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$HELIOS_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          else
+            ssh-keyscan -p "$HELIOS_PORT" "$HELIOS_HOST" > "$HOME/.ssh/known_hosts"
+          fi
+          chmod 600 "$HOME/.ssh/known_hosts"
+          SSH_CMD="ssh -p ${HELIOS_PORT} -i $HOME/.ssh/id_helios -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          $SSH_CMD "${HELIOS_USER}@${HELIOS_HOST}" "mkdir -p \"\$HOME/${HELIOS_REMOTE_DIR}\" && chmod 700 \"\$HOME/${HELIOS_REMOTE_DIR}\""
+          rsync -avz --chmod=F700 -e "$SSH_CMD" \
+            dist/searchive-server-freebsd-amd64 \
+            "${HELIOS_USER}@${HELIOS_HOST}:~/${HELIOS_REMOTE_DIR}/searchive-server.new"
+          rsync -avz --chmod=F700 -e "$SSH_CMD" \
+            deploy/helios/service.sh \
+            deploy/helios/deploy.sh \
+            "${HELIOS_USER}@${HELIOS_HOST}:~/${HELIOS_REMOTE_DIR}/"
+          $SSH_CMD "${HELIOS_USER}@${HELIOS_HOST}" "SEARCHIVE_DIR=\"\$HOME/${HELIOS_REMOTE_DIR}\" \"\$HOME/${HELIOS_REMOTE_DIR}/deploy.sh\""

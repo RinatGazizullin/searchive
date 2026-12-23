@@ -1,0 +1,381 @@
+digraph Searchive {
+    graph [
+        rankdir="LR",
+        splines=polyline,
+        nodesep=0.45,
+        ranksep=1.1,
+        pad=0.4,
+        bgcolor="#121212"
+    ];
+    node [
+        shape=plain,
+        fontname="DejaVu Sans",
+        fontsize=9.5,
+        fontcolor="#EAEAEA"
+    ];
+    edge [
+        color="#D8D8D8",
+        penwidth=1.0,
+        dir=both
+    ];
+
+    settings [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Settings</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="theme" BORDER="0">theme</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    app_user [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AppUser</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="username" BORDER="0">username</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="password_hash" BORDER="0">password_hash</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="first_name" BORDER="0">first_name</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="second_name" BORDER="0">second_name</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="system_role" BORDER="0">system_role</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="is_disabled" BORDER="0">is_disabled</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="settings_id" BORDER="0">settings_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="notifications_read_at" BORDER="0">notifications_read_at</TD></TR>
+        </TABLE>
+    >];
+
+    user_session [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserSession</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="token_hash" BORDER="0">token_hash</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_agent" BORDER="0">user_agent</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="ip_address" BORDER="0">ip_address</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="last_used_at" BORDER="0">last_used_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="revoked_at" BORDER="0">revoked_at</TD></TR>
+        </TABLE>
+    >];
+
+    quota [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Quota</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="capacity" BORDER="0">capacity</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+        </TABLE>
+    >];
+
+    project [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Project</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="name" BORDER="0">name</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="description" BORDER="0">description</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="owner_id" BORDER="0">owner_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_type" BORDER="0">project_type</TD></TR>
+        </TABLE>
+    >];
+
+    project_member [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProjectMember</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0"><B><U>project_id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" SIDES="B"><B><U>user_id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type" BORDER="0">role_type</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="joined_at" BORDER="0">joined_at</TD></TR>
+        </TABLE>
+    >];
+
+    file_node [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileNode</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="name" BORDER="0">name</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_type" BORDER="0">node_type</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_kind" BORDER="0">file_kind</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="mime_type" BORDER="0">mime_type</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_by" BORDER="0">created_by</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="updated_at" BORDER="0">updated_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="trashed_at" BORDER="0">trashed_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="parent" BORDER="0">parent</TD></TR>
+        </TABLE>
+    >];
+
+    roles_in_node [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>RolesInNode</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0"><B><U>node_id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" SIDES="B"><B><U>user_id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="role_type" BORDER="0">role_type</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="joined_at" BORDER="0">joined_at</TD></TR>
+        </TABLE>
+    >];
+
+    user_tag [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>UserTag</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0"><B><U>node_id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="tag" SIDES="B"><B><U>tag</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_by" BORDER="0">created_by</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    invitation [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Invitation</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="inviter_id" BORDER="0">inviter_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="invitee_id" BORDER="0">invitee_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="role" BORDER="0">role</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+        </TABLE>
+    >];
+
+    access_request [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AccessRequest</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="node_id" BORDER="0">node_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="requester_id" BORDER="0">requester_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="message" BORDER="0">message</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="granted_role" BORDER="0">granted_role</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="reviewed_by" BORDER="0">reviewed_by</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="reviewed_at" BORDER="0">reviewed_at</TD></TR>
+        </TABLE>
+    >];
+
+    ownership_transfer [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>OwnershipTransfer</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="from_user_id" BORDER="0">from_user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="to_user_id" BORDER="0">to_user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="resolved_at" BORDER="0">resolved_at</TD></TR>
+        </TABLE>
+    >];
+
+    blob [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Blob</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="owner_id" BORDER="0">owner_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="object_key" BORDER="0">object_key</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="size" BORDER="0">size</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="hash" BORDER="0">hash</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="ref_count" BORDER="0">ref_count</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    snapshot [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Snapshot</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="blob_id" BORDER="0">blob_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="version" BORDER="0">version</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="preview_object_key" BORDER="0">preview_object_key</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="full_text_object_key" BORDER="0">full_text_object_key</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="modified_at" BORDER="0">modified_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="modified_by" BORDER="0">modified_by</TD></TR>
+        </TABLE>
+    >];
+
+    file_lock [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileLock</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="locked_by" BORDER="0">locked_by</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+        </TABLE>
+    >];
+
+    file_comment [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileComment</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="author_id" BORDER="0">author_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="content" BORDER="0">content</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    file_content [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>FileContent</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snippet_text" BORDER="0">snippet_text</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="auto_tags" BORDER="0">auto_tags</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="taken_at" BORDER="0">taken_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="camera_model" BORDER="0">camera_model</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="latitude" BORDER="0">latitude</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="longitude" BORDER="0">longitude</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="search_vector" BORDER="0">search_vector</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    ticket [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>Ticket</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="parent_id" BORDER="0">parent_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="target_file_id" BORDER="0">target_file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="expires_at" BORDER="0">expires_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="object_key" BORDER="0">object_key</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="size" BORDER="0">size</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_name" BORDER="0">file_name</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="completed_at" BORDER="0">completed_at</TD></TR>
+        </TABLE>
+    >];
+
+    processing_job [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ProcessingJob</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="job_type" BORDER="0">job_type</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="blob_id" BORDER="0">blob_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="target_object_key" BORDER="0">target_object_key</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="attempts" BORDER="0">attempts</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="max_attempts" BORDER="0">max_attempts</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="next_retry_at" BORDER="0">next_retry_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="acquired_at" BORDER="0">acquired_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="lease_expires_at" BORDER="0">lease_expires_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="error_message" BORDER="0">error_message</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    abuse_report [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>AbuseReport</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="snapshot_id" BORDER="0">snapshot_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="reporter_id" BORDER="0">reporter_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="reason" BORDER="0">reason</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="status" BORDER="0">status</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="moderator_id" BORDER="0">moderator_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="decision" BORDER="0">decision</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="resolution_actions" BORDER="0">resolution_actions</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="resolution" BORDER="0">resolution</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="resolved_at" BORDER="0">resolved_at</TD></TR>
+        </TABLE>
+    >];
+
+    activity_log [label=<
+        <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" COLOR="#D8D8D8" BGCOLOR="#121212">
+            <TR><TD COLSPAN="1" BGCOLOR="#121212" ALIGN="CENTER" CELLPADDING="5" SIDES="B"><B>ActivityLog</B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="id" SIDES="B"><B><U>id</U></B></TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="project_id" BORDER="0">project_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="file_id" BORDER="0">file_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="user_id" BORDER="0">user_id</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="target_user_ids" BORDER="0">target_user_ids</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="action" BORDER="0">action</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="details" BORDER="0">details</TD></TR>
+            <TR><TD ALIGN="LEFT" CELLPADDING="3" PORT="created_at" BORDER="0">created_at</TD></TR>
+        </TABLE>
+    >];
+
+    app_user:settings_id:w -> settings:id:e [arrowtail=teeodot, arrowhead=teeodot, style=dashed];
+
+    user_session:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    quota:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    project:owner_id:w -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    project_member:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    project_member:user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+
+    file_node:project_id:w -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_node:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    file_node:parent:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    roles_in_node:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    roles_in_node:user_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=solid];
+
+    user_tag:node_id:w -> file_node:id:w [arrowtail=crowodot, arrowhead=teetee, style=solid];
+    user_tag:created_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    invitation:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    invitation:node_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:inviter_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    invitation:invitee_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    access_request:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:node_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    access_request:requester_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    access_request:reviewed_by:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    ownership_transfer:project_id:e -> project:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:from_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ownership_transfer:to_user_id:e -> app_user:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    blob:owner_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    snapshot:file_id:w -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:blob_id:w -> blob:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    snapshot:modified_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    file_lock:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_lock:locked_by:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    file_comment:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:file_id:e -> file_node:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    file_comment:author_id:w -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    file_content:snapshot_id:e -> snapshot:id:e [arrowtail=teeodot, arrowhead=teetee, style=dashed];
+
+    ticket:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+    ticket:parent_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:target_file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    ticket:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teetee, style=dashed];
+
+    processing_job:snapshot_id:e -> snapshot:id:e [arrowtail=crowtee, arrowhead=teeodot, style=dashed];
+    processing_job:blob_id:e -> blob:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    abuse_report:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:snapshot_id:e -> snapshot:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:reporter_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    abuse_report:moderator_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+    activity_log:project_id:e -> project:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:file_id:e -> file_node:id:w [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+    activity_log:user_id:e -> app_user:id:e [arrowtail=crowodot, arrowhead=teeodot, style=dashed];
+
+}

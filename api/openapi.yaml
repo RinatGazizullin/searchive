@@ -1,0 +1,2765 @@
+openapi: 3.1.0
+info:
+  title: Searchive REST API
+  version: 0.1.0
+  description: REST API for Searchive cloud file storage with content search.
+servers:
+  - url: /
+security:
+  - SessionCookie: []
+  - BearerAuth: []
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+
+  /api/auth/register:
+    post:
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/me:
+    get:
+      operationId: getMe
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/me/profile:
+    patch:
+      operationId: updateMyProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/me/password:
+    post:
+      operationId: changeMyPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed and all sessions revoked
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/me/settings:
+    get:
+      operationId: getMySettings
+      responses:
+        '200':
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+    patch:
+      operationId: updateMySettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSettingsRequest'
+      responses:
+        '200':
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+
+  /api/me/sessions:
+    get:
+      operationId: listMySessions
+      responses:
+        '200':
+          description: Active sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSession'
+
+  /api/me/sessions/{sessionId}:
+    delete:
+      operationId: revokeMySession
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '204':
+          description: Session revoked
+
+  /api/me/quota:
+    get:
+      operationId: getMyQuota
+      responses:
+        '200':
+          description: Quota summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotaSummary'
+
+  /api/me/notifications/read:
+    post:
+      operationId: markNotificationsRead
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                read_at:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Updated notifications_read_at
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications_read_at]
+                properties:
+                  notifications_read_at:
+                    type: string
+                    format: date-time
+
+  /api/projects:
+    get:
+      operationId: listProjects
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [owned, member, public]
+            default: owned
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Project list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectListItem'
+    post:
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/projects/{projectId}:
+    get:
+      operationId: getProject
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetails'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    patch:
+      operationId: updateProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+    delete:
+      operationId: deleteProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '204':
+          description: Project deleted
+
+  /api/projects/{projectId}/members:
+    get:
+      operationId: listProjectMembers
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Project members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectMember'
+
+  /api/projects/{projectId}/members/{userId}:
+    patch:
+      operationId: updateProjectMemberRole
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_type]
+              properties:
+                role_type:
+                  $ref: '#/components/schemas/RoleType'
+      responses:
+        '200':
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMember'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    delete:
+      operationId: removeProjectMember
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Member removed
+
+  /api/ownership-transfers:
+    get:
+      operationId: listIncomingOwnershipTransfers
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TransferStatus'
+      responses:
+        '200':
+          description: Incoming ownership transfers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnershipTransfer'
+
+  /api/projects/{projectId}/ownership-transfers:
+    post:
+      operationId: createOwnershipTransfer
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_user_id]
+              properties:
+                to_user_id:
+                  type: integer
+                  format: int64
+      responses:
+        '201':
+          description: Transfer created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipTransfer'
+
+  /api/ownership-transfers/{transferId}/accept:
+    post:
+      operationId: acceptOwnershipTransfer
+      parameters:
+        - $ref: '#/components/parameters/TransferId'
+      responses:
+        '200':
+          description: Transfer accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipTransfer'
+        '413':
+          $ref: '#/components/responses/QuotaExceededError'
+
+  /api/ownership-transfers/{transferId}/decline:
+    post:
+      operationId: declineOwnershipTransfer
+      parameters:
+        - $ref: '#/components/parameters/TransferId'
+      responses:
+        '200':
+          description: Transfer declined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipTransfer'
+
+  /api/ownership-transfers/{transferId}/revoke:
+    post:
+      operationId: revokeOwnershipTransfer
+      parameters:
+        - $ref: '#/components/parameters/TransferId'
+      responses:
+        '200':
+          description: Transfer revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipTransfer'
+
+  /api/projects/{projectId}/nodes:
+    get:
+      operationId: listFolderChildren
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: parent_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Folder children
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileNode'
+
+  /api/projects/{projectId}/folders:
+    post:
+      operationId: createFolder
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                parent_id:
+                  type: [integer, 'null']
+                  format: int64
+      responses:
+        '201':
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileNode'
+
+  /api/projects/{projectId}/trash:
+    get:
+      operationId: listProjectTrash
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Trashed nodes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileNode'
+
+  /api/nodes/{nodeId}:
+    get:
+      operationId: getNode
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '200':
+          description: Node details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileNodeDetails'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    patch:
+      operationId: updateNode
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                move_parent:
+                  type: boolean
+                parent_id:
+                  type: [integer, 'null']
+                  format: int64
+      responses:
+        '200':
+          description: Updated node
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileNode'
+    delete:
+      operationId: deleteNodePermanently
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '204':
+          description: Node deleted permanently
+
+  /api/nodes/{nodeId}/trash:
+    post:
+      operationId: trashNode
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '200':
+          description: Node moved to trash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileNode'
+
+  /api/nodes/{nodeId}/restore:
+    post:
+      operationId: restoreNode
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '200':
+          description: Node restored from trash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileNode'
+
+  /api/shared-nodes:
+    get:
+      operationId: listMySharedNodes
+      responses:
+        '200':
+          description: Files and folders shared directly with the current user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SharedNode'
+
+  /api/nodes/{nodeId}/roles:
+    get:
+      operationId: listNodeRoles
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '200':
+          description: Node role grants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NodeRole'
+
+  /api/nodes/{nodeId}/roles/{userId}:
+    put:
+      operationId: upsertNodeRole
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role_type]
+              properties:
+                role_type:
+                  $ref: '#/components/schemas/RoleType'
+      responses:
+        '200':
+          description: Node role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeRole'
+    delete:
+      operationId: deleteNodeRole
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: Node role revoked
+
+  /api/nodes/{nodeId}/tags:
+    post:
+      operationId: addUserTag
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tag]
+              properties:
+                tag:
+                  type: string
+      responses:
+        '201':
+          description: User tag added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserTag'
+
+  /api/nodes/{nodeId}/tags/{tag}:
+    delete:
+      operationId: removeUserTag
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: User tag removed
+
+  /api/projects/{projectId}/uploads:
+    post:
+      operationId: initUpload
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitUploadRequest'
+      responses:
+        '201':
+          description: Upload ticket created with presigned PUT URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitUploadResponse'
+        '413':
+          $ref: '#/components/responses/QuotaExceededError'
+        '423':
+          $ref: '#/components/responses/FileLockedError'
+
+  /api/uploads/{ticketId}/complete:
+    post:
+      operationId: completeUpload
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mime_type:
+                  type: string
+                file_kind:
+                  $ref: '#/components/schemas/FileKind'
+      responses:
+        '201':
+          description: Upload completed and snapshot created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteUploadResponse'
+        '423':
+          $ref: '#/components/responses/FileLockedError'
+
+  /api/uploads/{ticketId}/cancel:
+    post:
+      operationId: cancelUpload
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '204':
+          description: Upload ticket cancelled
+
+  /api/files/{fileId}/versions:
+    get:
+      operationId: listFileVersions
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+      responses:
+        '200':
+          description: Linear version history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Snapshot'
+
+  /api/files/{fileId}/versions/{snapshotId}/restore:
+    post:
+      operationId: restoreFileVersion
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/SnapshotId'
+      responses:
+        '201':
+          description: New snapshot created from historical version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        '423':
+          $ref: '#/components/responses/FileLockedError'
+
+  /api/files/{fileId}/download:
+    get:
+      operationId: getFileDownloadURL
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - name: snapshot_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Presigned download URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignedURLResponse'
+        '503':
+          $ref: '#/components/responses/StorageUnavailableError'
+
+  /api/files/{fileId}/preview:
+    get:
+      operationId: getFilePreviewURL
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - name: snapshot_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Presigned preview URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresignedURLResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '503':
+          $ref: '#/components/responses/StorageUnavailableError'
+
+  /api/files/{fileId}/lock:
+    post:
+      operationId: acquireFileLock
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ttl_seconds:
+                  type: integer
+      responses:
+        '200':
+          description: Lock acquired or extended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileLock'
+        '423':
+          $ref: '#/components/responses/FileLockedError'
+    delete:
+      operationId: releaseFileLock
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - name: force
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '204':
+          description: Lock released
+
+  /api/search:
+    get:
+      operationId: searchFiles
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: file_kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/FileKind'
+        - name: taken_from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: taken_to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Search results ranked by relevance
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+
+  /api/files/{fileId}/auto-tags/{tag}:
+    delete:
+      operationId: deleteAutoTag
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Auto tag removed and search vector updated
+
+  /api/invitations:
+    get:
+      operationId: listIncomingInvitations
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/InvitationStatus'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Incoming invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+
+  /api/projects/{projectId}/invitations:
+    get:
+      operationId: listProjectInvitations
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/InvitationStatus'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Project invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+    post:
+      operationId: createInvitation
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+      responses:
+        '201':
+          description: Invitation sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+
+  /api/invitations/{invitationId}/accept:
+    post:
+      operationId: acceptInvitation
+      parameters:
+        - $ref: '#/components/parameters/InvitationId'
+      responses:
+        '200':
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+
+  /api/invitations/{invitationId}/decline:
+    post:
+      operationId: declineInvitation
+      parameters:
+        - $ref: '#/components/parameters/InvitationId'
+      responses:
+        '200':
+          description: Invitation declined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+
+  /api/invitations/{invitationId}/revoke:
+    post:
+      operationId: revokeInvitation
+      parameters:
+        - $ref: '#/components/parameters/InvitationId'
+      responses:
+        '200':
+          description: Invitation revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+
+  /api/access-requests:
+    get:
+      operationId: listMyAccessRequests
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Outgoing access requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessRequest'
+
+  /api/projects/{projectId}/access-requests:
+    get:
+      operationId: listProjectAccessRequests
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RequestStatus'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Project access requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessRequest'
+    post:
+      operationId: createAccessRequest
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                node_id:
+                  type: [integer, 'null']
+                  format: int64
+                message:
+                  type: [string, 'null']
+      responses:
+        '201':
+          description: Access request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+        '429':
+          $ref: '#/components/responses/RateLimitedError'
+
+  /api/access-requests/{requestId}/approve:
+    post:
+      operationId: approveAccessRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [granted_role]
+              properties:
+                granted_role:
+                  $ref: '#/components/schemas/RoleType'
+      responses:
+        '200':
+          description: Access request approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+
+  /api/access-requests/{requestId}/decline:
+    post:
+      operationId: declineAccessRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Access request declined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+
+  /api/files/{fileId}/comments:
+    get:
+      operationId: listFileComments
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: File comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileComment'
+
+  /api/snapshots/{snapshotId}/comments:
+    get:
+      operationId: listSnapshotComments
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SnapshotId'
+      responses:
+        '200':
+          description: Snapshot comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileComment'
+    post:
+      operationId: createFileComment
+      parameters:
+        - $ref: '#/components/parameters/SnapshotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileComment'
+
+  /api/comments/{commentId}:
+    patch:
+      operationId: updateFileComment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '200':
+          description: Comment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileComment'
+    delete:
+      operationId: deleteFileComment
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '204':
+          description: Comment deleted
+
+  /api/sync:
+    get:
+      operationId: getSyncFeed
+      parameters:
+        - name: since
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Incremental sync events and unread notification count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncFeedResponse'
+
+  /api/files/{fileId}/activity:
+    get:
+      operationId: listFileActivity
+      parameters:
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: File activity history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityLog'
+
+  /api/projects/{projectId}/activity:
+    get:
+      operationId: listProjectActivity
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Project activity history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityLog'
+
+  /api/abuse-reports:
+    post:
+      operationId: createAbuseReport
+      security:
+        - {}
+        - SessionCookie: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAbuseReportRequest'
+      responses:
+        '201':
+          description: Abuse report submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AbuseReport'
+        '429':
+          $ref: '#/components/responses/RateLimitedError'
+
+  /api/moderation/reports:
+    get:
+      operationId: listAbuseReportQueue
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AbuseReportStatus'
+            default: pending
+        - name: reason
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReasonType'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Moderation queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AbuseReport'
+
+  /api/moderation/reports/{reportId}/claim:
+    post:
+      operationId: claimAbuseReport
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: Report claimed by moderator
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AbuseReport'
+
+  /api/moderation/reports/{reportId}/resolve:
+    post:
+      operationId: resolveAbuseReport
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveAbuseReportRequest'
+      responses:
+        '200':
+          description: Report resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AbuseReport'
+
+  /_admin/api/login:
+    post:
+      operationId: adminLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Admin authenticated and login audited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /_admin/api/users:
+    get:
+      operationId: adminListUsers
+      parameters:
+        - name: system_role
+          in: query
+          schema:
+            $ref: '#/components/schemas/SystemRoleType'
+        - name: is_disabled
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /_admin/api/users/{userId}/role:
+    patch:
+      operationId: adminUpdateUserRole
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [system_role]
+              properties:
+                system_role:
+                  $ref: '#/components/schemas/SystemRoleType'
+      responses:
+        '200':
+          description: System role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /_admin/api/users/{userId}/disabled:
+    patch:
+      operationId: adminSetUserDisabled
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_disabled]
+              properties:
+                is_disabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Account status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /_admin/api/users/{userId}/quotas:
+    get:
+      operationId: adminListUserQuotas
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User quota entries and summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserQuotasResponse'
+
+  /_admin/api/users/{userId}/quotas/base:
+    put:
+      operationId: adminSetBaseQuota
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capacity]
+              properties:
+                capacity:
+                  type: integer
+                  format: int64
+      responses:
+        '200':
+          description: Base quota updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQuotaUpdateResponse'
+
+  /_admin/api/users/{userId}/quotas/temporary:
+    post:
+      operationId: adminAddTemporaryQuota
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capacity, expires_at]
+              properties:
+                capacity:
+                  type: integer
+                  format: int64
+                expires_at:
+                  type: string
+                  format: date-time
+      responses:
+        '201':
+          description: Temporary quota added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quota'
+
+  /_admin/api/quotas/{quotaId}:
+    delete:
+      operationId: adminDeleteQuota
+      parameters:
+        - $ref: '#/components/parameters/QuotaId'
+      responses:
+        '204':
+          description: Quota entry deleted
+
+  /_admin/api/jobs:
+    get:
+      operationId: adminListProcessingJobs
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/JobStatus'
+        - name: job_type
+          in: query
+          schema:
+            $ref: '#/components/schemas/JobType'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Processing jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProcessingJob'
+
+  /_admin/api/jobs/{jobId}/retry:
+    post:
+      operationId: adminRetryProcessingJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job requeued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingJob'
+
+  /_admin/api/activity:
+    get:
+      operationId: adminListGlobalActivity
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: user_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: project_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: from_time
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to_time
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Global activity log
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityLog'
+
+  /_admin/api/audit/admin-logins:
+    get:
+      operationId: adminListLoginAudit
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Admin login audit log
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminLoginAudit'
+
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: searchive_session
+    BearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    NodeId:
+      name: nodeId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    SnapshotId:
+      name: snapshotId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    TicketId:
+      name: ticketId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    TransferId:
+      name: transferId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    ReportId:
+      name: reportId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    QuotaId:
+      name: quotaId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  responses:
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Authentication required or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ForbiddenError:
+      description: Access denied (may include ACCESS_DENIED_REQUESTABLE code)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ConflictError:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    QuotaExceededError:
+      description: Storage quota exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    FileLockedError:
+      description: File is locked by another user
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimitedError:
+      description: Rate limit or 24h cooldown active
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    StorageUnavailableError:
+      description: Object storage unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - ACCESS_DENIED_REQUESTABLE
+        - NOT_FOUND
+        - CONFLICT
+        - QUOTA_EXCEEDED
+        - FILE_LOCKED
+        - INVALID_STATE
+        - COOLDOWN_ACTIVE
+        - RATE_LIMITED
+        - STORAGE_UNAVAILABLE
+        - INTERNAL_ERROR
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+
+    ThemeType:
+      type: string
+      enum: [system, light, dark]
+    SystemRoleType:
+      type: string
+      enum: [user, admin, moderator]
+    RoleType:
+      type: string
+      enum: [viewer, comment, redactor, admin]
+    InvitationStatus:
+      type: string
+      enum: [pending, accepted, declined, revoked, expired]
+    RequestStatus:
+      type: string
+      enum: [pending, approved, declined]
+    TransferStatus:
+      type: string
+      enum: [pending, accepted, declined, revoked, expired]
+    ProjectType:
+      type: string
+      enum: [private, public]
+    NodeType:
+      type: string
+      enum: [folder, file]
+    FileKind:
+      type: string
+      enum: [document, image, other]
+    LockStatus:
+      type: string
+      enum: [active, released, expired]
+    ReasonType:
+      type: string
+      enum: [spam, harassment, inappropriate, illegal, violence, other]
+    AbuseReportStatus:
+      type: string
+      enum: [pending, reviewing, closed]
+    ReportDecision:
+      type: string
+      enum: [dismissed, action_taken]
+    ModerationAction:
+      type: string
+      enum: [content_removed, content_restored, author_warned, author_banned, reporter_warned]
+    UploadStatus:
+      type: string
+      enum: [pending, uploaded, completed, failed, expired]
+    JobType:
+      type: string
+      enum: [process_snapshot, delete_blob]
+    JobStatus:
+      type: string
+      enum: [pending, acquired, done, failed]
+
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 8
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user, token, expires_at]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+          minLength: 8
+
+    Settings:
+      type: object
+      required: [id, theme, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        theme:
+          $ref: '#/components/schemas/ThemeType'
+        created_at:
+          type: string
+          format: date-time
+
+    UpdateSettingsRequest:
+      type: object
+      required: [theme]
+      properties:
+        theme:
+          $ref: '#/components/schemas/ThemeType'
+
+    User:
+      type: object
+      required: [id, username, created_at, system_role, is_disabled, notifications_read_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+        system_role:
+          $ref: '#/components/schemas/SystemRoleType'
+        is_disabled:
+          type: boolean
+        notifications_read_at:
+          type: string
+          format: date-time
+
+    UserSession:
+      type: object
+      required: [id, user_id, created_at, last_used_at, expires_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        user_agent:
+          type: [string, 'null']
+        ip_address:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    Quota:
+      type: object
+      required: [id, user_id, capacity]
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        capacity:
+          type: integer
+          format: int64
+        expires_at:
+          type: [string, 'null']
+          format: date-time
+
+    QuotaSummary:
+      type: object
+      required: [total_capacity, used_bytes, reserved_bytes, available_bytes]
+      properties:
+        total_capacity:
+          type: integer
+          format: int64
+        used_bytes:
+          type: integer
+          format: int64
+        reserved_bytes:
+          type: integer
+          format: int64
+        available_bytes:
+          type: integer
+          format: int64
+
+    AdminUserQuotasResponse:
+      type: object
+      required: [summary, quotas]
+      properties:
+        summary:
+          $ref: '#/components/schemas/QuotaSummary'
+        quotas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quota'
+
+    AdminQuotaUpdateResponse:
+      type: object
+      required: [quota, summary, over_quota]
+      properties:
+        quota:
+          $ref: '#/components/schemas/Quota'
+        summary:
+          $ref: '#/components/schemas/QuotaSummary'
+        over_quota:
+          type: boolean
+
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        project_type:
+          $ref: '#/components/schemas/ProjectType'
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        update_description:
+          type: boolean
+        description:
+          type: [string, 'null']
+        project_type:
+          $ref: '#/components/schemas/ProjectType'
+
+    Project:
+      type: object
+      required: [id, name, owner_id, created_at, project_type]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        owner_id:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        project_type:
+          $ref: '#/components/schemas/ProjectType'
+
+    ProjectListItem:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          properties:
+            owner_username:
+              type: string
+            role_type:
+              $ref: '#/components/schemas/RoleType'
+            joined_at:
+              type: string
+              format: date-time
+
+    ProjectDetails:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          required: [effective_role]
+          properties:
+            effective_role:
+              $ref: '#/components/schemas/RoleType'
+
+    ProjectMember:
+      type: object
+      required: [project_id, user_id, username, role_type, joined_at]
+      properties:
+        project_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+        role_type:
+          $ref: '#/components/schemas/RoleType'
+        joined_at:
+          type: string
+          format: date-time
+
+    OwnershipTransfer:
+      type: object
+      required: [id, project_id, from_user_id, to_user_id, status, created_at, expires_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        project_name:
+          type: string
+        from_user_id:
+          type: integer
+          format: int64
+        from_username:
+          type: string
+        to_user_id:
+          type: integer
+          format: int64
+        status:
+          $ref: '#/components/schemas/TransferStatus'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: [string, 'null']
+          format: date-time
+
+    FileNode:
+      type: object
+      required: [id, project_id, name, node_type, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        node_type:
+          $ref: '#/components/schemas/NodeType'
+        file_kind:
+          oneOf:
+            - $ref: '#/components/schemas/FileKind'
+            - type: 'null'
+        mime_type:
+          type: [string, 'null']
+        created_by:
+          type: [integer, 'null']
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        trashed_at:
+          type: [string, 'null']
+          format: date-time
+        parent_id:
+          type: [integer, 'null']
+          format: int64
+
+    FileNodeDetails:
+      allOf:
+        - $ref: '#/components/schemas/FileNode'
+        - type: object
+          required: [path, effective_role, user_tags]
+          properties:
+            path:
+              type: string
+            effective_role:
+              $ref: '#/components/schemas/RoleType'
+            user_tags:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserTag'
+            active_lock:
+              oneOf:
+                - $ref: '#/components/schemas/FileLock'
+                - type: 'null'
+            latest_snapshot:
+              oneOf:
+                - $ref: '#/components/schemas/Snapshot'
+                - type: 'null'
+            content:
+              oneOf:
+                - $ref: '#/components/schemas/FileContent'
+                - type: 'null'
+            processing_status:
+              oneOf:
+                - $ref: '#/components/schemas/JobStatus'
+                - type: 'null'
+
+    NodeRole:
+      type: object
+      required: [node_id, user_id, role_type, joined_at]
+      properties:
+        node_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        first_name:
+          type: [string, 'null']
+        second_name:
+          type: [string, 'null']
+        role_type:
+          $ref: '#/components/schemas/RoleType'
+        joined_at:
+          type: string
+          format: date-time
+
+    SharedNode:
+      type: object
+      required: [node_id, project_id, project_name, owner_username, node_name, node_type, role_type, joined_at]
+      properties:
+        node_id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        project_name:
+          type: string
+        owner_username:
+          type: string
+        node_name:
+          type: string
+        node_type:
+          $ref: '#/components/schemas/NodeType'
+        file_kind:
+          oneOf:
+            - $ref: '#/components/schemas/FileKind'
+            - type: 'null'
+        role_type:
+          $ref: '#/components/schemas/RoleType'
+        joined_at:
+          type: string
+          format: date-time
+
+    UserTag:
+      type: object
+      required: [node_id, tag, created_at]
+      properties:
+        node_id:
+          type: integer
+          format: int64
+        tag:
+          type: string
+        created_by:
+          type: [integer, 'null']
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+
+    InitUploadRequest:
+      type: object
+      required: [file_name, size]
+      properties:
+        file_name:
+          type: string
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+        parent_id:
+          type: [integer, 'null']
+          format: int64
+        target_file_id:
+          type: [integer, 'null']
+          format: int64
+
+    InitUploadResponse:
+      type: object
+      required: [ticket_id, upload_url, object_key, expires_at]
+      properties:
+        ticket_id:
+          type: integer
+          format: int64
+        upload_url:
+          type: string
+        object_key:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+
+    CompleteUploadResponse:
+      type: object
+      required: [file, snapshot]
+      properties:
+        file:
+          $ref: '#/components/schemas/FileNode'
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+
+    PresignedURLResponse:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+
+    Snapshot:
+      type: object
+      required: [id, file_id, blob_id, version, modified_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        file_id:
+          type: integer
+          format: int64
+        blob_id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+        size:
+          type: integer
+          format: int64
+        hash:
+          type: [string, 'null']
+        has_preview:
+          type: boolean
+        modified_at:
+          type: string
+          format: date-time
+        modified_by:
+          type: [integer, 'null']
+          format: int64
+        modified_by_username:
+          type: [string, 'null']
+
+    FileLock:
+      type: object
+      required: [id, file_id, locked_by, status, created_at, expires_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        file_id:
+          type: integer
+          format: int64
+        locked_by:
+          type: integer
+          format: int64
+        locked_by_username:
+          type: string
+        status:
+          $ref: '#/components/schemas/LockStatus'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    FileContent:
+      type: object
+      required: [snapshot_id, auto_tags, created_at]
+      properties:
+        snapshot_id:
+          type: integer
+          format: int64
+        snippet_text:
+          type: [string, 'null']
+        auto_tags:
+          type: array
+          items:
+            type: string
+        taken_at:
+          type: [string, 'null']
+          format: date-time
+        camera_model:
+          type: [string, 'null']
+        latitude:
+          type: [number, 'null']
+          format: double
+        longitude:
+          type: [number, 'null']
+          format: double
+        created_at:
+          type: string
+          format: date-time
+
+    SearchResult:
+      type: object
+      required: [project_id, file_id, file_name, snapshot_id, version, rank, auto_tags, user_tags]
+      properties:
+        project_id:
+          type: integer
+          format: int64
+        file_id:
+          type: integer
+          format: int64
+        file_name:
+          type: string
+        file_kind:
+          oneOf:
+            - $ref: '#/components/schemas/FileKind'
+            - type: 'null'
+        snapshot_id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+        snippet_text:
+          type: [string, 'null']
+        preview_url:
+          type: [string, 'null']
+        rank:
+          type: number
+          format: float
+        auto_tags:
+          type: array
+          items:
+            type: string
+        user_tags:
+          type: array
+          items:
+            type: string
+        taken_at:
+          type: [string, 'null']
+          format: date-time
+
+    CreateInvitationRequest:
+      type: object
+      required: [invitee_id, role]
+      properties:
+        node_id:
+          type: [integer, 'null']
+          format: int64
+        invitee_id:
+          type: integer
+          format: int64
+        role:
+          $ref: '#/components/schemas/RoleType'
+
+    Invitation:
+      type: object
+      required: [id, project_id, invitee_id, role, status, created_at, expires_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        project_name:
+          type: string
+        node_id:
+          type: [integer, 'null']
+          format: int64
+        node_name:
+          type: [string, 'null']
+        node_type:
+          oneOf:
+            - $ref: '#/components/schemas/NodeType'
+            - type: 'null'
+        inviter_id:
+          type: [integer, 'null']
+          format: int64
+        inviter_username:
+          type: [string, 'null']
+        invitee_id:
+          type: integer
+          format: int64
+        invitee_username:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleType'
+        status:
+          $ref: '#/components/schemas/InvitationStatus'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    AccessRequest:
+      type: object
+      required: [id, project_id, requester_id, status, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: integer
+          format: int64
+        project_name:
+          type: string
+        node_id:
+          type: [integer, 'null']
+          format: int64
+        node_name:
+          type: [string, 'null']
+        node_type:
+          oneOf:
+            - $ref: '#/components/schemas/NodeType'
+            - type: 'null'
+        requester_id:
+          type: integer
+          format: int64
+        requester_username:
+          type: string
+        message:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        granted_role:
+          oneOf:
+            - $ref: '#/components/schemas/RoleType'
+            - type: 'null'
+        reviewed_by:
+          type: [integer, 'null']
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        reviewed_at:
+          type: [string, 'null']
+          format: date-time
+
+    FileComment:
+      type: object
+      required: [id, snapshot_id, file_id, content, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        snapshot_id:
+          type: integer
+          format: int64
+        snapshot_version:
+          type: integer
+        file_id:
+          type: integer
+          format: int64
+        author_id:
+          type: [integer, 'null']
+          format: int64
+        author_username:
+          type: [string, 'null']
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    SyncFeedResponse:
+      type: object
+      required: [events, unread_count, server_time]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityLog'
+        unread_count:
+          type: integer
+        server_time:
+          type: string
+          format: date-time
+
+    ActivityLog:
+      type: object
+      required: [id, target_user_ids, action, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: [integer, 'null']
+          format: int64
+        file_id:
+          type: [integer, 'null']
+          format: int64
+        user_id:
+          type: [integer, 'null']
+          format: int64
+        actor_username:
+          type: [string, 'null']
+        target_user_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        action:
+          type: string
+        details:
+          type: [object, 'null']
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    AdminLoginAudit:
+      type: object
+      required: [id, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: [integer, 'null']
+          format: int64
+        actor_username:
+          type: [string, 'null']
+        details:
+          type: [object, 'null']
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    CreateAbuseReportRequest:
+      type: object
+      required: [reason]
+      properties:
+        project_id:
+          type: [integer, 'null']
+          format: int64
+        file_id:
+          type: [integer, 'null']
+          format: int64
+        snapshot_id:
+          type: [integer, 'null']
+          format: int64
+        reason:
+          $ref: '#/components/schemas/ReasonType'
+
+    ResolveAbuseReportRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          $ref: '#/components/schemas/ReportDecision'
+        resolution_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationAction'
+        resolution:
+          type: [string, 'null']
+
+    AbuseReport:
+      type: object
+      required: [id, reason, status, resolution_actions, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: [integer, 'null']
+          format: int64
+        project_name:
+          type: [string, 'null']
+        file_id:
+          type: [integer, 'null']
+          format: int64
+        file_name:
+          type: [string, 'null']
+        snapshot_id:
+          type: [integer, 'null']
+          format: int64
+        reporter_id:
+          type: [integer, 'null']
+          format: int64
+        reporter_username:
+          type: [string, 'null']
+        reason:
+          $ref: '#/components/schemas/ReasonType'
+        status:
+          $ref: '#/components/schemas/AbuseReportStatus'
+        moderator_id:
+          type: [integer, 'null']
+          format: int64
+        moderator_username:
+          type: [string, 'null']
+        decision:
+          oneOf:
+            - $ref: '#/components/schemas/ReportDecision'
+            - type: 'null'
+        resolution_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationAction'
+        resolution:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: [string, 'null']
+          format: date-time
+
+    ProcessingJob:
+      type: object
+      required: [id, job_type, status, attempts, max_attempts, next_retry_at, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        job_type:
+          $ref: '#/components/schemas/JobType'
+        snapshot_id:
+          type: [integer, 'null']
+          format: int64
+        blob_id:
+          type: [integer, 'null']
+          format: int64
+        target_object_key:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        attempts:
+          type: integer
+        max_attempts:
+          type: integer
+        next_retry_at:
+          type: string
+          format: date-time
+        acquired_at:
+          type: [string, 'null']
+          format: date-time
+        lease_expires_at:
+          type: [string, 'null']
+          format: date-time
+        error_message:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
